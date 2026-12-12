@@ -6152,6 +6152,48 @@ document.addEventListener('focusin', e => { const i = e.target; if (!i || !i.dat
 document.addEventListener('pointerdown', e => { if (e.target.closest && (e.target.closest('.ntbox') || e.target.closest('#bayGrid td.nt'))) return; if (NT.cur) ntClose(NT.cur, false); }, true);
 window.addEventListener('scroll', ntAll, true); window.addEventListener('resize', ntAll);
 { const _ra56 = renderActive; renderActive = function () { _ra56(); if (ACTIVE() === 'bayplan') { setTimeout(() => { ntRestore(); ntAll(); }, 60); } else for (const c of Object.keys(NT.map)) { const n = NT.map[c]; n.el.style.display = 'none'; n.ln.style.display = 'none'; } }; }
+
+/* ====== v58: berkas .cld/.esn membawa semua isian dan setelan (termasuk setelan tampilan & riwayat ketikan); berkas lama tetap terbaca ====== */
+var UI_SEL = '#tgCut,#tgExag,#tgTank,#tgCont,#tgLab,#t3Lab,#ctSpil,.chip[data-g],#colorMode,#bkSc,#bkPt,#bkOn,[data-orf]';
+function uiNow() {
+  const v3 = {}; for (const k of ['cut', 'exag', 'showTank', 'showCont']) if (typeof V3[k] === 'boolean') v3[k] = V3[k];
+  v3.lab = V3.lab !== false; if (V3.mode) v3.mode = V3.mode;
+  return { v: 1, v3, t3: { g: T3.g || 'all', lab: T3.lab !== false }, ctSpil: !!CTV.spil, bk: { sc: BK.sc, part: BK.part, only: !!BK.only }, rowF: [...OPT.rowF] };
+}
+function uiCapture() { try { const u = uiNow(); if (JSON.stringify(u) === JSON.stringify(S.ui || null)) return; S.ui = u; save(); } catch (e) {} }
+function uiApply() {
+  const u = S.ui; if (!u || typeof u !== 'object') return;
+  const ar = (id, v) => { const b = $(id); if (b) b.setAttribute('aria-pressed', String(!!v)); };
+  if (u.v3) {
+    for (const k of ['cut', 'exag', 'showTank', 'showCont']) if (typeof u.v3[k] === 'boolean') V3[k] = u.v3[k];
+    if (typeof u.v3.lab === 'boolean') V3.lab = u.v3.lab;
+    const sel = $('#colorMode'); if (u.v3.mode && sel && [...sel.options].some(o => o.value === u.v3.mode)) { V3.mode = u.v3.mode; sel.value = u.v3.mode; }
+    ar('#tgCut', V3.cut); ar('#tgExag', V3.exag); ar('#tgTank', V3.showTank !== false); ar('#tgCont', V3.showCont !== false); ar('#tgLab', V3.lab !== false);
+  }
+  if (u.t3) { if (u.t3.g) T3.g = u.t3.g; T3.lab = u.t3.lab !== false; ar('#t3Lab', T3.lab); }
+  if (typeof u.ctSpil === 'boolean') { CTV.spil = u.ctSpil; ar('#ctSpil', CTV.spil); }
+  if (u.bk) { if (u.bk.sc) BK.sc = u.bk.sc; if (u.bk.part) BK.part = u.bk.part; if (typeof u.bk.only === 'boolean') BK.only = u.bk.only; }
+  if (Array.isArray(u.rowF)) OPT.rowF = new Set(u.rowF);
+  V3._uiA = false;
+}
+['click', 'change'].forEach(ev => document.addEventListener(ev, e => { const t = e.target; if (t && t.matches && (t.matches(UI_SEL) || (t.closest && t.closest('#tgCut,#tgExag,#tgTank,#tgCont,#tgLab,#t3Lab,#ctSpil')))) setTimeout(uiCapture, 0); }));
+/* 3D: init menimpa showTank/showCont = true; setelan tersimpan dipasang ulang sesudah 3D siap */
+{ const _u58 = update3; update3 = function () { _u58.apply(this, arguments); if (V3.inited && !V3._uiA) { V3._uiA = true; const u = S.ui && S.ui.v3; if (u) { uiApply(); _u58.apply(this, arguments); } } }; }
+/* riwayat ketikan (judul dokumen, voy, rute) ikut berkas; digabung saat dibuka */
+{ const _ft58 = fileText; fileText = function (name) { const o = JSON.parse(_ft58(name)); o.appV = 58; try { o.typed = clone(TYM); } catch (e) {} return JSON.stringify(o, null, 1); }; }
+{ const _pf58 = parseFile; parseFile = function (text) { const r = _pf58(text); try { const o = JSON.parse(String(text).replace(/^﻿/, '')); if (o && o.typed && typeof o.typed === 'object') Object.defineProperty(r.st, '__typed', { value: o.typed, enumerable: false }); } catch (e) {} return r; }; }
+/* berkas lama yang belum punya suatu setelan: setelan perangkat ini dipertahankan, bukan kembali ke bawaan */
+var KEEP58 = ['alarm', 'boom', 'rk', 'pop', 'stk', 'v3lab', 'exp', 'txt', 'cellColor', 'pcode', 'ui'];
+{ const _as58 = applyState; applyState = function (st, fnm, name) {
+  const typed = st && st.__typed, cur = S, st2 = Object.assign({}, st);
+  for (const k of KEEP58) if (st2[k] === undefined && cur[k] !== undefined) st2[k] = clone(cur[k]);
+  try { for (const c of Object.keys(NT.map)) { const n = NT.map[c]; n.el.remove(); n.ln.remove(); delete NT.map[c]; } NT.cur = null; } catch (e) {}
+  if (typed) { try { for (const k of Object.keys(typed)) if (Array.isArray(typed[k])) { const a = [...(TYM[k] || [])]; for (const v of typed[k].slice().reverse()) { const x = String(v || '').trim(); if (x && !a.includes(x)) a.push(x); } TYM[k] = a.slice(0, 12); } tySave(); } catch (e) {} }
+  _as58(st2, fnm, name);
+  uiApply(); [() => renderBulk(), () => renderActive(), () => update3()].forEach(fn => { try { fn(); } catch (e) {} });
+  try { fileMark(); } catch (e) {}
+}; }
+try { uiApply(); renderActive(); } catch (e) {}
 </script>
 
 </body></html>
