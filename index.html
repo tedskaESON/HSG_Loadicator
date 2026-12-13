@@ -6571,6 +6571,7 @@ try { $$('#bayGrid input').forEach(paintCell); renderActive(); } catch (e) {}
 #pwaBar .pri{background:#0E6B62!important}#pwaBar .x{background:transparent!important;padding:6px 8px!important;font-size:16px!important;opacity:.8}
 #mShare{display:none}
 header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
+#mShare #mLink{flex:1 1 100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;font-family:var(--f-mono,monospace);background:var(--panel);color:var(--ink)}
 #mShare button{border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 #pwaToast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:#13222B;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 @media print{#pwaBar,#pwaToast,#mShare{display:none!important}}
@@ -6593,8 +6594,8 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     // Tombol Salin/Bagikan di menu ☰ (juga saat terpasang, untuk berbagi ke kru).
     const top = document.querySelector('header.top>.wrap');
     if (top && !document.getElementById('mShare')) { const d = document.createElement('div'); d.id = 'mShare';
-      d.innerHTML = '<button type="button" data-a="c">🔗 Salin tautan</button><button type="button" data-a="s">📤 Bagikan</button>' + (standalone ? '' : '<button type="button" data-a="i" hidden>⬇ Pasang aplikasi</button>');
-      d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); ({ c: copy, s: share, i: install })[b.dataset.a](); });
+      d.innerHTML = '<input id="mLink" type="text" readonly aria-label="Tautan aplikasi" value="' + URLA.replace(/"/g, '&quot;') + '"><button type="button" data-a="c">🔗 Salin tautan</button><button type="button" data-a="s">📤 Bagikan</button>' + (standalone ? '' : '<button type="button" data-a="i" hidden>⬇ Pasang aplikasi</button>');
+      d.addEventListener('click', e => { if (e.target.id === 'mLink') { e.stopPropagation(); e.target.select(); return; } const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); ({ c: copy, s: share, i: install })[b.dataset.a](); });
       top.appendChild(d); }
     if (standalone) return; // sudah terpasang: tidak ada banner
     const KEY = 'hsgPwaBarHide', hid = () => { try { return Date.now() < +(localStorage.getItem(KEY) || 0); } catch (e) { return false; } };
