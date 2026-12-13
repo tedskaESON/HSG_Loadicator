@@ -7339,24 +7339,20 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   } catch (e) {}
 })();
 </script>
-<script>/* v75 pindah alamat: GitHub Pages ke Firebase Hosting (loadicator-hsg.web.app) */
+<script>/* v76b pindah alamat: github.io langsung dialihkan ke loadicator-hsg.web.app */
 (function () {
   try {
     if (!/github\.io$/.test(location.hostname) || window.self !== window.top) return;
     const BARU = 'https://loadicator-hsg.web.app/';
-    try { if (sessionStorage.getItem('hsgPindahTutup')) return; } catch (e) {}
-    const st = document.createElement('style');
-    st.textContent = '#hsgPindah{position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#FFF4D6;color:#3A2A00;border:2px solid #E0A400;border-radius:12px;padding:10px 12px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:640px;margin:0 auto}#hsgPindah b{display:block;font-size:15px;margin-bottom:4px}#hsgPindah ol{margin:4px 0 8px 18px;padding:0}#hsgPindah .r{display:flex;flex-wrap:wrap;gap:6px}#hsgPindah button,#hsgPindah a{border:1px solid #B88600;background:#fff;color:#3A2A00;border-radius:8px;padding:7px 10px;font:600 13px system-ui,sans-serif;text-decoration:none;cursor:pointer}#hsgPindah .p{background:#0E6B62;border-color:#0E6B62;color:#fff}@media print{#hsgPindah{display:none!important}}';
-    document.head.appendChild(st);
-    const d = document.createElement('div'); d.id = 'hsgPindah'; d.setAttribute('role', 'alert');
-    d.innerHTML = '<b>Loadikator pindah alamat ke loadicator-hsg.web.app</b>Alamat lama ini akan ditutup. Isian di perangkat ini tidak ikut pindah sendiri, jadi:<ol><li>Ketuk <i>Simpan isian (.cld)</i> di bawah.</li><li>Ketuk <i>Buka alamat baru</i>, masuk dengan Google, lalu pasang aplikasinya.</li><li>Di alamat baru: menu Berkas &gt; Buka berkas, pilih .cld tadi.</li></ol><div class="r"><button type="button" id="hpSimpan">Simpan isian (.cld)</button><a class="p" id="hpBuka" href="' + BARU + '" target="_blank" rel="noopener">Buka alamat baru</a><button type="button" id="hpNanti">Nanti</button></div>';
-    const pasang = () => {
-      document.body.appendChild(d);
-      d.querySelector('#hpSimpan').onclick = () => { try { if (typeof fileSave === 'function') fileSave(); else alert('Pakai menu Berkas > Simpan.'); } catch (e) {} };
-      d.querySelector('#hpNanti').onclick = () => { d.remove(); try { sessionStorage.setItem('hsgPindahTutup', '1'); } catch (e) {} };
-    };
-    // Tampil hanya bila alamat baru sudah benar-benar terbit (manifest.json di sana boleh dibaca lintas alamat).
-    fetch(BARU + 'manifest.json', { mode: 'cors', cache: 'no-store' }).then(r => { if (!r.ok) return; if (document.body) pasang(); else document.addEventListener('DOMContentLoaded', pasang); }).catch(() => {});
+    // Alihkan hanya bila alamat baru bisa dijangkau (tanpa sinyal, versi lama tetap bisa dipakai).
+    fetch(BARU + 'manifest.json', { mode: 'cors', cache: 'no-store' }).then(r => {
+      if (!r.ok) return;
+      const t = document.createElement('div');
+      t.textContent = 'Pindah ke alamat baru: loadicator-hsg.web.app …';
+      t.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#0E6B62;color:#fff;font:600 14px/32px system-ui,sans-serif;text-align:center';
+      (document.body || document.documentElement).appendChild(t);
+      setTimeout(() => location.replace(BARU + location.hash), 600);
+    }).catch(() => {});
   } catch (e) {}
 })();
 </script>
