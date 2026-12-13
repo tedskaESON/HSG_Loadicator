@@ -2026,6 +2026,7 @@ function openCm(td, x, y) {
     <label class="cmf">Komentar<textarea id="cmNote" rows="2">${esc(m.c || '')}</textarea></label>
     <label class="cmf">Tujuan<select id="cmDest"><option value="">— tidak ditandai —</option>${(S.dests || []).map(d => `<option${m.d === d.n ? ' selected' : ''}>${esc(d.n)}</option>`).join('')}</select></label>
     <div class="cmg"><label><input type="checkbox" id="cmShowL"${m.hl ? '' : ' checked'}> Tampilkan keterangan di sel</label><label><input type="checkbox" id="cmShow3"${m.h3 ? '' : ' checked'}> Tampilkan model khusus di 3D</label></div>
+    <label class="cmf">Tampilkan komentar &amp; keterangan<select id="cmSv"><option value=""${!m.sv ? ' selected' : ''}>Di bayplan dan laporan</option><option value="bp"${m.sv === 'bp' ? ' selected' : ''}>Hanya di bayplan</option><option value="no"${m.sv === 'no' ? ' selected' : ''}>Sembunyikan (tetap tersimpan)</option></select></label>
     ${destScopeHtml(k, nSel)}
     ${cpHtml(k, nSel)}
     <div class="cma"><button class="btn" data-a="ok">Simpan</button><button class="btn" data-a="cp">Salin</button><button class="btn" data-a="ct">Potong</button><button class="btn" data-a="ps">Tempel di sini</button>${CLIP.rows ? '<button class="btn danger" data-a="cc">Batal salin</button>' : ''}<button class="btn" data-a="del">Hapus tanda</button><button class="btn danger" data-a="wipe" title="Hapus isi, tujuan, jenis muatan, dan komentar">Hapus semua</button></div>`;
@@ -2037,8 +2038,8 @@ function openCm(td, x, y) {
     const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; const targets = inSel ? selInputs().filter(q => q.inp).map(q => q.inp) : [inp];
     if (a === 'x') return closeCm();
     if (a === 'ok') {
-      snapUndo('keterangan sel'); const keys = [...el.querySelectorAll('input[data-t]')].filter(c => c.checked).map(c => c.dataset.t), cargo = $('#cmCargo', el).value.trim().toUpperCase(), note = $('#cmNote', el).value.trim(), dest = $('#cmDest', el).value, hl = !$('#cmShowL', el).checked, h3 = !$('#cmShow3', el).checked;
-      for (const t of targets) { const kk = t.dataset.c, mm = S.meta[kk] || (S.meta[kk] = {}); mm.t = keys.concat(cargo ? [cargo] : []).join(' '); if (!mm.t) delete mm.t; if (note) mm.c = note; else delete mm.c; if (dest) mm.d = dest; else delete mm.d; if (hl) mm.hl = 1; else delete mm.hl; if (h3) mm.h3 = 1; else delete mm.h3; if (!Object.keys(mm).length) delete S.meta[kk]; paintCell(t); }
+      snapUndo('keterangan sel'); const keys = [...el.querySelectorAll('input[data-t]')].filter(c => c.checked).map(c => c.dataset.t), cargo = $('#cmCargo', el).value.trim().toUpperCase(), note = $('#cmNote', el).value.trim(), dest = $('#cmDest', el).value, hl = !$('#cmShowL', el).checked, h3 = !$('#cmShow3', el).checked, sv = ($('#cmSv', el) || {}).value || '';
+      for (const t of targets) { const kk = t.dataset.c, mm = S.meta[kk] || (S.meta[kk] = {}); mm.t = keys.concat(cargo ? [cargo] : []).join(' '); if (!mm.t) delete mm.t; if (note) mm.c = note; else delete mm.c; if (dest) mm.d = dest; else delete mm.d; if (hl) mm.hl = 1; else delete mm.hl; if (h3) mm.h3 = 1; else delete mm.h3; if (sv && (mm.c || mm.t)) mm.sv = sv; else delete mm.sv; if (!Object.keys(mm).length) delete S.meta[kk]; paintCell(t); }
       save(); schedule(); renderDestSum(); closeCm(); msg(`Keterangan disimpan pada ${targets.length} sel.`, 'ok');
     }
     if (a === 'wipe') { snapUndo('hapus ' + targets.length + ' sel'); for (const t of targets) { delete S.slots[t.dataset.c]; delete S.meta[t.dataset.c]; t.value = ''; paintCell(t); } save(); schedule(); renderDestSum(); closeCm(); try { toast59(`Dihapus: ${targets.length} sel (isi, tujuan, jenis muatan, komentar).`, 'ok'); } catch (e) {} }
@@ -6339,7 +6340,20 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return v != null && v !== ''; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi I/H yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 59; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 60; return JSON.stringify(o, null, 1); }; }
+
+/* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
+function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
+  const o = {}; for (const [k, m] of Object.entries(meta || {})) { if (!m || !m.sv) { o[k] = m; continue; } let rf = false; try { rf = cType(m.t, m.c).rf; } catch (e) {} if (rf) { o[k] = m; continue; }
+    const q = Object.assign({}, m), P = parseT(m.t); delete q.c; const codes = CT.filter(c => P.k[c[0]]).map(c => c[0]).join(' '); if (codes) q.t = codes; else delete q.t; o[k] = q; }
+  return o;
+}
+var SVSWAP = 0;
+function withSv(fn) { return function () { if (SVSWAP) return fn.apply(this, arguments); const real = S.meta; SVSWAP = 1; try { S.meta = svView(real); return fn.apply(this, arguments); } finally { S.meta = real; SVSWAP = 0; } }; }
+rptHTML = withSv(rptHTML); rptList = withSv(rptList); syncMarkers = withSv(syncMarkers);
+{ const _sv60 = save; save = function () { if (SVSWAP) return; return _sv60.apply(this, arguments); }; }
+{ const _nt60 = ntText; ntText = function (m) { if (m && m.sv === 'no') return null; return _nt60(m); }; }
+try { $$('#bayGrid input').forEach(paintCell); } catch (e) {}
 </script>
 
 </body></html>
