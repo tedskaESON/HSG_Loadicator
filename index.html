@@ -193,6 +193,7 @@ body.rknf #crit.rkp{background:var(--c1)}
 @media (max-width:640px){.hrow{grid-template-columns:auto 1fr}.hrow>.row{grid-column:1/-1}}
 table.lsv td.ok{background:rgba(46,158,91,.08)}table.lsv tr.bd td,table.lsv td.bd{background:rgba(192,38,30,.14)}table.lsv td.c{text-align:center;font-weight:700}
 
+#hPol{display:block;font-weight:600;opacity:.9}#hPol:empty{display:none}
 #hVoy.hv-edit{cursor:text;border-bottom:1px dashed rgba(255,255,255,.45);padding:0 2px}#hVoy.hv-edit:hover::after{content:" ✎";opacity:.7}#hVoy[contenteditable=true]{outline:2px solid #6FB7FF;background:rgba(255,255,255,.12);border-radius:4px;padding:1px 6px}
 .dc2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px}.dc2 .fld{display:flex;flex-direction:column;gap:5px}.dc2 .fld>b{font-size:12px;color:var(--mut,#667085);font-weight:600}
 .tgs{display:flex;flex-wrap:wrap;gap:5px}.tg{display:inline-flex;align-items:center;border:1px solid var(--line,#d6dbe3);border-radius:999px;background:var(--card,#fff);overflow:hidden;font-size:12px}.tg.on{border-color:#1b6fd0;background:#e8f1fd;color:#0c3f80}
@@ -419,7 +420,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1 id="hShip">KM. HIJAU SEGAR</h1><span class="sub" id="hVoy"></span></div>
+    <div class="brand"><h1 id="hShip">KM. HIJAU SEGAR</h1><span class="sub" id="hVoy"></span><span class="sub hpol" id="hPol"></span></div>
     <div class="readout" id="readout"></div>
     <span id="hStatus" class="pill ok">—</span>
   </div>
@@ -3255,11 +3256,12 @@ function bindPdf() {
 
 /* ====== v26: berkas .cld / .esn (Buka, Simpan, Simpan sebagai), riwayat otomatis ====== */
 const FMT = 'HSG-CLD', FVER = 1, HKEY = 'hsg-history-v1', FKEY = 'hsg-file-v1', HMAX = 30;
-try { const o = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (o && o.name) FILE = { name: String(o.name), ext: o.ext === 'esn' ? 'esn' : 'cld', dirty: false, savedAt: +o.savedAt || 0, chg: 0 }; } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (o && o.name) FILE = { name: String(o.name), ext: o.ext === 'esn' ? 'esn' : 'cld', dirty: false, savedAt: +o.savedAt || 0, chg: 0, custom: !!o.custom }; } catch (e) {}
 if (!FILE) FILE = { name: '', ext: 'cld', dirty: false, savedAt: 0, chg: 0 }; FILE.sig = '';
 function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
-const baseName = () => String(hdrTitle()).replace(/\s*-+>\s*/g, '_to_').replace(/[\/\\]+/g, '-').replace(/\s+/g, ' ').trim() || 'HSG_Voy';
-const cleanName = s => String(s || '').replace(/\.(cld|esn)(\.json)?$/i, '').replace(/\.json$/i, '').replace(/[^\w\-. ]+/g, '-').trim().slice(0, 80);
+const baseName = () => cleanName(String(hdrTitle()).replace(/\s*-+>\s*/g, ' - ').replace(/[\/\\]+/g, '-').replace(/\s+/g, ' ').trim()) || 'HSG_Voy';
+function fileNm() { return FILE.custom && FILE.name ? FILE.name : baseName(); }
+const cleanName = s => String(s || '').replace(/\.(cld|esn)(\.json)?$/i, '').replace(/\.json$/i, '').replace(/[^\w\-. ()+,&]+/g, '-').trim().slice(0, 100);
 function fileSummary() {
   const C = R.cargo, I = S.info;
   return { ship: I.ship, voy: I.voy, rev: I.rev, route: I.route, disp: R.disp, gm: R.GM, dF: R.dF, dM: R.dM, dA: R.dA, trim: R.trim, list: R.listDeg, cargo: C.W, box: C.n20 + C.n40, teu: C.teu, fail: R.crit.filter(c => !c.ok).length, snd: Object.keys(S.snd || {}).length, slots: Object.keys(S.slots || {}).length };
@@ -3305,13 +3307,13 @@ function sumHtml(s) {
 }
 /* ---- chip di header ---- */
 function fileChipUI() {
-  const c = $('#fileChip'); if (!c) return; c.innerHTML = `<span class="fic">▤</span><span class="fnm">${FILE.name ? esc(FILE.name) + '.' + FILE.ext : 'Tanpa nama'}</span>${FILE.dirty ? '<i class="fdot" title="Belum disimpan ke berkas"></i>' : ''}`;
-  c.title = FILE.name ? `Berkas: ${FILE.name}.${FILE.ext}.json · ${FILE.dirty ? 'ada perubahan yang belum disimpan' : 'tersimpan ' + fdt(FILE.savedAt)}` : 'Belum disimpan ke berkas. Otomatis tersimpan di browser ini.';
+  const c = $('#fileChip'); if (!c) return; c.innerHTML = `<span class="fic">▤</span><span class="fnm">${esc(fileNm()) + '.' + FILE.ext}</span>${FILE.dirty ? '<i class="fdot" title="Belum disimpan ke berkas"></i>' : ''}`;
+  c.title = FILE.savedAt ? `Berkas: ${fileNm()}.${FILE.ext}.json · ${FILE.dirty ? 'ada perubahan yang belum disimpan' : 'tersimpan ' + fdt(FILE.savedAt)}` : 'Belum disimpan ke berkas. Otomatis tersimpan di browser ini.';
 }
 const sigNow = () => fnv(JSON.stringify(S, (k, v) => (k === 'pop' ? undefined : v)));
 function fileDirty() { if (!FILE) return; const d = FILE.sig ? sigNow() !== FILE.sig : false; if (d) FILE.chg = Date.now(); if (d !== FILE.dirty) { FILE.dirty = d; try { fileChipUI(); } catch (e) {} } }
 function fileMark() { FILE.sig = sigNow(); FILE.dirty = false; try { fileChipUI(); } catch (e) {} }
-function fileMeta() { try { localStorage.setItem(FKEY, JSON.stringify({ name: FILE.name, ext: FILE.ext, savedAt: FILE.savedAt })); } catch (e) {} }
+function fileMeta() { try { localStorage.setItem(FKEY, JSON.stringify({ name: FILE.name, ext: FILE.ext, savedAt: FILE.savedAt, custom: !!FILE.custom })); } catch (e) {} }
 /* ---- tulis ---- */
 async function writeFile(fn, text) {
   try { dl = dl || await window.claude?.use?.('downloads'); } catch (e) { dl = null; }
@@ -3334,18 +3336,18 @@ async function doSave(name, ext) {
   const r = await writeFile(fn, text);
   if (r === 'declined') { try { histPut(histGet().filter(q => q.id !== hid)); histUI(); } catch (e) {} msg('Penyimpanan dibatalkan.', 'bad'); return false; }
   if (r === 'fail') { fallbackDlg(fn, text); return false; }
-  FILE.name = name; FILE.ext = ext; FILE.savedAt = Date.now(); fileMark(); fileMeta(); histUI();
+  FILE.name = name; FILE.custom = name !== baseName(); FILE.ext = ext; FILE.savedAt = Date.now(); fileMark(); fileMeta(); histUI();
   msg(`Tersimpan: ${fn}. Berkas baru muncul di folder Unduhan; buka lewat menu Berkas.`, 'ok'); return true;
 }
 function recomputeIfStale() { try { if (!R) recompute(); } catch (e) {} }
 function saveAsDlg() {
-  const d = fdlg(`<h3>Simpan sebagai</h3><label class="fl">Nama berkas<input id="fsName" class="cell" style="text-align:left;width:100%" value="${esc(FILE.name || baseName())}"></label><label class="fl">Jenis<select id="fsExt" class="cell"><option value="cld"${FILE.ext === 'cld' ? ' selected' : ''}>.cld (Cargo Loading Data)</option><option value="esn"${FILE.ext === 'esn' ? ' selected' : ''}>.esn</option></select></label><div class="muted" id="fsPrev" style="margin:6px 0"></div><div class="row" style="gap:8px"><button class="btn pri" id="fsGo">Simpan</button><button class="btn" id="fsNo">Batal</button></div><p class="muted" style="font-size:11.5px;margin-top:8px">Penampil hanya mengizinkan unduhan berakhiran .json, jadi berkas tersimpan sebagai <b>nama.cld.json</b>. Berkas ini tetap dikenali dan dibuka lewat Berkas, Buka, di akun atau perangkat mana pun. Boleh juga Anda ganti nama menjadi .cld di komputer.</p>`);
+  const d = fdlg(`<h3>Simpan sebagai</h3><label class="fl">Nama berkas<input id="fsName" class="cell" style="text-align:left;width:100%" value="${esc(fileNm())}"></label><label class="fl">Jenis<select id="fsExt" class="cell"><option value="cld"${FILE.ext === 'cld' ? ' selected' : ''}>.cld (Cargo Loading Data)</option><option value="esn"${FILE.ext === 'esn' ? ' selected' : ''}>.esn</option></select></label><div class="muted" id="fsPrev" style="margin:6px 0"></div><div class="row" style="gap:8px"><button class="btn pri" id="fsGo">Simpan</button><button class="btn" id="fsNo">Batal</button></div><p class="muted" style="font-size:11.5px;margin-top:8px">Penampil hanya mengizinkan unduhan berakhiran .json, jadi berkas tersimpan sebagai <b>nama.cld.json</b>. Berkas ini tetap dikenali dan dibuka lewat Berkas, Buka, di akun atau perangkat mana pun. Boleh juga Anda ganti nama menjadi .cld di komputer.</p>`);
   const prev = () => { $('#fsPrev').innerHTML = 'Nama akhir: <b>' + esc((cleanName($('#fsName').value) || baseName()) + '.' + $('#fsExt').value + '.json') + '</b>'; };
   $('#fsName').oninput = $('#fsExt').onchange = prev; prev(); $('#fsNo').onclick = fclose; setTimeout(() => { const i = $('#fsName'); i && i.select(); }, 30);
   $('#fsGo').onclick = async () => { const n = $('#fsName').value, x = $('#fsExt').value; fclose(); await doSave(n, x); };
   $('#fsName').onkeydown = e => { if (e.key === 'Enter') $('#fsGo').click(); };
 }
-function fileSave() { if (!FILE.name) saveAsDlg(); else doSave(FILE.name, FILE.ext); }
+function fileSave() { doSave(fileNm(), FILE.ext); }
 /* ---- buka ---- */
 function openDlg() {
   const d = fdlg(`<h3>Buka berkas</h3><p class="muted" style="margin-top:0">Pilih berkas .cld, .esn atau .json hasil Simpan (dari akun atau perangkat lain juga bisa).</p><div class="row" style="gap:8px"><button class="btn pri" id="foPick">Pilih berkas…</button><button class="btn" id="foNo">Batal</button></div><details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Atau tempel isi berkas</summary><textarea id="foTa" style="width:100%;height:90px;font:11px monospace;margin-top:6px" placeholder="Tempel isi berkas di sini"></textarea><button class="btn" id="foPaste" style="margin-top:6px">Baca teks ini</button></details><div class="muted" id="foMsg" style="margin-top:6px;color:var(--bad)"></div>`);
@@ -3363,7 +3365,7 @@ function applyState(st, fnm, name) {
   try { ensureMeta(); } catch (e) {} try { podEnsure(); } catch (e) {}
   refreshForms(); recompute();
   [() => renderMkBar(), () => renderDestSum(), () => renderPod(), () => renderBulk(), () => renderDocCard(), () => renderAlarms(), () => renderSetelan(), () => renderEval(), () => renderExportCard()].forEach(fn => { try { fn(); } catch (e) {} });
-  FILE.name = cleanName(name || fnm) || FILE.name; const m = /\.(cld|esn)(\.json)?$/i.exec(fnm || ''); if (m) FILE.ext = m[1].toLowerCase(); FILE.dirty = false; FILE.savedAt = Date.now(); fileMeta(); lastSnapSig = fnv(JSON.stringify(S)); save(); fileMark(); histUI();
+  FILE.custom = false; FILE.name = baseName(); const m = /\.(cld|esn)(\.json)?$/i.exec(fnm || ''); if (m) FILE.ext = m[1].toLowerCase(); FILE.dirty = false; FILE.savedAt = Date.now(); fileMeta(); lastSnapSig = fnv(JSON.stringify(S)); save(); fileMark(); histUI();
   msg('Berkas dibuka: ' + fnm, 'ok');
 }
 async function openFileObj(file) { try { openPreview(parseFile(await file.text()), file.name); } catch (e) { fdlg(`<h3>Gagal membuka berkas</h3><p style="color:var(--bad)">${esc(e.message)}</p><button class="btn" id="fxOk">Tutup</button>`); $('#fxOk').onclick = fclose; } }
@@ -4745,6 +4747,8 @@ applyTitle = function () {
   const h = document.querySelector('#v-bayplan .card:nth-child(2) h2'); if (h) h.textContent = docTitle();
   const v = $('#hVoy'); if (v && !v.isContentEditable) v.textContent = hdrTitle();
   const p = $('#hdrPrev'); if (p) p.firstChild.textContent = hdrTitle();
+  const hp = $('#hPol'); if (hp) { const pol = String(S.info.pol || '').trim(); hp.textContent = pol ? 'Pelabuhan: ' + pol.toUpperCase() : ''; }
+  if (FILE && !FILE.custom) { try { fileChipUI(); } catch (e) {} }
   const hi = $('#hdrIn'); if (hi && document.activeElement !== hi) hi.value = (S.hdr && S.hdr.text) || '';
 };
 function hdrAfterEdit() { save(); dataBuilt = false; try { renderHeader(); } catch (e) { applyTitle(); } }
@@ -4772,7 +4776,7 @@ renderDocCard = function () {
   tyTags();
   const live = (k, inp, fn) => { inp.oninput = e => { fn(e.target.value); hdrAfterEdit(); tyTags(); }; inp.onchange = inp.onblur = e => { tyAdd(k, e.target.value); tyTags(); }; inp.onkeydown = e => { if (e.key === 'Enter') { tyAdd(k, e.target.value); tyTags(); e.target.blur(); } }; };
   live('doc', $('#docIn'), v => { d.title = v; }); live('voy', $('#voyIn'), v => { S.info.voy = v; }); live('route', $('#rtIn'), v => { S.info.route = v; });
-  $('#hdrIn').oninput = e => { S.hdr = S.hdr || {}; S.hdr.text = e.target.value; save(); const v = $('#hVoy'); if (v && !v.isContentEditable) v.textContent = hdrTitle(); const p = $('#hdrPrev'); if (p) p.firstChild.textContent = hdrTitle(); };
+  $('#hdrIn').oninput = e => { S.hdr = S.hdr || {}; S.hdr.text = e.target.value; save(); const v = $('#hVoy'); if (v && !v.isContentEditable) v.textContent = hdrTitle(); const p = $('#hdrPrev'); if (p) p.firstChild.textContent = hdrTitle(); try { if (!FILE.custom) fileChipUI(); } catch (x) {} };
   $('#hdrAuto').onclick = () => { S.hdr = S.hdr || {}; S.hdr.text = ''; $('#hdrIn').value = ''; hdrAfterEdit(); };
   el.onclick = e => {
     const b = e.target.closest('[data-tk]'), x = e.target.closest('[data-tkx]');
@@ -6354,7 +6358,7 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return v != null && v !== ''; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi I/H yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 62; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 63; return JSON.stringify(o, null, 1); }; }
 
 /* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
 function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
