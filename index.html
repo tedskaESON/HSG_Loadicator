@@ -6667,6 +6667,7 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     tiba: '<path d="M5 21V4M5 4h11l-2 3.5 2 3.5H5"/><path d="M14 17h6M17 14v6"/>',
     data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
     setelan: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    komentar: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     akun: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     admin: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     kapal: '<path d="M3 15h18l-2.5 5h-13z"/><path d="M6 15V9h9v6M15 11h3v4M9 9V5h3v4"/>',
@@ -6683,9 +6684,9 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     ['Muatan', '#FFF0D4', '#B86A00', ['bayplan', 'opsi', 'tipe', 'plug', 'sepatu']],
     ['Kapal & Tangki', '#E2EEF8', '#2A6EA6', ['tangki', 'denah', 'survey', 'stabilitas', 'visual']],
     ['Laporan', '#E1F3E7', '#1C7F47', ['ringkasan', 'teks', 'evaluasi', 'tiba']],
-    ['Sistem', '#ECE9F6', '#5B4BA0', ['data', 'setelan', 'kapal', 'akun', 'admin']]
+    ['Sistem', '#ECE9F6', '#5B4BA0', ['data', 'setelan', 'kapal', 'akun', 'komentar', 'admin']]
   ];
-  const KW = { bayplan: 'muat kontainer bay row tier', opsi: 'opsi muat pilihan', tipe: 'jenis kode kontainer', plug: 'reefer rf colokan listrik', sepatu: 'lashing twistlock cone securing', tangki: 'tank sounding fo fw ballast hsd', denah: 'tank plan denah', survey: 'draft survey cargo', stabilitas: 'gz gm kurva stabilitas', visual: '3d gambar', ringkasan: 'risiko alarm level dashboard', teks: 'whatsapp email laporan teks', evaluasi: 'dg checklist evaluasi', tiba: 'eta tiba estimasi', data: 'impor excel berkas riwayat', setelan: 'pengaturan alarm', kapal: 'ship particular data kapal', akun: 'akun login google langganan pro uji coba', admin: 'admin pengguna langganan' };
+  const KW = { bayplan: 'muat kontainer bay row tier', opsi: 'opsi muat pilihan', tipe: 'jenis kode kontainer', plug: 'reefer rf colokan listrik', sepatu: 'lashing twistlock cone securing', tangki: 'tank sounding fo fw ballast hsd', denah: 'tank plan denah', survey: 'draft survey cargo', stabilitas: 'gz gm kurva stabilitas', visual: '3d gambar', ringkasan: 'risiko alarm level dashboard', teks: 'whatsapp email laporan teks', evaluasi: 'dg checklist evaluasi', tiba: 'eta tiba estimasi', data: 'impor excel berkas riwayat', setelan: 'pengaturan alarm', kapal: 'ship particular data kapal', akun: 'akun login google langganan pro uji coba profil cs pengaduan', komentar: 'komentar saran pengaduan diskusi', admin: 'admin pengguna langganan' };
   const ic = (k, bg, fg) => `<i style="--sb:${bg};--sc:${fg}"><svg viewBox="0 0 24 24" aria-hidden="true">${P[k] || P.other}</svg></i>`;
   const el = document.createElement('div'); el.id = 'mSheet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Menu');
   el.innerHTML = '<div class="shd"><button type="button" class="sx" aria-label="Tutup">✕</button><div><b>Mau buka apa?</b><small class="ssub"></small></div></div><div class="ssr"><label><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off"><button type="button" class="clr" aria-label="Hapus pencarian" hidden>✕</button></label></div><div class="sbody"></div>';
@@ -6792,6 +6793,13 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (e > (C.seen || 0) + 60e3) { C.seen = e; store(C); }
     return e;
   }
+  // Kata sandi PRO: wajib dibuat setelah berlangganan, dan dimasukkan sekali di tiap perangkat.
+  function sandiCek() {
+    if (!C.sandi) return { k: 'buatsandi', pro: false, t: 'Buat kata sandi PRO', why: 'Langganan PRO aktif. Buat kata sandi PRO dulu untuk membuka fitur PRO.' };
+    let ok = ''; try { ok = localStorage.getItem('hsgSandiOk') || ''; } catch (e) {}
+    if (ok !== C.uid + ':' + C.sandi) return { k: 'sandi', pro: false, t: 'Masukkan kata sandi', why: 'Masukkan kata sandi PRO sekali di perangkat ini.' };
+    return null;
+  }
   function status() {
     if (!LIS_AKTIF) return { k: 'off', pro: true, t: 'Kunci dimatikan' };
     if (PRATINJAU) return { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
@@ -6799,6 +6807,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const e = now(), ujiS = (C.mulai || 0) + UJI_HARI * HARI;
     // Admin dan PRO tanpa batas tidak wajib online berkala.
     if (C.admin) return { k: 'admin', pro: true, t: 'Admin' };
+    if (C.pro > e) { const sk = sandiCek(); if (sk) return sk; }
     if (C.pro > ABADI) return { k: 'pro', pro: true, t: 'PRO tanpa batas', s: C.pro };
     if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
     if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: C.pro > ABADI ? 'PRO tanpa batas' : 'PRO', s: C.pro };
@@ -6826,8 +6835,9 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const d = s.data() || {}, ms = x => x && x.toMillis ? x.toMillis() : 0;
     let adm = false; try { adm = (await F.getDoc(F.doc(db, 'admin', u.uid))).exists(); } catch (e) {}
     const srv = ms(d.terakhir) || Date.now();
-    C = { uid: u.uid, email: d.email || base.email, nama: d.nama || base.nama, mulai: ms(d.mulai), pro: ms(d.proSampai), paket: d.paket || 'uji', admin: adm, srv, seen: srv };
+    C = { uid: u.uid, email: d.email || base.email, nama: d.nama || base.nama, panggilan: d.panggilan || '', avatar: d.avatar || '', sandi: d.sandi || '', mulai: ms(d.mulai), pro: ms(d.proSampai), paket: d.paket || 'uji', admin: adm, srv, seen: srv };
     store(C); msg = ''; refresh();
+    (window.hsgLis.hooks || []).forEach(h => { try { h(d, u); } catch (e) {} });
   }
   async function masuk() {
     if (busy) return; busy = true; msg = 'Membuka login Google…'; refresh();
@@ -6842,6 +6852,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   }
   async function keluar() {
     try { if (FB) await FB.U.signOut(FB.auth); } catch (e) {}
+    try { localStorage.removeItem('hsgSandiOk'); } catch (e) {}
     C = null; store(null); msg = 'Sudah keluar. Status lisensi di perangkat ini dihapus.'; refresh();
   }
   async function perbarui() {
@@ -6856,8 +6867,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   /* ---------- tampilan kunci ---------- */
   function gateHTML(small) {
     const s = status();
-    const tombol = s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
-    const ket = s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
+    const tombol = s.k === 'buatsandi' || s.k === 'sandi' ? '<button class="btn pri" data-sandi="1">' + (s.k === 'sandi' ? 'Masukkan kata sandi' : 'Buat kata sandi PRO') + '</button>' : s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
+    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
     return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
   }
   function gate(el, small) {
@@ -6920,12 +6931,13 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (s.k === 'pratinjau' || s.k === 'off') tb.push('');
     else if (!C || !C.uid) tb.push('<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>');
     else { tb.push('<button class="btn pri" data-lis="perbarui">Perbarui status</button>', '<button class="btn" data-lis="keluar">Keluar</button>'); if (C.admin) tb.push('<a class="btn" href="#admin">Halaman admin</a>'); }
-    el.innerHTML = `<div class="card"><header><h2>Akun &amp; langganan</h2><span class="lisSt ${cls}">${esc2(s.t)}</span></header>
+    const X = window.hsgLis;
+    el.innerHTML = `<div class="card"><header><h2>Akun &amp; langganan</h2><span class="lisSt ${cls}">${esc2(s.t)}</span></header>${X.akunTop ? X.akunTop() : ''}
       ${s.k === 'pratinjau' ? '<p class="hnote">Ini pratinjau di Claude. Login dan kunci PRO hanya berjalan di alamat GitHub Pages (tedskaeson.github.io/HSG_Loadicator).</p>' : ''}
       ${kv.length ? `<div class="lisKv">${kv.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>` : ''}
       ${s.why ? `<p class="hnote">${esc2(s.why)}</p>` : ''}
       <div class="row" style="display:flex;flex-wrap:wrap;gap:8px">${tb.join('')}</div>
-      <div class="lisMsg" role="status">${esc2(msg)}</div></div>
+      <div class="lisMsg" role="status">${esc2(msg)}</div></div>${X.akunEnd ? X.akunEnd() : ''}
       <div class="card"><header><h3>Cara kerja</h3></header><div class="hnote" style="font-size:13px;line-height:1.6">
       • Masuk dengan Google sekali saat online. Uji coba gratis ${UJI_HARI} hari (3 bulan) semua fitur dimulai sejak masuk pertama.<br>
       • Status disimpan di perangkat, jadi aplikasi tetap jalan tanpa sinyal. Buka aplikasi saat online paling lambat ${SINKRON_HARI} hari sekali agar status diperbarui.<br>
@@ -6946,9 +6958,10 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (act === 'bln') { d.setMonth(d.getMonth() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
     else if (act === 'thn') { d.setFullYear(d.getFullYear() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
     else if (act === 'abadi') upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(Date.UTC(2999, 11, 31)) };
+    else if (act === 'reset') upd = { sandi: F.deleteField() };
     else upd = { paket: 'uji', proSampai: null };
     ADM.msg = 'Menyimpan…'; renderAdmin();
-    try { await F.updateDoc(F.doc(db, 'users', uid), upd); Object.assign(r, upd); ADM.msg = 'Tersimpan untuk ' + (r.email || uid) + '. Pengguna mendapat status baru saat aplikasinya online.'; }
+    try { await F.updateDoc(F.doc(db, 'users', uid), upd); if (act === 'reset') delete r.sandi; else Object.assign(r, upd); ADM.msg = 'Tersimpan untuk ' + (r.email || uid) + '. Pengguna mendapat status baru saat aplikasinya online.'; }
     catch (e) { ADM.msg = 'Gagal: ' + (e.code || e.message); }
     renderAdmin();
   }
@@ -6959,16 +6972,17 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const ms = x => x && x.toMillis ? x.toMillis() : 0, n = Date.now();
     const rows = (ADM.rows || []).slice().sort((a, b) => ms(b.terakhir) - ms(a.terakhir)).map(r => {
       const p = ms(r.proSampai), u = ms(r.mulai) + UJI_HARI * HARI, st = p > n ? `<span class="lisSt pro">${p > ABADI ? 'PRO tanpa batas' : 'PRO s/d ' + tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
-      return `<tr><td><b>${esc2(r.nama || '—')}</b><br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn" data-adm="abadi" data-uid="${esc2(r.id)}">Tanpa batas</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button></td></tr>`;
+      return `<tr><td>${r.avatar ? (window.hsgAva ? window.hsgAva(r.avatar, 22) : '') + ' ' : ''}<b>${esc2(r.panggilan || r.nama || '—')}</b>${r.panggilan && r.nama ? '<br><small>' + esc2(r.nama) + '</small>' : ''}<br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn" data-adm="abadi" data-uid="${esc2(r.id)}">Tanpa batas</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button>${r.sandi ? ` <button class="btn" data-adm="reset" data-uid="${esc2(r.id)}">Reset sandi</button>` : ''}</td></tr>`;
     }).join('');
     el.innerHTML = `<div class="card lisAdm"><header><h2>Admin langganan</h2><button class="btn" data-adm="muat">Muat ulang</button></header>
       <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +1 bulan atau +1 tahun pada pengguna tersebut. Tanpa batas untuk akun sampean sendiri. Pengguna baru muncul di daftar setelah ia masuk sekali. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
       <div class="lisMsg">${esc2(ADM.msg)}</div>
-      <div class="scroll"><table><tr><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>${rows || '<tr><td colspan="3" class="hnote">Belum ada data.</td></tr>'}</table></div></div>`;
+      <div class="scroll"><table><tr><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>${rows || '<tr><td colspan="3" class="hnote">Belum ada data.</td></tr>'}</table></div></div>${window.hsgLis.adminEnd ? window.hsgLis.adminEnd() : ''}`;
   }
 
   /* ---------- sambungan ke aplikasi ---------- */
-  function refresh() { try { apply(); const a = ACTIVE(); if (a === 'akun') renderAkun(); if (a === 'admin') renderAdmin(); } catch (e) {} }
+  function refresh() { try { apply(); const a = ACTIVE(); if (a === 'akun') renderAkun(); if (a === 'admin') renderAdmin(); const v = (window.hsgLis.views || {})[a]; if (v) v(); if (window.hsgLis.views.__all) window.hsgLis.views.__all(); } catch (e) {} }
+  Object.assign(window.hsgLis, { fb, C: () => C, setC: c => { C = c; store(C); }, refresh, esc2, tgl, masuk, hooks: [], views: {}, addView });
   const _ra = renderActive;
   renderActive = function () { _ra.apply(this, arguments); refresh(); };
   document.addEventListener('click', e => {
@@ -6982,6 +6996,209 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   setInterval(() => { if (status().pro === document.body.classList.contains('lisNo')) refresh(); }, 60e3);
   route();
   setTimeout(autoSync, 2500);
+})();
+</script>
+<style id="prfCss">
+#prfDlg{position:fixed;inset:0;z-index:9999;background:rgba(10,20,18,.55);display:flex;align-items:flex-end;justify-content:center}
+#prfDlg[hidden]{display:none!important}
+#prfDlg .prfB{flex:0 0 auto;background:var(--panel,#fff);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px 22px;box-sizing:border-box}
+@media (min-width:641px){#prfDlg{align-items:center}#prfDlg .prfB{border-radius:14px}}
+#mNavBtn .mAva{display:inline-flex;align-items:center;gap:6px;margin-right:6px;max-width:150px}
+#mNavBtn .mAva i{font-style:normal;font-size:24px;line-height:1;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#F2F4F3;overflow:hidden}
+#mNavBtn .mAva span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mNavBtn.hasAva .mt{display:none}
+#prfDlg h3{margin:0 0 4px;font-size:18px}
+#prfDlg .av{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+#prfDlg .av button{font-size:28px;line-height:1;padding:8px 0;border:2px solid transparent;border-radius:12px;background:#F2F4F3;cursor:pointer}
+#prfDlg .av button[aria-pressed="true"]{border-color:var(--accent,#0E6B62);background:#DDF0EE}
+#prfDlg input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid var(--line,#ccc);border-radius:8px}
+#prfDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.prfMe{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
+.prfMe .ava{font-size:40px;line-height:1;width:58px;height:58px;display:flex;align-items:center;justify-content:center;background:#F2F4F3;border-radius:50%}
+.prfMe b{font-size:17px}
+.kmL{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.kmI{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:10px}
+.kmI .ava{font-size:26px;line-height:1;width:38px;height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:center;background:#F2F4F3;border-radius:50%}
+.kmI .tx{white-space:pre-wrap;word-break:break-word;font-size:13.5px;margin-top:2px}
+.kmI.hid{opacity:.5}
+.kmI small{color:#667085}
+#kmTx{width:100%;box-sizing:border-box;min-height:76px;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:8px}
+.csL{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.csL a.btn{text-decoration:none;color:inherit}
+.csF{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.csF input{font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%;box-sizing:border-box}
+</style>
+<script>/* v73 Profil (ikon wajah + nama panggilan), kolom komentar, dan kontak CS. */
+(function () {
+  const X = window.hsgLis; if (!X || !X.fb) return;
+  const esc2 = X.esc2, tgl = X.tgl;
+  const AVA = ['🥸', '😎', '🤓', '🤠', '🌚', '🌝', '👷🏻‍♂️', '👮🏻‍♂️', '🕵🏻‍♂️', '👨🏻‍🚒', '👨🏻‍🔬', '👨🏻‍🏭', '👨🏻‍⚕️', '👨🏻‍✈️', '👨🏻‍🔧', '👨🏻‍💼', '👨🏻‍💻', '🧑🏻‍✈️', '👩🏻‍✈️', '👩🏻‍🔧', '👩🏻‍💼', '👩🏻‍⚕️', '🧔🏻', '👴🏻', '🧑🏻', '😀', '😇', '🤖', '⚓', '🚢'];
+  const CSKEY = 'hsgCS1';
+  // Ikon bisa emoji atau foto kecil (data:image/jpeg).
+  const ava = (a, px) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a || '') ? `<img src="${a}" alt="" style="width:${px}px;height:${px}px;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle">` : esc2(a || '🙂');
+  window.hsgAva = ava;
+  function kecilkan(file) {
+    return new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const n = 160, c = document.createElement('canvas'); c.width = c.height = n; const k = Math.min(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, (im.width - k) / 2, (im.height - k) / 2, k, k, 0, 0, n, n); ok(c.toDataURL('image/jpeg', 0.75)); }; im.src = r.result; }; r.readAsDataURL(file); });
+  }
+  let CS = (() => { try { return JSON.parse(localStorage.getItem(CSKEY) || 'null') || {}; } catch (e) { return {}; } })();
+
+  /* ---------- profil ---------- */
+  const dlg = document.createElement('div'); dlg.id = 'prfDlg'; dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); document.body.appendChild(dlg);
+  let pick = '';
+  function openProfil(first) {
+    const C = X.C(); if (!C) return;
+    pick = C.avatar || '';
+    const nm = C.panggilan || (C.nama || '').split(' ')[0] || '';
+    dlg.innerHTML = `<div class="prfB"><h3>${first ? 'Selamat datang di Loadikator 👋' : 'Ubah profil'}</h3><div class="hnote">Pilih ikon wajah sampean.</div>
+      <div class="av">${AVA.map(a => `<button type="button" data-ava="${a}" aria-pressed="${a === pick}">${a}</button>`).join('')}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin:-4px 0 12px"><label class="btn" for="prfFile">📷 Foto dari kamera / galeri</label><input type="file" id="prfFile" accept="image/*" hidden><span id="prfFoto">${/^data:/.test(pick) ? ava(pick, 44) : ''}</span></div>
+      <label class="hnote" for="prfNm">Mau terdaftar dengan nama panggilan siapa?</label>
+      <input id="prfNm" maxlength="30" value="${esc2(nm)}" placeholder="Mis. Mas Eson" autocomplete="nickname">
+      <div class="lisMsg" id="prfMsg"></div>
+      <div class="row">${first ? '<button type="button" class="btn" data-prf="nanti">Nanti saja</button>' : '<button type="button" class="btn" data-prf="nanti">Batal</button>'}<button type="button" class="btn pri" data-prf="simpan">Simpan</button></div></div>`;
+    dlg.hidden = false;
+  }
+  async function simpanProfil() {
+    const C = X.C(), nm = (document.getElementById('prfNm').value || '').trim().slice(0, 30), m = document.getElementById('prfMsg');
+    if (!nm) { m.textContent = 'Isi nama panggilan dulu.'; return; }
+    if (!pick) { m.textContent = 'Pilih salah satu ikon wajah.'; return; }
+    m.textContent = 'Menyimpan…';
+    try { const { F, db } = await X.fb(); await F.updateDoc(F.doc(db, 'users', C.uid), { panggilan: nm, avatar: pick }); C.panggilan = nm; C.avatar = pick; X.setC(C); dlg.hidden = true; X.refresh(); }
+    catch (e) { m.textContent = navigator.onLine ? 'Gagal: ' + (e.code || e.message) + '. Pastikan Firestore Rules sudah diperbarui (v73).' : 'Tidak ada sinyal. Coba lagi saat online.'; }
+  }
+  dlg.addEventListener('change', async e => {
+    if (e.target.id !== 'prfFile' || !e.target.files[0]) return;
+    try { pick = await kecilkan(e.target.files[0]); dlg.querySelectorAll('[data-ava]').forEach(b => b.setAttribute('aria-pressed', 'false')); document.getElementById('prfFoto').innerHTML = ava(pick, 44); }
+    catch (er) { document.getElementById('prfMsg').textContent = 'Foto tidak bisa dibaca. Coba foto lain.'; }
+  });
+  dlg.addEventListener('click', e => {
+    const a = e.target.closest('[data-ava]'); if (a) { pick = a.getAttribute('data-ava'); dlg.querySelectorAll('[data-ava]').forEach(b => b.setAttribute('aria-pressed', b === a)); const f = document.getElementById('prfFoto'); if (f) f.innerHTML = ''; return; }
+    const p = e.target.closest('[data-prf]'); if (!p) { if (e.target === dlg) dlg.hidden = true; return; }
+    if (p.getAttribute('data-prf') === 'simpan') simpanProfil(); else if (p.getAttribute('data-prf') === 'sandi') simpanSandi(); else { dlg.hidden = true; try { sessionStorage.setItem('hsgPrfNanti', '1'); } catch (x) {} }
+  });
+  // Setelah masuk: tawarkan profil bila belum ada nama panggilan (sekali per sesi bila ditunda).
+  X.hooks.push(d => { let n = false; try { n = !!sessionStorage.getItem('hsgPrfNanti'); } catch (x) {} if (!d.panggilan && !n) openProfil(true); muatCS(); });
+
+  X.akunTop = () => { const C = X.C(); if (!C || !C.uid) return ''; return `<div class="prfMe"><span class="ava">${ava(C.avatar, 58)}</span><div><b>${esc2(C.panggilan || C.nama || '')}</b><br><button type="button" class="btn" data-prf2="ubah" style="margin-top:4px;padding:3px 10px;font-size:12px">Ubah profil</button></div></div>`; };
+
+  /* ---------- kata sandi PRO ---------- */
+  async function hash(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  function openSandi() {
+    const C = X.C(); if (!C) return; const buat = !C.sandi;
+    dlg.innerHTML = `<div class="prfB"><h3>${buat ? 'Buat kata sandi PRO 🔑' : 'Masukkan kata sandi PRO 🔑'}</h3>
+      <div class="hnote">${buat ? 'Langganan PRO sampean aktif. Buat kata sandi (minimal 6 karakter). Kata sandi ini diminta sekali di tiap HP/komputer baru.' : 'Masukkan kata sandi PRO sampean untuk membuka fitur PRO di perangkat ini.'}</div>
+      <input id="sdA" type="password" autocomplete="${buat ? 'new-password' : 'current-password'}" placeholder="Kata sandi" style="margin-top:12px">
+      ${buat ? '<input id="sdB" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi" style="margin-top:8px">' : ''}
+      <div class="lisMsg" id="prfMsg"></div>
+      <div class="hnote" style="margin-top:6px">Lupa kata sandi? Hubungi CS di menu Akun. Admin akan meresetnya, lalu sampean buat kata sandi baru.</div>
+      <div class="row"><button type="button" class="btn" data-prf="nanti">Batal</button><button type="button" class="btn pri" data-prf="sandi">${buat ? 'Simpan' : 'Buka PRO'}</button></div></div>`;
+    dlg.hidden = false; setTimeout(() => { const a = document.getElementById('sdA'); if (a) a.focus(); }, 50);
+  }
+  async function simpanSandi() {
+    const C = X.C(), m = document.getElementById('prfMsg'), a = document.getElementById('sdA').value, b = document.getElementById('sdB');
+    if (a.length < 6) { m.textContent = 'Minimal 6 karakter.'; return; }
+    const h = await hash(C.uid + ':' + a);
+    if (b) {
+      if (a !== b.value) { m.textContent = 'Kedua kata sandi tidak sama.'; return; }
+      m.textContent = 'Menyimpan…';
+      try { const { F, db } = await X.fb(); await F.updateDoc(F.doc(db, 'users', C.uid), { sandi: h }); C.sandi = h; X.setC(C); }
+      catch (e) { m.textContent = navigator.onLine ? 'Gagal: ' + (e.code || e.message) : 'Membuat kata sandi butuh sinyal.'; return; }
+    } else if (h !== C.sandi) { m.textContent = 'Kata sandi salah.'; return; }
+    try { localStorage.setItem('hsgSandiOk', C.uid + ':' + C.sandi); } catch (e) {}
+    dlg.hidden = true; X.refresh(); try { recompute(); } catch (e) {}
+  }
+  X.openSandi = openSandi;
+
+  /* ---------- tombol kiri atas HP: ikon + nama pengguna, lalu ☰ ---------- */
+  function tombolAtas() {
+    const b = document.getElementById('mNavBtn'); if (!b) return; const C = X.C();
+    let sp = b.querySelector('.mAva'); const ada = !!(C && C.uid && (C.panggilan || C.avatar));
+    if (!ada) { if (sp) sp.remove(); b.classList.remove('hasAva'); return; }
+    if (!sp) { sp = document.createElement('span'); sp.className = 'mAva'; b.insertBefore(sp, b.firstChild); }
+    const h = `<i>${ava(C.avatar, 30)}</i><span>${esc2(C.panggilan || (C.nama || '').split(' ')[0])}</span>`;
+    if (sp.innerHTML !== h) sp.innerHTML = h; b.classList.add('hasAva');
+  }
+  const _vk = X.views.akun; X.views.__all = tombolAtas;
+
+  /* ---------- kontak CS ---------- */
+  async function muatCS() {
+    try { const { F, db } = await X.fb(), s = await F.getDoc(F.doc(db, 'config', 'kontak')); CS = s.exists() ? s.data() : {}; localStorage.setItem(CSKEY, JSON.stringify(CS)); X.refresh(); } catch (e) {}
+  }
+  function csLinks() {
+    const L = [], tg = String(CS.telegram || '').replace(/^@|^https?:\/\/t\.me\//, '').trim(), wa = String(CS.whatsapp || '').replace(/\D/g, '').replace(/^0/, '62'), em = String(CS.email || '').trim(), web = String(CS.web || '').trim();
+    if (tg) L.push(`<a class="btn" href="https://t.me/${encodeURIComponent(tg)}" target="_blank" rel="noopener">✈️ Telegram</a>`);
+    if (wa) L.push(`<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>`);
+    if (em) L.push(`<a class="btn" href="mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('Loadikator HSG')}">✉️ Email</a>`);
+    if (/^https:\/\//.test(web)) L.push(`<a class="btn" href="${esc2(web)}" target="_blank" rel="noopener">🌐 Chat web</a>`);
+    L.push('<a class="btn" href="#komentar">🗨️ Kolom komentar</a>');
+    return L.join('');
+  }
+  X.akunEnd = () => `<div class="card"><header><h3>Hubungi CS &amp; pengaduan</h3></header><div class="hnote">Untuk berlangganan PRO, kendala, atau pengaduan.${CS.jam ? ' Jam layanan: ' + esc2(CS.jam) + '.' : ''}</div><div class="csL">${csLinks()}</div></div>`;
+  X.adminEnd = () => `<div class="card"><header><h3>Kontak CS (tampil di menu Akun semua pengguna)</h3></header><div class="csF">
+    <label for="csTg">Telegram</label><input id="csTg" placeholder="nama pengguna, tanpa @" value="${esc2(CS.telegram || '')}">
+    <label for="csWa">WhatsApp</label><input id="csWa" placeholder="mis. 0812xxxx" inputmode="tel" value="${esc2(CS.whatsapp || '')}">
+    <label for="csEm">Email</label><input id="csEm" placeholder="email CS" inputmode="email" value="${esc2(CS.email || '')}">
+    <label for="csWeb">Chat web</label><input id="csWeb" placeholder="https://… (boleh kosong)" value="${esc2(CS.web || '')}">
+    <label for="csJam">Jam layanan</label><input id="csJam" placeholder="mis. 08.00–20.00 WIB" value="${esc2(CS.jam || '')}">
+    </div><div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-cs="simpan">Simpan kontak</button></div><div class="lisMsg" id="csMsg"></div></div>`;
+  async function simpanCS() {
+    const v = id => (document.getElementById(id).value || '').trim().slice(0, 120), m = document.getElementById('csMsg');
+    const d = { telegram: v('csTg'), whatsapp: v('csWa'), email: v('csEm'), web: v('csWeb'), jam: v('csJam') };
+    m.textContent = 'Menyimpan…';
+    try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'kontak'), d); CS = d; localStorage.setItem(CSKEY, JSON.stringify(CS)); m.textContent = 'Tersimpan.'; }
+    catch (e) { m.textContent = 'Gagal: ' + (e.code || e.message); }
+  }
+
+  /* ---------- kolom komentar ---------- */
+  X.addView('komentar', 'Komentar', true);
+  const KM = { rows: null, msg: '', busy: false };
+  async function muatKm() {
+    const C = X.C(); if (!C || !C.uid) return;
+    KM.busy = true; KM.msg = 'Memuat komentar…'; renderKm();
+    try {
+      const { F, db } = await X.fb(), col = F.collection(db, 'komentar');
+      const q = C.admin ? F.query(col, F.orderBy('waktu', 'desc'), F.limit(200)) : F.query(col, F.where('tampil', '==', true), F.limit(200));
+      const r = await F.getDocs(q), ms = x => x && x.toMillis ? x.toMillis() : 0;
+      KM.rows = r.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.waktu) - ms(a.waktu)); KM.msg = '';
+    } catch (e) { KM.msg = navigator.onLine ? 'Gagal memuat: ' + (e.code || e.message) : 'Komentar butuh sinyal.'; }
+    KM.busy = false; renderKm();
+  }
+  async function kirimKm() {
+    const C = X.C(), t = (document.getElementById('kmTx').value || '').trim().slice(0, 1000); if (!t) return;
+    KM.msg = 'Mengirim…'; renderKm(true);
+    try { const { F, db } = await X.fb(); await F.addDoc(F.collection(db, 'komentar'), { uid: C.uid, nama: C.panggilan || C.nama || 'Pengguna', avatar: C.avatar || '🙂', teks: t, waktu: F.serverTimestamp(), tampil: true }); document.getElementById('kmTx').value = ''; await muatKm(); }
+    catch (e) { KM.msg = navigator.onLine ? 'Gagal mengirim: ' + (e.code || e.message) : 'Tidak ada sinyal.'; renderKm(true); }
+  }
+  async function aksiKm(id, act) {
+    const r = (KM.rows || []).find(x => x.id === id); if (!r) return;
+    try { const { F, db } = await X.fb(), ref = F.doc(db, 'komentar', id); if (act === 'hapus') { await F.deleteDoc(ref); KM.rows = KM.rows.filter(x => x !== r); } else { await F.updateDoc(ref, { tampil: act === 'tampil' }); r.tampil = act === 'tampil'; } }
+    catch (e) { KM.msg = 'Gagal: ' + (e.code || e.message); }
+    renderKm();
+  }
+  function renderKm(keep) {
+    const el = document.getElementById('komentarBody'); if (!el || ACTIVE() !== 'komentar') return;
+    const C = X.C(), ms = x => x && x.toMillis ? x.toMillis() : 0;
+    if (!C || !C.uid) { el.innerHTML = `<div class="card"><header><h2>Kolom komentar</h2></header><p class="hnote">Masuk dengan Google dulu untuk membaca dan menulis komentar.</p><button class="btn pri" data-lis="masuk">Masuk dengan Google</button></div>`; return; }
+    if (KM.rows === null && !KM.busy) { setTimeout(muatKm, 0); }
+    const draft = keep && document.getElementById('kmTx') ? document.getElementById('kmTx').value : '';
+    const list = (KM.rows || []).map(r => `<div class="kmI${r.tampil ? '' : ' hid'}"><span class="ava">${ava(r.avatar, 38)}</span><div style="flex:1;min-width:0"><b>${esc2(r.nama || 'Pengguna')}</b> <small>${tgl(ms(r.waktu))}${r.tampil ? '' : ' · disembunyikan'}</small><div class="tx">${esc2(r.teks)}</div>${C.admin ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-km="${r.tampil ? 'sembunyi' : 'tampil'}" data-id="${esc2(r.id)}" style="padding:3px 8px;font-size:12px">${r.tampil ? 'Sembunyikan' : 'Tampilkan'}</button><button class="btn danger" data-km="hapus" data-id="${esc2(r.id)}" style="padding:3px 8px;font-size:12px">Hapus</button></div>` : ''}</div></div>`).join('');
+    el.innerHTML = `<div class="card"><header><h2>Kolom komentar</h2><button class="btn" data-km="muat">Muat ulang</button></header>
+      <div class="prfMe" style="margin-top:0"><span class="ava" style="width:40px;height:40px;font-size:26px">${ava(C.avatar, 40)}</span><b style="font-size:14px">${esc2(C.panggilan || C.nama || '')}</b></div>
+      <textarea id="kmTx" maxlength="1000" placeholder="Tulis saran, pertanyaan, atau pengaduan…">${esc2(draft)}</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="hnote">${C.admin ? 'Sampean admin: bisa menyembunyikan, menampilkan, dan menghapus komentar.' : 'Komentar bisa dibaca pengguna lain. Admin dapat menyembunyikannya.'}</span><button class="btn pri" data-km="kirim">Kirim</button></div>
+      <div class="lisMsg">${esc2(KM.msg)}</div><div class="kmL">${list || (KM.rows ? '<span class="hnote">Belum ada komentar.</span>' : '')}</div></div>`;
+  }
+  X.views.komentar = () => renderKm(true);
+
+  document.addEventListener('click', e => {
+    const sd = e.target.closest('[data-sandi]'); if (sd) { openSandi(); return; }
+    const b = e.target.closest('[data-km],[data-cs],[data-prf2]'); if (!b) return;
+    const k = b.getAttribute('data-km');
+    if (b.hasAttribute('data-prf2')) openProfil(false);
+    else if (b.hasAttribute('data-cs')) simpanCS();
+    else if (k === 'muat') muatKm(); else if (k === 'kirim') kirimKm(); else if (k) aksiKm(b.getAttribute('data-id'), k);
+  });
+  tombolAtas(); route();
 })();
 </script>
 </body></html>
