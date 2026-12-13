@@ -1,0 +1,70 @@
+/* Service worker Loadikator HSG: simpan aplikasi untuk offline, perbarui sendiri saat ada sinyal. */
+const VER = 'hsg-v64';
+const APP = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const LIB = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+];
+const LIB_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(VER);
+    await c.addAll(APP);
+    // Pustaka CDN: gagal satu tidak menggagalkan pemasangan.
+    await Promise.all(LIB.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    const old = await caches.keys();
+    const cur = await caches.open(VER);
+    for (const k of old) if (k !== VER && k.startsWith('hsg-')) {
+      // Pindahkan pustaka CDN dari cache lama agar tidak perlu unduh ulang.
+      const oc = await caches.open(k);
+      for (const r of await oc.keys()) if (LIB_HOSTS.includes(new URL(r.url).host) && !(await cur.match(r))) await cur.put(r, await oc.match(r));
+      await caches.delete(k);
+    }
+    await self.clients.claim();
+  })());
+});
+
+function timeout(ms) { return new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms)); }
+
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  // Halaman aplikasi: jaringan dulu (versi terbaru), cadangan dari cache bila tanpa sinyal.
+  if (u.origin === location.origin) {
+    const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');
+    if (page) {
+      e.respondWith((async () => {
+        const c = await caches.open(VER);
+        try {
+          const res = await Promise.race([fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }), timeout(8000)]);
+          if (res && res.ok) { c.put('./index.html', res.clone()); return res; }
+          throw new Error('bad');
+        } catch (_) {
+          return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
+        }
+      })());
+      return;
+    }
+    e.respondWith(caches.match(r, { ignoreSearch: true }).then(m => m || fetch(r).then(res => {
+      if (res.ok) { const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); }
+      return res;
+    })));
+    return;
+  }
+  // Pustaka CDN dan huruf: cache dulu (berkas berversi, tidak berubah).
+  if (LIB_HOSTS.includes(u.host)) {
+    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => {
+      if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); }
+      return res;
+    })));
+  }
+});
