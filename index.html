@@ -7719,8 +7719,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       <div class="bhSec"><h3>Ship Particular</h3><a href="#kapal">Lihat lengkap →</a></div>
       <div class="bhSp">${spPick().map(([k, v]) => `<div><span>${e2(k)}</span><b>${v}</b></div>`).join('')}</div>
       <div class="bhSec"><h3>Panduan aplikasi</h3></div>
-      <div class="bhPd"><span class="ic">📘</span><div class="tx"><b>Panduan mengoperasikan Loadikator</b><small>Langkah kerja dari isi data sampai laporan, berkas .cld, galeri, dan akun.</small></div>
-        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-bh="baca">Baca</button><button class="btn pri" data-bh="unduh">Unduh</button><button class="btn" data-bh="cetak">Cetak / PDF</button></div></div>
+      <div class="bhPd"><span class="ic">📘</span><div class="tx"><b>Panduan mengoperasikan Loadikator</b><small>PDF ±30 halaman bergambar: impor dan buka berkas, aturan isi bayplan, semua menu, fitur gratis dan PRO.</small></div>
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-bh="baca">Baca</button><button class="btn pri" data-bh="unduh">Unduh PDF</button><button class="btn" data-bh="cetak">Ringkas (offline)</button></div></div>
       <div class="bhSec"><h3>Galeri</h3><a href="#galeri">Lihat semua →</a></div>
       <div class="glGrid">${LIST.slice(0, 6).map((it, i) => thumb(it, i)).join('')}</div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn pri" data-gp="1">+ Posting foto/video</button><span class="hnote" style="font-size:12px">${e2(G.msg || '')}</span></div>
@@ -7851,7 +7851,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   /* ---------- panduan ---------- */
   function panduanHtml() {
     const I = S.info || {}, sec = (h, b) => `<h2>${h}</h2>${b}`, ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>', ol = a => '<ol>' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
-    const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi aplikasi v78 · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
+    const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi ringkas (offline); panduan lengkap bergambar: Beranda &gt; Unduh PDF · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
     ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicator-hsg.web.app</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
     ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 3 bulan semua fitur dimulai sejak masuk pertama.', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
     ${sec('3. Beranda dan navigasi', ul(['<b>Beranda</b> menampilkan data Ship Particular, galeri, ikon menu cepat, dan panduan ini.', 'Di HP: bilah bawah (Beranda, Bayplan, Menu, Galeri, Akun). Tombol <b>Menu</b>/☰ membuka lembar menu lengkap dengan kolom cari.', 'Di PC: menu ada di deretan tab bagian atas.', 'Baris atas selalu menampilkan displacement, GM, draft, trim, list, dan muatan; chip level menunjukkan level alarm saat ini.']))}
@@ -7867,7 +7867,10 @@ header{background:linear-gradient(135deg,#0E6B62,#1C7F47);color:#fff;border-radi
 h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4px;margin:20px 0 8px;break-after:avoid}li{margin:3px 0}ul,ol{padding-left:22px}
 @media print{body{padding:0;font-size:12.5px}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2{font-size:14.5px}}</style></head><body>${body}</body></html>`;
   }
+  const PDF = HOST + 'panduan/Panduan-Loadikator-HSG.pdf';
   function panduan(act) {
+    if ((act === 'unduh' || act === 'baca') && navigator.onLine) { const a = document.createElement('a'); a.href = PDF; a.target = '_blank'; a.rel = 'noopener'; if (act === 'unduh') a.download = 'Panduan-Loadikator-HSG.pdf'; document.body.appendChild(a); a.click(); a.remove(); return; }
+    if (act === 'cetak') act = 'baca';
     const h = panduanHtml();
     if (act === 'unduh') { writeFile('Panduan-Loadikator-HSG.html', h).then(r => { if (r !== 'ok' && r !== 'declined') fallbackDlg('Panduan-Loadikator-HSG.html', h); }); return; }
     if (act === 'cetak') { const w = window.open('', '_blank'); if (w) { w.document.write(h); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400); return; } }
