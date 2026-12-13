@@ -2,7 +2,7 @@
 
 Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Segar dalam satu berkas `index.html`.
 
-- Versi: v73 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
+- Versi: v74 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
 - Buka langsung: https://tedskaeson.github.io/HSG_Loadicator/
 - Isian pengguna tersimpan di browser masing-masing perangkat. Untuk pindah perangkat, gunakan menu Berkas (Simpan/Buka `.cld`).
 - Tampilan 3D memuat three.js dari CDN. Di GitHub Pages, `sw.js` (service worker) menyimpannya bersama aplikasi saat pertama dibuka dengan internet, sesudah itu jalan tanpa sinyal.
