@@ -193,6 +193,7 @@ body.rknf #crit.rkp{background:var(--c1)}
 @media (max-width:640px){.hrow{grid-template-columns:auto 1fr}.hrow>.row{grid-column:1/-1}}
 table.lsv td.ok{background:rgba(46,158,91,.08)}table.lsv tr.bd td,table.lsv td.bd{background:rgba(192,38,30,.14)}table.lsv td.c{text-align:center;font-weight:700}
 
+td.mt{color:#5A6A70!important;font-weight:400!important}
 #hPol{display:block;font-weight:600;opacity:.9}#hPol:empty{display:none}
 #hVoy.hv-edit{cursor:text;border-bottom:1px dashed rgba(255,255,255,.45);padding:0 2px}#hVoy.hv-edit:hover::after{content:" ✎";opacity:.7}#hVoy[contenteditable=true]{outline:2px solid #6FB7FF;background:rgba(255,255,255,.12);border-radius:4px;padding:1px 6px}
 .dc2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px}.dc2 .fld{display:flex;flex-direction:column;gap:5px}.dc2 .fld>b{font-size:12px;color:var(--mut,#667085);font-weight:600}
@@ -1065,7 +1066,7 @@ function renderPod() {
   $('#podRec').innerHTML = `<table class="rec"><tr><th class="t">Pencocokan loading list plan dan bayplan</th><th>Manifest</th><th>Bayplan</th><th>Selisih</th></tr>${rows.map(r => `<tr><td class="t">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${dif(r)}</td></tr>`).join('')}<tr class="inf"><td class="t">RF 20' / RF 40' (sel ditandai RF)</td><td>${T.frf} / ${T.frf40}</td><td>${sumB.r20} / ${sumB.r40}</td><td class="muted">${T.frf + T.frf40 && !(sumB.r20 + sumB.r40) ? 'tandai sel RF di bayplan' : ''}</td></tr><tr class="inf"><td class="t">Tonase bayplan (otomatis)</td><td></td><td>${f(C.W, 1)} t</td><td class="muted">${un.n ? un.n + ' box belum bertujuan' : 'semua bertujuan'}</td></tr></table>
   <p class="muted" style="font-size:12px;margin:6px 0">Rumus manual: <b>Box</b> = F20 + F40 + RF20 + RF40 + E20 + E40 · <b>TEU</b> = F20 + RF20 + E20 + 2 × (F40 + RF40 + E40). Kolom Box dan Ton bayplan dihitung otomatis dari tanda tujuan di sel bayplan. Klik kanan, tekan lama, atau klik bulatan warna pada baris untuk ubah warna tujuan.</p>
   <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="podFill">Samakan manifest dengan bayplan</button><button class="btn" id="podUndo"${PODU ? '' : ' disabled'}>Urungkan manifest</button></div>`;
-  $('#podFill').onclick = () => { const hit = S.pod.filter(p => p.name && by[p.name] && by[p.name].n > 0); if (!hit.length) { msg('Belum ada sel bayplan yang ditandai tujuan sesuai nama di tabel ini, jadi tidak ada yang bisa disamakan. Tandai tujuan dulu (klik kanan sel, Mode tandai, atau Tujuan massal).', 'bad'); return; } PODU = clone(S.pod); let n = 0; for (const p of hit) { const b = by[p.name]; p.f20 = Math.max(0, (b.n20 || 0) - podN(p, 'e20')); p.f40 = Math.max(0, (b.n40 || 0) - podN(p, 'e40')); p.frf = b.r20 || 0; p.frf40 = b.r40 || 0; n++; }
+  $('#podFill').onclick = () => { const hit = S.pod.filter(p => p.name && by[p.name] && by[p.name].n > 0); if (!hit.length) { msg('Belum ada sel bayplan yang ditandai tujuan sesuai nama di tabel ini, jadi tidak ada yang bisa disamakan. Tandai tujuan dulu (klik kanan sel, Mode tandai, atau Tujuan massal).', 'bad'); return; } PODU = clone(S.pod); let n = 0; for (const p of hit) { const b = by[p.name]; p.f20 = b.n20 || 0; p.f40 = b.n40 || 0; p.e20 = b.e20 || 0; p.e40 = b.e40 || 0; p.frf = b.r20 || 0; p.frf40 = b.r40 || 0; n++; }
     save(); renderPod(); msg(`Manifest disamakan dengan bayplan untuk ${n} tujuan (tujuan tanpa sel bertanda tidak diubah).${un.n ? ' ' + un.n + ' box belum bertujuan tidak ikut terhitung.' : ''} Bisa diurungkan.`, un.n ? 'bad' : 'ok'); };
   $('#podUndo').onclick = () => { if (!PODU) return; S.pod = PODU; PODU = null; save(); renderPod(); };
   $$('#tPod input').forEach(inp => inp.addEventListener('change', e => { const i = +e.target.dataset.pod, k = e.target.dataset.k, p = S.pod[i];
@@ -1462,8 +1463,8 @@ function podSync() {
 function podTot(rows) { const t = { f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0, bx: 0, teu: 0 }; for (const p of rows) { for (const k of ['f20', 'f40', 'frf', 'frf40', 'e20', 'e40']) t[k] += podN(p, k); t.bx += podBox(p); t.teu += podTeu(p); } return t; }
 function bayByDest() {
   ensureMeta(); const sz = {}; for (const sl of R.cargo.slots) sz[sl.cell] = sl; const a = {};
-  for (const [c, v] of Object.entries(S.slots)) { if (typeof v !== 'number' || !(v > 0) || !sz[c]) continue; const m = S.meta[c] || {}, d = m.d || '–', sl = sz[c], is40 = sl && sl.size === 40, rf = cType(m.t).rf, o = (a[d] = a[d] || { n: 0, w: 0, n20: 0, n40: 0, r20: 0, r40: 0 });
-    o.n++; o.w += v; if (rf) { if (is40) o.r40++; else o.r20++; } else if (is40) o.n40++; else o.n20++; }
+  for (const [c, v] of Object.entries(S.slots)) { if (typeof v !== 'number' || !(v > 0) || !sz[c]) continue; const m = S.meta[c] || {}, d = m.d || '–', sl = sz[c], is40 = sl && sl.size === 40, rf = cType(m.t).rf, o = (a[d] = a[d] || { n: 0, w: 0, n20: 0, n40: 0, r20: 0, r40: 0, e20: 0, e40: 0 });
+    o.n++; o.w += v; if (isMtCell(c)) { if (is40) o.e40++; else o.e20++; } else if (rf) { if (is40) o.r40++; else o.r20++; } else if (is40) o.n40++; else o.n20++; }
   return a;
 }
 function dcol(n) { const d = (S.dests || []).find(x => x.n === n); return d ? d.c : '#888'; }
@@ -2613,7 +2614,7 @@ function bayBlock(b) {
     const cm = {}; for (const c of t.cells) cm[c[1]] = c[0]; const sep = prev === true && !t.deck ? ' class="sp"' : ''; prev = !!t.deck;
     body += `<tr${sep}><th>${t.tier}</th>` + cols.map(k => { const cell = cm[k]; if (!cell) return '<td class="e"></td>'; const v = S.slots[cell], m = S.meta[cell] || {}; let st = '', cls = '', tx = '';
       if (typeof v === 'number' && v > 0) { tx = f(v, 1); w += v; n++; } else if (v === 'X') { tx = '40'; cls = 'x'; }
-      if (m.d && tx) st = `background:${dcol(m.d)}66;`; if (/DG/i.test(m.t || '') && tx) cls += ' dg'; if (m.c && tx) cls += ' cm';
+      if (m.d && tx) st = `background:${dcol(m.d)}${isMtCell(cell) ? '22' : '66'};`; if (tx && isMtCell(cell)) cls += ' mt'; if (/DG/i.test(m.t || '') && tx) cls += ' dg'; if (m.c && tx) cls += ' cm';
       if (m.t && tx) { const k0 = String(m.t).toUpperCase().trim().split(/\s+/)[0]; tags[k0] = (tags[k0] || 0) + 1; }
       return `<td class="${cls.trim()}" style="${st}">${tx}</td>`; }).join('') + '</tr>';
   }
@@ -2987,7 +2988,7 @@ function bayTabBlock(b) {
   ensureMeta(); const bm = bayModel(b), tiers = [...new Set(bm.cells.map(c => c.tier))].sort((a, c) => c - a); let w = 0, n = 0, prev = null, body = '';
   for (const t of tiers) { const cs = bm.cells.filter(c => c.tier === t).sort((a, c) => a.n - c.n), deck = cs[0].deck; let row = `<tr${prev === true && !deck ? ' class="sp"' : ''}><th>${t}</th>`; prev = deck; let col = -7 - 1;
     for (const c of cs) { const gap = (c.n - 1) - col; if (gap > 0) row += `<td colspan="${gap}" class="g"></td>`; const v = S.slots[c.cell], m = S.meta[c.cell] || {}, has = typeof v === 'number' && v > 0; let cls = has ? 'ld' : v === 'X' ? 'x ld' : 'ex', st = '';
-      if (has) { w += v; n++; } if (m.d && (has || v === 'X')) st = `background:${dcol(m.d)}66;`; if (/DG/i.test(m.t || '') && has) cls += ' dg'; if (m.c && has) cls += ' cm';
+      if (has) { w += v; n++; } if (m.d && (has || v === 'X')) st = `background:${dcol(m.d)}${has && isMtCell(c.cell) ? '22' : '66'};`; if (has && isMtCell(c.cell)) cls += ' mt'; if (/DG/i.test(m.t || '') && has) cls += ' dg'; if (m.c && has) cls += ' cm';
       row += `<td colspan="2" class="${cls}" style="${st}">${has ? f(v, 1) : v === 'X' ? '40' : ''}</td>`; col = c.n + 1; }
     const rest = 8 - col - 1; if (rest > 0) row += `<td colspan="${rest}" class="g"></td>`; body += row + '</tr>'; }
   const hd = lv => { const cs = bm.cells.filter(c => !!c.deck === lv), ns = {}; cs.forEach(c => { ns[c.n] = c.row; }); let r = '<tr class="rl"><th></th>'; for (let j = -8; j < 8; j += 1) { r += '<td class="g"></td>'; } return r; };
@@ -6358,7 +6359,7 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return v != null && v !== ''; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi I/H yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 63; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 65; return JSON.stringify(o, null, 1); }; }
 
 /* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
 function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
@@ -6413,6 +6414,29 @@ function selAddArea() { /* simpan area aktif (atau sel yang sedang diklik) sebag
 }; }
 /* salin/potong dengan banyak area: hanya area terakhir yang disalin (seperti Excel, salinan harus satu blok) */
 { const _cs61 = copySel; copySel = function () { const n = SELX.length; const r = _cs61.apply(this, arguments); if (r && n) setTimeout(() => toast59(`Salin hanya dari area terakhir (${CLIP.keys.length} sel). Salinan harus satu blok; tempelnya boleh ke banyak area.`, 'bad'), 0); return r; }; }
+
+/* ====== v65: kontainer empty dikenali dari tonase (20' ≤ 2,8 t, 40' ≤ 4,6 t; kata FULL / EMPTY di keterangan menang) dan sel empty diberi warna lebih pudar ====== */
+var MT_LIM = { s20: 2.8, s40: 4.6 };
+function isMtCell(k) {
+  const v = S.slots[k]; if (typeof v !== 'number' || !(v > 0)) return false;
+  const m = (S.meta && S.meta[k]) || {}, t = String(m.t || '').toUpperCase(), toks = t.split(/[\s,\/]+/).filter(Boolean);
+  if (toks.includes('FULL')) return false; if (toks.some(x => /^(EMPTY|MTY|MT|KOSONG)$/.test(x) || /^FT-?MT\d?$/.test(x))) return true;
+  let is40 = false; try { const sl = szMap()[k]; is40 = !!(sl && sl.size === 40); } catch (e) {}
+  const L = (typeof MT_LIM === 'object' && MT_LIM) || { s20: 2.8, s40: 4.6 }; return v <= (is40 ? L.s40 : L.s20);
+}
+function mtCount() { let e20 = 0, e40 = 0; try { for (const sl of R.cargo.slots) if (sl.w > 0 && isMtCell(sl.cell)) { if (sl.size === 40) e40++; else e20++; } } catch (e) {} return { e20, e40 }; }
+{ const _pm65 = paintMeta; paintMeta = function (inp) {
+  _pm65(inp); const td = inp.parentElement; if (!td) return; const k = inp.dataset.c, mt = isMtCell(k); td.classList.toggle('mt', mt);
+  if (!mt) { if (inp.dataset.mt) { delete inp.dataset.mt; } return; }
+  inp.dataset.mt = '1'; const m = (S.meta && S.meta[k]) || {}, st = inp.style; let is40 = false; try { const sl = szMap()[k]; is40 = !!(sl && sl.size === 40); } catch (e) {}
+  if (m.d && S.cellColor !== 'heat') st.background = `repeating-linear-gradient(135deg, color-mix(in srgb, ${dcol(m.d)} ${is40 ? 30 : 20}%, #fff) 0 6px, color-mix(in srgb, ${dcol(m.d)} ${is40 ? 22 : 14}%, #fff) 6px 12px)`;
+  else st.background = 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--heat) 12%, var(--panel)) 0 6px, var(--panel) 6px 12px)';
+  st.color = '#5A6A70'; st.textShadow = ''; if (!(m.t && specOf(m.t))) st.fontWeight = '400';
+  if (!/Empty/.test(inp.title || '')) inp.title = (inp.title ? inp.title + ' · ' : '') + `Empty ${is40 ? "40'" : "20'"}`;
+}; }
+/* KPI bayplan: jumlah empty */
+{ const _rb65 = renderBayplanStats; renderBayplanStats = function () { _rb65(); try { const el = $('#bpKpi'); if (el && R) { const e = mtCount(); el.insertAdjacentHTML('beforeend', kpi('Empty', e.e20 + e.e40, 'box', `${e.e20} × 20' · ${e.e40} × 40' (≤ ${String(MT_LIM.s20).replace('.', ',')} t / ≤ ${String(MT_LIM.s40).replace('.', ',')} t)`)); } } catch (e) {} }; }
+try { $$('#bayGrid input').forEach(paintCell); renderActive(); } catch (e) {}
 </script>
 
 </body></html>
