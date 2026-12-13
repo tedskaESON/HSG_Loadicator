@@ -2017,7 +2017,7 @@ function pasteAt(td, force) {
 function closeCm() { const m = $('#cmenu'); if (m) m.remove(); }
 function openCm(td, x, y) {
   closeCm(); const inp = td.querySelector('input'); if (!inp) return; cmAt = Date.now(); ensureMeta();
-  const k = inp.dataset.c, sl = SLOT[k] || {}, m = S.meta[k] || {}, P = parseT(m.t), inSel = SEL.on && td.classList.contains('sel'), nSel = inSel ? selInputs().filter(q => q.inp).length : 1;
+  const k = inp.dataset.c, sl = SLOT[k] || {}, m = S.meta[k] || {}, P = parseT(m.t), inSel = SEL.on && td.classList.contains('sel'), nSel = inSel ? selAllInputs().length : 1;
   const el = document.createElement('div'); el.id = 'cmenu';
   el.innerHTML = `<div class="cmh"><b>${esc(sl.bay || '')} · tier ${esc(sl.tier || '')} · row ${esc(String(sl.row || '').replace('O', '0'))}</b><span>${S.slots[k] ?? 'kosong'}${typeof S.slots[k] === 'number' ? ' t' : ''}</span><button class="cmx" data-a="x" aria-label="Tutup">×</button></div>` +
     (nSel > 1 ? `<div class="cmn">Berlaku untuk ${nSel} sel terpilih</div>` : '') +
@@ -2035,7 +2035,7 @@ function openCm(td, x, y) {
   el.addEventListener('change', ev => { if (ev.target.id === 'dsScope') $('#dsInfo', el).textContent = scopeInfo(ev.target.value, k, inSel); });
   el.addEventListener('click', ev => { const dd = ev.target.dataset && ev.target.dataset.dd; if (dd === undefined) return; const sc = $('#dsScope', el).value, only = $('#dsLoaded', el).checked, keys = scopeKeysCm(sc, k, inSel); applyDest(keys, dd === '' ? null : dd, only); closeCm(); });
   el.addEventListener('click', ev => {
-    const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; const targets = inSel ? selInputs().filter(q => q.inp).map(q => q.inp) : [inp];
+    const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; const targets = inSel ? selAllInputs().map(q => q.inp) : [inp];
     if (a === 'x') return closeCm();
     if (a === 'ok') {
       snapUndo('keterangan sel'); const keys = [...el.querySelectorAll('input[data-t]')].filter(c => c.checked).map(c => c.dataset.t), cargo = $('#cmCargo', el).value.trim().toUpperCase(), note = $('#cmNote', el).value.trim(), dest = $('#cmDest', el).value, hl = !$('#cmShowL', el).checked, h3 = !$('#cmShow3', el).checked, sv = ($('#cmSv', el) || {}).value || '';
@@ -2087,7 +2087,7 @@ function scopeKeys(sc, part) {
     return t === 'all' ? true : t === 'palka' ? PALKA[n] === +v : t === 'bay' ? n === v : t === 'pair' ? (n === v || PAIRB[n] === v || PAIRB[v] === n) : false; });
 }
 function scopeKeysCm(sc, k, inSel) {
-  if (sc === 'sel') return inSel ? selInputs().filter(q => q.inp).map(q => q.inp.dataset.c) : [k];
+  if (sc === 'sel') return inSel ? selAllInputs().map(q => q.inp.dataset.c) : [k];
   const part = /od$/.test(sc) ? 'od' : /ih$/.test(sc) ? 'ih' : 'both', base = sc.replace(/(od|ih)$/, ''), n = bayNum(k);
   return scopeKeys(base === 'all' ? 'all' : base === 'palka' ? 'palka:' + PALKA[n] : base === 'pair' ? 'pair:' + n : 'bay:' + n, part);
 }
@@ -6227,7 +6227,7 @@ UH.base = uhSnap();
 /* --- pilihan sel --- */
 function selRect(tb, r0, c0, r1, c1) { selClear(); Object.assign(SEL, { tb, on: true, r0, r1, c0, c1 }); const rows = [...tb.rows]; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const td = rows[r] && rows[r].cells[c]; if (td && td.querySelector('input')) td.classList.add('sel'); } return true; }
 function selTopTd() { if (!SEL.on) return null; for (let r = SEL.r0; r <= SEL.r1; r++) for (let c = SEL.c0; c <= SEL.c1; c++) { const t = SEL.tb.rows[r] && SEL.tb.rows[r].cells[c]; if (t && t.querySelector('input[data-c]')) return t; } return null; }
-function selCount() { return SEL.on ? selInputs().filter(q => q.inp).length : 0; }
+function selCount() { return SEL.on ? selAllInputs().length : 0; }
 function bayCellInp(el) { return el && el.matches && el.matches('#bayGrid input[data-c]') ? el : null; }
 function isTextField(el) { if (!el || !el.tagName) return false; if (el.isContentEditable) return true; const t = el.tagName; if (t === 'TEXTAREA' || t === 'SELECT') return true; if (t !== 'INPUT') return false; return !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(el.type || 'text'); }
 function bayCtx() { return ACTIVE() === 'bayplan' && !$('#fdlg') && !$('#cmenu') && !($('#hzd') && $('#hzd').style.display !== 'none'); }
@@ -6235,17 +6235,23 @@ function curBayTd() { const a = bayCellInp(document.activeElement); if (a) retur
 function selAllTable(td) { td = td || curBayTd(); if (!td) { toast59('Klik dulu satu sel di bay yang ingin dipilih semuanya.', 'bad'); return false; } const tb = td.closest('table'), ins = [...tb.querySelectorAll('input[data-c]')]; if (!ins.length) return false; const tds = ins.map(i => i.closest('td')), rows = [...tb.rows]; let r0 = 1e9, r1 = -1, c0 = 1e9, c1 = -1; for (const t of tds) { const r = rows.indexOf(t.parentElement), c = t.cellIndex; r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); } selRect(tb, r0, c0, r1, c1); $('#bayGrid')._anc = tds[0]; const h = tb.closest('.bay') && tb.closest('.bay').querySelector('h3'); toast59(`Dipilih semua: ${selCount()} sel ${h ? h.firstChild.textContent : ''} (O/D + I/H).`, 'ok'); return true; }
 function clearSel59(label) {
   if (!SEL.on) { toast59('Pilih sel dulu.', 'bad'); return; } ensureMeta(); snapUndo(label || 'hapus'); let n = 0;
-  for (const x of selInputs()) { if (!x.inp) continue; const k = x.inp.dataset.c; if (S.slots[k] != null || S.meta[k]) n++; delete S.slots[k]; delete S.meta[k]; x.inp.value = ''; paintCell(x.inp); }
+  for (const x of selAllInputs()) { if (!x.inp) continue; const k = x.inp.dataset.c; if (S.slots[k] != null || S.meta[k]) n++; delete S.slots[k]; delete S.meta[k]; x.inp.value = ''; paintCell(x.inp); }
   save(); schedule(); renderDestSum(); toast59(`Dihapus: ${n} sel (isi, tujuan, jenis muatan, komentar). Ctrl+Z untuk urungkan.`, 'ok');
 }
 /* seret mouse untuk memilih beberapa sel (seperti Excel) */
 (function () {
-  let a = null, drag = false;
-  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || selMode || (typeof mk !== 'undefined' && mk.on) || e.shiftKey) { a = null; return; } const td = e.target.closest && e.target.closest('#bayGrid td.cl'); a = td || null; drag = false; }, true);
-  document.addEventListener('pointermove', e => { if (!a || !(e.buttons & 1)) return; const td = tdFromPoint(e); if (!td || (!drag && td === a)) return; if (td.closest('table') !== a.closest('table')) return; if (!drag) { drag = true; $('#bayGrid').classList.add('drg'); const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } selSet(a, td); $('#bayGrid')._anc = a; try { getSelection().removeAllRanges(); } catch (er) {} });
-  document.addEventListener('pointerup', () => { if (drag) { $('#bayGrid').classList.remove('drg'); $('#bayGrid')._drg = Date.now(); toast59(`${selCount()} sel terpilih. Ctrl+C salin · Ctrl+X potong · Ctrl+V tempel · Delete hapus.`); } a = null; drag = false; }, true);
+  let a = null, drag = false, add = false;
+  document.addEventListener('pointerdown', e => {
+    add = false; if (e.pointerType !== 'mouse' || e.button !== 0 || selMode || (typeof mk !== 'undefined' && mk.on)) { a = null; return; }
+    const td = e.target.closest && e.target.closest('#bayGrid td.cl'), g = $('#bayGrid'), ctl = e.ctrlKey || e.metaKey;
+    if (td && ctl && e.shiftKey) { a = null; const anc = g._anc && g._anc.isConnected ? g._anc : td; if (anc.closest('table') === td.closest('table')) selSetKeep(anc, td); else { selAddArea(); selSetKeep(td, td); g._anc = td; } g._ctl = Date.now(); toast59(`${selCount()} sel terpilih (${SELX.length + 1} area).`); return; }
+    if (e.shiftKey) { a = null; return; }
+    if (td && ctl) { selAddArea(); selSetKeep(td, td); g._anc = td; g._ctl = Date.now(); a = td; add = true; drag = false; return; }
+    a = td || null; drag = false; }, true);
+  document.addEventListener('pointermove', e => { if (!a || !(e.buttons & 1)) return; const td = tdFromPoint(e); if (!td || (!drag && td === a)) return; if (td.closest('table') !== a.closest('table')) return; if (!drag) { drag = true; $('#bayGrid').classList.add('drg'); const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } if (add) selSetKeep(a, td); else selSet(a, td); $('#bayGrid')._anc = a; try { getSelection().removeAllRanges(); } catch (er) {} });
+  document.addEventListener('pointerup', () => { if (drag) { $('#bayGrid').classList.remove('drg'); $('#bayGrid')._drg = Date.now(); toast59(`${selCount()} sel terpilih${SELX.length ? ' (' + (SELX.length + 1) + ' area)' : ''}. Ctrl+C salin · Ctrl+X potong · Ctrl+V tempel · Delete hapus.`); } a = null; drag = false; }, true);
   /* klik sesudah seret tidak boleh menghapus pilihan */
-  document.addEventListener('click', e => { const g = $('#bayGrid'); if (g && g._drg && Date.now() - g._drg < 300 && e.target.closest && e.target.closest('#bayGrid')) { e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('click', e => { const g = $('#bayGrid'); if (g && ((g._drg && Date.now() - g._drg < 300) || (g._ctl && Date.now() - g._ctl < 600)) && e.target.closest && e.target.closest('#bayGrid')) { e.stopImmediatePropagation(); } }, true);
 })();
 /* Shift + panah: perluas pilihan; panah tanpa Shift saat pilihan banyak: kembali ke satu sel */
 document.addEventListener('keydown', e => {
@@ -6324,7 +6330,7 @@ document.addEventListener('copy', e => { const ae = document.activeElement; if (
 /* --- bilah alat bayplan: Pilih semua, Hapus, Urungkan, Ulangi --- */
 renderSelBar = function () {
   const b = $('#selBar'); if (!b) return;
-  b.innerHTML = `<button class="btn" id="sbMode" aria-pressed="${selMode}">${selMode ? 'Mode pilih: ON' : 'Mode pilih: OFF'}</button><button class="btn" id="sbAll" title="Pilih semua sel di bay yang sedang diklik (Ctrl+A)">Pilih semua</button><button class="btn" id="sbCp" title="Ctrl+C">Salin</button><button class="btn" id="sbCt" title="Ctrl+X">Potong</button><button class="btn" id="sbPs" title="Ctrl+V">Tempel</button><button class="btn danger" id="sbClr" title="Hapus isi, tujuan, jenis muatan, dan komentar sel terpilih (Delete)">Hapus</button><button class="btn" id="sbUndo">↶ Urungkan</button><button class="btn" id="sbRedo">↷ Ulangi</button><span class="muted" style="font-size:12px">Seret mouse atau Shift+klik: pilih banyak sel. Ctrl+C salin, Ctrl+X potong, Ctrl+V tempel (satu sel tersalin mengisi semua sel terpilih), Delete hapus, Ctrl+A pilih semua, Ctrl+Z urungkan, Ctrl+Y ulangi. Klik kanan/tekan lama: jenis muatan dan komentar.</span>`;
+  b.innerHTML = `<button class="btn" id="sbMode" aria-pressed="${selMode}">${selMode ? 'Mode pilih: ON' : 'Mode pilih: OFF'}</button><button class="btn" id="sbAll" title="Pilih semua sel di bay yang sedang diklik (Ctrl+A)">Pilih semua</button><button class="btn" id="sbCp" title="Ctrl+C">Salin</button><button class="btn" id="sbCt" title="Ctrl+X">Potong</button><button class="btn" id="sbPs" title="Ctrl+V">Tempel</button><button class="btn danger" id="sbClr" title="Hapus isi, tujuan, jenis muatan, dan komentar sel terpilih (Delete)">Hapus</button><button class="btn" id="sbUndo">↶ Urungkan</button><button class="btn" id="sbRedo">↷ Ulangi</button><span class="muted" style="font-size:12px">Seret mouse atau Shift+klik: pilih banyak sel. Ctrl+klik/Ctrl+seret: tambah area lain, Ctrl+Shift+klik: perluas area terakhir. Ctrl+C salin, Ctrl+X potong, Ctrl+V tempel (satu sel tersalin mengisi semua sel terpilih), Delete hapus, Ctrl+A pilih semua, Ctrl+Z urungkan, Ctrl+Y ulangi. Klik kanan/tekan lama: jenis muatan dan komentar.</span>`;
   $('#sbMode').onclick = () => { selMode = !selMode; $('#bayGrid').classList.toggle('mk', selMode || mk.on); if (!selMode) selClear(); renderSelBar(); };
   $('#sbAll').onclick = () => selAllTable(); $('#sbCp').onclick = () => copySel(); $('#sbCt').onclick = () => { if (!SEL.on) { toast59('Pilih sel dulu.', 'bad'); return; } cutSel(); };
   $('#sbPs').onclick = () => { if (!SEL.on) { const td = curBayTd(); if (!td) { toast59('Pilih sel tujuan dulu.', 'bad'); return; } selSet(td, td); } pasteAt(selTopTd()); };
@@ -6340,7 +6346,7 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return v != null && v !== ''; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi I/H yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 60; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 61; return JSON.stringify(o, null, 1); }; }
 
 /* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
 function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
@@ -6354,6 +6360,47 @@ rptHTML = withSv(rptHTML); rptList = withSv(rptList); syncMarkers = withSv(syncM
 { const _sv60 = save; save = function () { if (SVSWAP) return; return _sv60.apply(this, arguments); }; }
 { const _nt60 = ntText; ntText = function (m) { if (m && m.sv === 'no') return null; return _nt60(m); }; }
 try { $$('#bayGrid input').forEach(paintCell); } catch (e) {}
+
+/* ====== v61: pilihan banyak area seperti Excel (Ctrl+klik / Ctrl+seret menambah area, Ctrl+Shift+klik memperluas area terakhir) ====== */
+var SELX = []; /* area-area sebelumnya; SEL tetap area aktif */
+function selAllInputs() {
+  const seen = new Set(), out = [], areas = SEL.on ? SELX.concat([{ tb: SEL.tb, r0: SEL.r0, r1: SEL.r1, c0: SEL.c0, c1: SEL.c1 }]) : [];
+  for (const A of areas) { if (!A.tb || !A.tb.isConnected) continue; for (let r = A.r0; r <= A.r1; r++) for (let c = A.c0; c <= A.c1; c++) { const t = A.tb.rows[r] && A.tb.rows[r].cells[c], i = t && t.querySelector('input[data-c]'); if (i && !seen.has(i.dataset.c)) { seen.add(i.dataset.c); out.push({ inp: i }); } } }
+  return out;
+}
+function selPaintX() { for (const A of SELX) { if (!A.tb || !A.tb.isConnected) continue; for (let r = A.r0; r <= A.r1; r++) for (let c = A.c0; c <= A.c1; c++) { const t = A.tb.rows[r] && A.tb.rows[r].cells[c]; if (t && t.querySelector('input')) t.classList.add('sel'); } } }
+{ const _sc61 = selClear; selClear = function () { SELX = []; return _sc61.apply(this, arguments); }; }
+function selSetKeep(t0, t1) { const keep = SELX; const ok = selSet(t0, t1); SELX = keep; selPaintX(); return ok; }
+function selAddArea() { /* simpan area aktif (atau sel yang sedang diklik) sebagai area tambahan */
+  if (SEL.on) { SELX.push({ tb: SEL.tb, r0: SEL.r0, r1: SEL.r1, c0: SEL.c0, c1: SEL.c1 }); return; }
+  const td = curBayTd(); if (td) { const tb = td.closest('table'), r = [...tb.rows].indexOf(td.parentElement), c = td.cellIndex; SELX.push({ tb, r0: r, r1: r, c0: c, c1: c }); }
+}
+/* tempel ke banyak area: setiap area diisi (diulang bila ukurannya kelipatan salinan) */
+{ const _pm61 = pasteMatrix; pasteMatrix = function (M, td, force, src) {
+  if (!SELX.length || !SEL.on || !td.classList.contains('sel')) return _pm61.apply(this, arguments);
+  ensureMeta(); const h = M.length, w = Math.max(...M.map(r => r.length)), areas = SELX.concat([{ tb: SEL.tb, r0: SEL.r0, r1: SEL.r1, c0: SEL.c0, c1: SEL.c1 }]).filter(A => A.tb && A.tb.isConnected);
+  const items = [], over = [], lost = [], cut = src === 'clip' && CLIP.cut || new Set(), used = new Set();
+  for (const A of areas) {
+    const sr = A.r1 - A.r0 + 1, sc = A.c1 - A.c0 + 1, tile = sr % h === 0 && sc % w === 0, nr = tile ? sr : h, nc = tile ? sc : w, rowsT = [...A.tb.rows];
+    for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
+      const row = M[i % h] || [], x = row[j % (row.length || 1)] || null, t = rowsT[A.r0 + i] && rowsT[A.r0 + i].cells[A.c0 + j], inp = t && t.querySelector('input[data-c]'), has = x && x.v != null && x.v !== '';
+      if (!inp) { if (has && !tile) lost.push({ k: x.k, v: x.v }); continue; } if (!x) continue; const k = inp.dataset.c; if (used.has(k)) continue; used.add(k);
+      const cur = S.slots[k]; if (cur != null && cur !== '' && !cut.has(k) && String(cur) !== String(x.v ?? '')) over.push({ k, from: cur, to: x.v }); items.push({ inp, k, x });
+    }
+  }
+  if (!force && (over.length || lost.length)) {
+    const L = []; if (over.length) { L.push(`<b>${over.length} sel yang sudah berisi muatan akan TERTIMPA:</b>`); over.slice(0, 6).forEach(o => L.push(`${esc(posTxt(o.k))}: ${esc(String(o.from))} → ${o.to == null || o.to === '' ? '<i>kosong</i>' : esc(String(o.to))}`)); if (over.length > 6) L.push(`… dan ${over.length - 6} sel lain`); L.push('Bisa dibatalkan dengan Urungkan (Ctrl+Z).'); }
+    if (lost.length) L.unshift(`<b>Ruang tujuan tidak mencukupi.</b> ${lost.length} sel bermuatan dari salinan tidak punya posisi di tujuan dan <b>TIDAK akan ditempel</b>.`);
+    return hazard(lost.length ? 'Ruang tujuan tidak mencukupi' : 'Periksa sebelum menempel', L, lost.length ? 'TEMPEL YANG MUAT SAJA' : 'TETAP TEMPEL', () => pasteMatrix(M, td, true, src));
+  }
+  snapUndo(`tempel ke ${items.length} sel (${areas.length} area)`); const done = new Set();
+  for (const { inp, k, x } of items) { if (x.v == null || x.v === '') delete S.slots[k]; else S.slots[k] = x.v; inp.value = x.v ?? ''; if (src === 'clip') { if (x.m) S.meta[k] = clone(x.m); else delete S.meta[k]; } done.add(k); }
+  if (src === 'clip' && CLIP.cut) { for (const k of CLIP.cut) if (!done.has(k)) { delete S.slots[k]; delete S.meta[k]; const i = $(`#bayGrid input[data-c="${k}"]`); if (i) i.value = ''; } CLIP.cut = null; CLIP.keys = null; try { clipMark(); clipBar(); } catch (e) {} }
+  $$('#bayGrid input').forEach(paintCell); save(); schedule(); renderDestSum();
+  toast59(`Tempel: ${items.length} sel di ${areas.length} area${lost.length ? `, ${lost.length} tidak muat` : ''}. Ctrl+Z untuk urungkan.`, 'ok');
+}; }
+/* salin/potong dengan banyak area: hanya area terakhir yang disalin (seperti Excel, salinan harus satu blok) */
+{ const _cs61 = copySel; copySel = function () { const n = SELX.length; const r = _cs61.apply(this, arguments); if (r && n) setTimeout(() => toast59(`Salin hanya dari area terakhir (${CLIP.keys.length} sel). Salinan harus satu blok; tempelnya boleh ke banyak area.`, 'bad'), 0); return r; }; }
 </script>
 
 </body></html>
