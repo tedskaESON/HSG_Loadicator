@@ -6768,7 +6768,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     messagingSenderId: '534566542412',
     appId: '1:534566542412:web:f2f414f2f9a4f2396de8e9'
   };
-  const HARI = 864e5, UJI_HARI = 90, SINKRON_HARI = 30;
+  const ABADI = Date.UTC(2900, 0, 1), HARI = 864e5, UJI_HARI = 90, SINKRON_HARI = 30;
   const HARGA = 'Rp150.000/bulan atau Rp1.500.000/tahun';
   const KEY = 'hsgLis1';
   // Menu PRO penuh, kartu PRO sebagian, halaman laporan gratis.
@@ -6797,9 +6797,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (PRATINJAU) return { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
     if (!C || !C.uid) return { k: 'belum', pro: false, t: 'Belum masuk' };
     const e = now(), ujiS = (C.mulai || 0) + UJI_HARI * HARI;
-    if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
+    // Admin dan PRO tanpa batas tidak wajib online berkala.
     if (C.admin) return { k: 'admin', pro: true, t: 'Admin' };
-    if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: 'PRO', s: C.pro };
+    if (C.pro > ABADI) return { k: 'pro', pro: true, t: 'PRO tanpa batas', s: C.pro };
+    if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
+    if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: C.pro > ABADI ? 'PRO tanpa batas' : 'PRO', s: C.pro };
     if (C.mulai && ujiS > e) return { k: 'uji', pro: true, t: 'Uji coba', s: ujiS, sisa: Math.ceil((ujiS - e) / HARI) };
     return { k: 'gratis', pro: false, t: 'Gratis', why: C.pro ? 'Langganan PRO berakhir ' + tgl(C.pro) + '.' : 'Masa uji coba berakhir ' + tgl(ujiS) + '.' };
   }
@@ -6910,7 +6912,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (C && C.uid) {
       kv.push(['Akun', esc2(C.nama || '') + (C.email ? ' · ' + esc2(C.email) : '')]);
       kv.push(['Uji coba', tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + UJI_HARI * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
-      kv.push(['PRO sampai', C.pro ? tgl(C.pro) : '—']);
+      kv.push(['PRO sampai', C.pro ? (C.pro > ABADI ? 'Tanpa batas' : tgl(C.pro)) : '—']);
       kv.push(['Terakhir diperbarui', tgl(C.srv) + ` (wajib online paling lambat ${SINKRON_HARI} hari sekali)`]);
       kv.push(['UID', `<span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
     }
@@ -6943,6 +6945,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     let upd;
     if (act === 'bln') { d.setMonth(d.getMonth() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
     else if (act === 'thn') { d.setFullYear(d.getFullYear() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
+    else if (act === 'abadi') upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(Date.UTC(2999, 11, 31)) };
     else upd = { paket: 'uji', proSampai: null };
     ADM.msg = 'Menyimpan…'; renderAdmin();
     try { await F.updateDoc(F.doc(db, 'users', uid), upd); Object.assign(r, upd); ADM.msg = 'Tersimpan untuk ' + (r.email || uid) + '. Pengguna mendapat status baru saat aplikasinya online.'; }
@@ -6955,11 +6958,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (ADM.rows === null && !/Memuat/.test(ADM.msg)) { setTimeout(admLoad, 0); }
     const ms = x => x && x.toMillis ? x.toMillis() : 0, n = Date.now();
     const rows = (ADM.rows || []).slice().sort((a, b) => ms(b.terakhir) - ms(a.terakhir)).map(r => {
-      const p = ms(r.proSampai), u = ms(r.mulai) + UJI_HARI * HARI, st = p > n ? `<span class="lisSt pro">PRO s/d ${tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
-      return `<tr><td><b>${esc2(r.nama || '—')}</b><br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button></td></tr>`;
+      const p = ms(r.proSampai), u = ms(r.mulai) + UJI_HARI * HARI, st = p > n ? `<span class="lisSt pro">${p > ABADI ? 'PRO tanpa batas' : 'PRO s/d ' + tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
+      return `<tr><td><b>${esc2(r.nama || '—')}</b><br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn" data-adm="abadi" data-uid="${esc2(r.id)}">Tanpa batas</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button></td></tr>`;
     }).join('');
     el.innerHTML = `<div class="card lisAdm"><header><h2>Admin langganan</h2><button class="btn" data-adm="muat">Muat ulang</button></header>
-      <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +1 bulan atau +1 tahun pada pengguna tersebut. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
+      <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +1 bulan atau +1 tahun pada pengguna tersebut. Tanpa batas untuk akun sampean sendiri. Pengguna baru muncul di daftar setelah ia masuk sekali. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
       <div class="lisMsg">${esc2(ADM.msg)}</div>
       <div class="scroll"><table><tr><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>${rows || '<tr><td colspan="3" class="hnote">Belum ada data.</td></tr>'}</table></div></div>`;
   }
