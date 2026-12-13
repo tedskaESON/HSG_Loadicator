@@ -7173,7 +7173,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
 
   /* ---------- kolom komentar ---------- */
   X.addView('komentar', 'Komentar', true);
-  const KM = { rows: null, msg: '', busy: false };
+  const KM = { rows: null, msg: '', busy: false, edit: null };
   async function muatKm() {
     const C = X.C(); if (!C || !C.uid) return;
     KM.busy = true; KM.msg = 'Memuat komentar…'; renderKm();
@@ -7193,6 +7193,14 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   }
   async function aksiKm(id, act) {
     const r = (KM.rows || []).find(x => x.id === id); if (!r) return;
+    if (act === 'edit') { KM.edit = id; renderKm(true); return; }
+    if (act === 'batalEd') { KM.edit = null; renderKm(true); return; }
+    if (act === 'simpanEd') {
+      const t = (document.getElementById('kmEd').value || '').trim().slice(0, 1000); if (!t) return;
+      try { const { F, db } = await X.fb(); await F.updateDoc(F.doc(db, 'komentar', id), { teks: t, diedit: F.serverTimestamp() }); r.teks = t; r.diedit = true; KM.edit = null; KM.msg = ''; }
+      catch (e) { KM.msg = navigator.onLine ? 'Gagal menyimpan: ' + (e.code || e.message) : 'Tidak ada sinyal.'; }
+      renderKm(true); return;
+    }
     try { const { F, db } = await X.fb(), ref = F.doc(db, 'komentar', id); if (act === 'hapus') { await F.deleteDoc(ref); KM.rows = KM.rows.filter(x => x !== r); } else { await F.updateDoc(ref, { tampil: act === 'tampil' }); r.tampil = act === 'tampil'; } }
     catch (e) { KM.msg = 'Gagal: ' + (e.code || e.message); }
     renderKm();
@@ -7203,11 +7211,14 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (!C || !C.uid) { el.innerHTML = `<div class="card"><header><h2>Kolom komentar</h2></header><p class="hnote">Masuk dengan Google dulu untuk membaca dan menulis komentar.</p><button class="btn pri" data-lis="masuk">Masuk dengan Google</button></div>`; return; }
     if (KM.rows === null && !KM.busy) { setTimeout(muatKm, 0); }
     const draft = keep && document.getElementById('kmTx') ? document.getElementById('kmTx').value : '';
-    const list = (KM.rows || []).map(r => `<div class="kmI${r.tampil ? '' : ' hid'}"><span class="ava">${ava(r.avatar, 38)}</span><div style="flex:1;min-width:0"><b>${esc2(r.nama || 'Pengguna')}</b> <small>${tgl(ms(r.waktu))}${r.tampil ? '' : ' · disembunyikan'}</small><div class="tx">${esc2(r.teks)}</div>${C.admin ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-km="${r.tampil ? 'sembunyi' : 'tampil'}" data-id="${esc2(r.id)}" style="padding:3px 8px;font-size:12px">${r.tampil ? 'Sembunyikan' : 'Tampilkan'}</button><button class="btn danger" data-km="hapus" data-id="${esc2(r.id)}" style="padding:3px 8px;font-size:12px">Hapus</button></div>` : ''}</div></div>`).join('');
+    const btn = (k, id, t, c) => `<button class="btn${c ? ' ' + c : ''}" data-km="${k}" data-id="${esc2(id)}" style="padding:3px 8px;font-size:12px">${t}</button>`;
+    const list = (KM.rows || []).map(r => { const milik = r.uid === C.uid, ed = KM.edit === r.id;
+      const aksi = [milik || C.admin ? btn('edit', r.id, 'Edit') : '', C.admin ? btn(r.tampil ? 'sembunyi' : 'tampil', r.id, r.tampil ? 'Sembunyikan' : 'Tampilkan') : '', C.admin ? btn('hapus', r.id, 'Hapus', 'danger') : ''].join('');
+      return `<div class="kmI${r.tampil ? '' : ' hid'}"><span class="ava">${ava(r.avatar, 38)}</span><div style="flex:1;min-width:0"><b>${esc2(r.nama || 'Pengguna')}</b> <small>${tgl(ms(r.waktu))}${r.diedit ? ' · diedit' : ''}${r.tampil ? '' : ' · disembunyikan'}</small>${ed ? `<textarea id="kmEd" maxlength="1000" style="width:100%;box-sizing:border-box;min-height:70px;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">${esc2(r.teks)}</textarea><div style="display:flex;gap:6px;margin-top:6px">${btn('simpanEd', r.id, 'Simpan', 'pri')}${btn('batalEd', r.id, 'Batal')}</div>` : `<div class="tx">${esc2(r.teks)}</div>${aksi ? `<div style="display:flex;gap:6px;margin-top:6px">${aksi}</div>` : ''}`}</div></div>`; }).join('');
     el.innerHTML = `<div class="card"><header><h2>Kolom komentar</h2><button class="btn" data-km="muat">Muat ulang</button></header>
       <div class="prfMe" style="margin-top:0"><span class="ava" style="width:40px;height:40px;font-size:26px">${ava(C.avatar, 40)}</span><b style="font-size:14px">${esc2(C.panggilan || C.nama || '')}</b></div>
       <textarea id="kmTx" maxlength="1000" placeholder="Tulis saran, pertanyaan, atau pengaduan…">${esc2(draft)}</textarea>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="hnote">${C.admin ? 'Sampean admin: bisa menyembunyikan, menampilkan, dan menghapus komentar.' : 'Komentar bisa dibaca pengguna lain. Admin dapat menyembunyikannya.'}</span><button class="btn pri" data-km="kirim">Kirim</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="hnote">${C.admin ? 'Sampean admin: bisa mengedit, menyembunyikan, menampilkan, dan menghapus komentar.' : 'Komentar bisa dibaca pengguna lain. Komentar sendiri bisa diedit.'}</span><button class="btn pri" data-km="kirim">Kirim</button></div>
       <div class="lisMsg">${esc2(KM.msg)}</div><div class="kmL">${list || (KM.rows ? '<span class="hnote">Belum ada komentar.</span>' : '')}</div></div>`;
   }
   X.views.komentar = () => renderKm(true);
