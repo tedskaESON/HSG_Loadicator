@@ -12,4 +12,4 @@ Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Se
 Repositori ini adalah cadangan dan tempat terbit GitHub Pages. Untuk memperbarui, ganti `index.html` dengan versi terbaru.
 
 
-Terbit otomatis: setiap push ke `main`, GitHub Action `.github/workflows/firebase-hosting.yml` menerbitkan ke Firebase Hosting (butuh secret repo `FIREBASE_SERVICE_ACCOUNT`). Setelan hosting ada di `firebase.json`.
+Terbit otomatis: setiap push ke `main`, GitHub Action `.github/workflows/firebase-hosting.yml` menerbitkan ke Firebase Hosting (secret repo `FIREBASE_SERVICE_ACCOUNT` sudah dipasang). Setelan hosting ada di `firebase.json`.
