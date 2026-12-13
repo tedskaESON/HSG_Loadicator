@@ -193,6 +193,7 @@ body.rknf #crit.rkp{background:var(--c1)}
 @media (max-width:640px){.hrow{grid-template-columns:auto 1fr}.hrow>.row{grid-column:1/-1}}
 table.lsv td.ok{background:rgba(46,158,91,.08)}table.lsv tr.bd td,table.lsv td.bd{background:rgba(192,38,30,.14)}table.lsv td.c{text-align:center;font-weight:700}
 
+#cgCard .cgl,.cgr .cgl{font-size:12px;margin:3px 0;line-height:1.4}
 td.mt{color:#5A6A70!important;font-weight:400!important}
 #hPol{display:block;font-weight:600;opacity:.9}#hPol:empty{display:none}
 #hVoy.hv-edit{cursor:text;border-bottom:1px dashed rgba(255,255,255,.45);padding:0 2px}#hVoy.hv-edit:hover::after{content:" ✎";opacity:.7}#hVoy[contenteditable=true]{outline:2px solid #6FB7FF;background:rgba(255,255,255,.12);border-radius:4px;padding:1px 6px}
@@ -6359,7 +6360,7 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return (typeof v === 'number' && v > 0) || v === 'X'; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi sel yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 66; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 68; return JSON.stringify(o, null, 1); }; }
 
 /* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
 function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
@@ -6488,5 +6489,78 @@ header.top.mopen nav.tabs a[aria-current="page"]{border-left-color:var(--accent)
   try { new ResizeObserver(() => { const bar = document.getElementById('alarmBar'); if (bar) bar.style.top = hd.offsetHeight + 'px'; }).observe(hd); } catch (e) {}
   name(); chips();
 })();
+
+/* ====== v68: batas empty 2,3 t / 4,2 t; rekap muatan per tujuan (full/empty, RF, DG, khusus) di Bayplan dan laporan; aturan FT berisi, FT-MT, RF full ====== */
+MT_LIM.s20 = 2.3; MT_LIM.s40 = 4.2;
+function cgOwner(sl) { /* sel "X" mengikuti kontainer 40' di Bay pasangannya */
+  if (!sl.isX) return sl; let o = null;
+  for (const [a, b] of LC.PAIRS) { const p = sl.bay === a ? b : sl.bay === b ? a : null; if (!p) continue; o = R.cargo.slots.find(q => q.bay === p && q.tier === sl.tier && q.row === sl.row && q.w > 0) || null; }
+  return o;
+}
+function cgInfo(sl) {
+  const m = (S.meta && S.meta[sl.cell]) || {}; let ct = {}; try { ct = cType(m.t, m.c) || {}; } catch (e) {}
+  const toks = String(m.t || '').toUpperCase().split(/[\s,\/]+/).filter(Boolean);
+  const ftl = !!ct.ftl || toks.some(x => /^FT-/.test(x) && !/^FT-?MT\d?$/.test(x)), ftmt = !!ct.ftmt || toks.some(x => /^FT-?MT\d?$/.test(x));
+  return { m, ct, ftl, ftmt, rf: !!ct.rf, dg: !!ct.dg || toks.includes('DG'), mt: isMtCell(sl.cell), is40: sl.size === 40, toks };
+}
+function cgPos(sl) { return `Bay ${bnum(sl.bay)} T${sl.tier} R${String(sl.row).replace(/O/g, '0')}${sl.deck ? '' : ' (I/H)'}`; }
+function ftCheck() {
+  const out = { ftHold: [], ftTop: [], ftmt: [], rfHold: [] }; if (!R || !R.cargo) return out;
+  const col = {}; for (const sl of R.cargo.slots) { const k = sl.bay + '|' + sl.row + '|' + (sl.deck ? 'D' : 'H'); (col[k] = col[k] || []).push(sl); }
+  const occ = sl => sl.w > 0 || sl.isX;
+  for (const sl of R.cargo.slots) { if (!(sl.w > 0)) continue; const I = cgInfo(sl);
+    if (I.ftl && !sl.deck) out.ftHold.push({ t: `${cgPos(sl)}: FT berisi di palka`, cells: [sl.cell] });
+    if (I.rf && !I.mt && !sl.deck) out.rfHold.push({ t: `${cgPos(sl)}: RF full ${f(sl.w, 1)} t di palka`, cells: [sl.cell] }); }
+  for (const L of Object.values(col)) {
+    L.sort((a, b) => +a.tier - +b.tier); const own = L.map(sl => { if (!occ(sl)) return null; const o = cgOwner(sl); return o ? cgInfo(o) : null; });
+    for (let i = 0; i < L.length; i++) { if (!occ(L[i]) || !own[i]) continue;
+      if (own[i].ftl) { const j = L.findIndex((q, jj) => jj > i && occ(q)); if (j > 0) out.ftTop.push({ t: `${cgPos(L[j])} di atas FT berisi (${cgPos(L[i])})`, cells: [L[j].cell, L[i].cell] }); }
+      const n = L[i + 1]; if (n && occ(n) && own[i + 1] && own[i].ftmt !== own[i + 1].ftmt && !own[i].ftl) { const a = own[i].ftmt ? L[i] : n, b = own[i].ftmt ? n : L[i]; out.ftmt.push({ t: `FT-MT ${cgPos(a)} ditumpuk dengan muatan lain (${cgPos(b)})`, cells: [a.cell, b.cell] }); }
+    } }
+  return out;
+}
+(function () {
+  const i = RK_RULES.findIndex(r => r.id === 'lfFloat'), at = i >= 0 ? i + 1 : RK_RULES.length;
+  const mk = (id, name, hint, key, title, why, causes, fixes) => ({ id, g: 'Muatan', name, lv: 4, go: { tab: 'bayplan', hint },
+    ev: () => { const L = ftCheck()[key]; return L.length ? { title: L.length + ' ' + title, val: lfVal(L), cells: lfCells2(L), why, causes, fixes: fixes.map(x => rkFx(x, '')) } : null; } });
+  RK_RULES.splice(at, 0,
+    mk('ftHold', 'Tidak bisa dimuat: FT berisi di palka (in hold)', 'Pindahkan flatrack berisi ke dek.', 'ftHold', 'flatrack berisi di palka',
+      'Flatrack berisi (truk, ekskavator, sparepart, dan lain-lain) biasanya lebih tinggi atau lebih lebar dari kontainer dan tidak bisa masuk cell guide palka. Muatannya juga perlu lashing langsung.', ['Flatrack berisi ditempatkan di palka.'], ['Pindahkan ke dek, tier teratas tumpukannya.']),
+    mk('ftTop', 'Tidak bisa dimuat: muatan di atas FT berisi', 'Kosongkan posisi di atas flatrack berisi.', 'ftTop', 'posisi di atas flatrack berisi',
+      'Di atas flatrack berisi tidak ada corner post yang bisa menopang kontainer lain, dan muatannya bisa tertindih. Flatrack berisi harus menjadi tier paling atas.', ['Kontainer lain ditumpuk di atas FT berisi.'], ['Pindahkan kontainer di atasnya ke tumpukan lain.', 'Atau pindahkan FT berisi ke tier paling atas.']),
+    mk('ftmtMix', 'Tidak bisa dimuat: FT-MT bercampur dengan muatan lain', 'FT-MT (flatrack kosong/dilipat) hanya ditumpuk dengan FT-MT lain.', 'ftmt', 'FT-MT bercampur dengan muatan lain',
+      'Flatrack kosong yang dilipat hanya boleh ditumpuk dengan flatrack lipat lain. Tingginya berbeda dengan kontainer, sehingga twistlock tidak duduk sempurna.', ['FT-MT berada di atas atau di bawah kontainer biasa.'], ['Satukan semua FT-MT dalam satu tumpukan.', 'Pindahkan kontainer biasa dari atas atau bawah FT-MT.']),
+    mk('rfHold', 'Tidak bisa dimuat: RF full di palka (in hold)', 'Pindahkan reefer full ke dek dekat colokan listrik.', 'rfHold', 'reefer full di palka',
+      `Reefer full (20' > 2,3 t atau 40' > 4,2 t) perlu listrik dan pengawasan suhu. Palka tidak punya colokan reefer dan sirkulasi udara mesin pendingin tidak cukup.`, ['Reefer berisi ditempatkan di palka.'], ['Pindahkan ke dek pada posisi yang punya colokan reefer (lihat menu Plug Reefer).', 'Bila reefer ternyata kosong, tulis EMPTY di keterangan sel.'])
+  );
+  try { rkCfg(); } catch (e) {}
+})();
+/* ---- rekap muatan per tujuan ---- */
+var CG_SPEC = ['FR', 'OD', '21', 'ISO', 'EKS', 'TRUK', 'KAYU', 'OFFICE', 'FT-MT', 'FT-EKS', 'FT-TRUK', 'FT-SP'];
+function cgRecap() {
+  const A = {}, add = (d) => A[d] = A[d] || { f20: 0, e20: 0, f40: 0, e40: 0, r20: 0, r40: 0, dg: [], rf: [], sp: [], w: 0 };
+  if (!R || !R.cargo) return A;
+  for (const sl of R.cargo.slots) { if (!(sl.w > 0)) continue; const I = cgInfo(sl), d = I.m.d || '–', o = add(d); o.w += sl.w;
+    if (I.mt) { if (I.is40) o.e40++; else o.e20++; } else if (I.rf) { if (I.is40) o.r40++; else o.r20++; } else if (I.is40) o.f40++; else o.f20++;
+    if (I.dg) o.dg.push(cgPos(sl)); if (I.rf) o.rf.push(cgPos(sl) + (I.mt ? ' (empty)' : ''));
+    const sp = I.toks.map(x => /^FT-?MT\d?$/.test(x) ? 'FT-MT' : x).filter(x => CG_SPEC.includes(x) || (/^FT-/.test(x))); if (sp.length) o.sp.push(cgPos(sl) + ' ' + [...new Set(sp)].join('/')); }
+  return A;
+}
+function cgRecapHtml(rpt) {
+  const A = cgRecap(), names = [...(S.dests || []).map(d => d.n), '–'].filter(n => A[n]); if (!names.length) return '';
+  const T = { f20: 0, e20: 0, f40: 0, e40: 0, r20: 0, r40: 0, dg: 0, rf: 0, sp: 0, w: 0 };
+  const rows = names.map(n => { const o = A[n]; for (const k of ['f20', 'e20', 'f40', 'e40', 'r20', 'r40', 'w']) T[k] += o[k]; T.dg += o.dg.length; T.rf += o.rf.length; T.sp += o.sp.length; const c = n === '–' ? '' : dcol(n);
+    return `<tr${c ? ` style="background:${c}22"` : ''}><td class="t"${c ? ` style="border-left:5px solid ${c}"` : ''}>${n === '–' ? 'Belum ditandai' : esc(n)}</td><td>${o.f20}</td><td>${o.e20}</td><td>${o.f40}</td><td>${o.e40}</td><td>${o.r20}</td><td>${o.r40}</td><td>${o.dg.length}</td><td>${o.sp.length}</td><td>${f(o.w, 1)}</td></tr>`; }).join('');
+  const lim = rpt ? 14 : 40, lst = (lab, key) => names.filter(n => A[n][key].length).map(n => `<div class="cgl"><b>${lab} · ${n === '–' ? 'belum ditandai' : esc(n)} (${A[n][key].length}):</b> ${esc(A[n][key].slice(0, lim).join(', '))}${A[n][key].length > lim ? ` … +${A[n][key].length - lim}` : ''}</div>`).join('');
+  const ft = ftCheck(), nv = ft.ftHold.length + ft.ftTop.length + ft.ftmt.length + ft.rfHold.length;
+  return `<div class="cgr"><h3 style="margin:0 0 6px">Rekap muatan per tujuan (dari bayplan)</h3><div class="scroll"><table class="dt cgt"><tr><th class="t">Tujuan</th><th>F 20'</th><th>E 20'</th><th>F 40'</th><th>E 40'</th><th>RF 20'</th><th>RF 40'</th><th>DG</th><th>Khusus</th><th>Ton</th></tr>${rows}<tr class="sum"><td class="t">Total</td><td>${T.f20}</td><td>${T.e20}</td><td>${T.f40}</td><td>${T.e40}</td><td>${T.r20}</td><td>${T.r40}</td><td>${T.dg}</td><td>${T.sp}</td><td>${f(T.w, 1)}</td></tr></table></div>
+  <p class="muted" style="font-size:11.5px;margin:4px 0">Empty: 20' ≤ ${String(MT_LIM.s20).replace('.', ',')} t, 40' ≤ ${String(MT_LIM.s40).replace('.', ',')} t (tulis FULL atau EMPTY di keterangan untuk mengubah). RF empty masuk kolom E. DG dan Khusus dihitung terpisah dari kolom F/E/RF.</p>
+  ${lst('DG', 'dg')}${lst('RF', 'rf')}${lst('Khusus', 'sp')}
+  ${nv ? `<div class="cgl" style="color:#B42318"><b>Tidak bisa dimuat (${nv}):</b> ${esc([...ft.ftHold, ...ft.ftTop, ...ft.ftmt, ...ft.rfHold].slice(0, 8).map(x => x.t).join(' · '))}</div>` : ''}</div>`;
+}
+function renderCgRecap() { if (ACTIVE() !== 'bayplan') return; let c = $('#cgCard'); if (!c) { const ds = $('#destSum'); if (!ds) return; c = document.createElement('div'); c.id = 'cgCard'; c.className = 'card'; c.style.margin = '8px 0'; ds.insertAdjacentElement('afterend', c); } c.innerHTML = cgRecapHtml(false) || '<span class="muted">Belum ada muatan di bayplan.</span>'; }
+{ const _rb68 = renderBayplanStats; renderBayplanStats = function () { _rb68(); try { renderCgRecap(); } catch (e) {} }; }
+{ const _dr68 = destRecap; destRecap = function () { let h = _dr68.apply(this, arguments); try { h += cgRecapHtml(true); } catch (e) {} return h; }; }
+try { $$('#bayGrid input').forEach(paintCell); renderActive(); } catch (e) {}
 </script>
 </body></html>
