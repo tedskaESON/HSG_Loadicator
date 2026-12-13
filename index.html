@@ -6855,6 +6855,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     try { localStorage.removeItem('hsgSandiOk'); } catch (e) {}
     C = null; store(null); msg = 'Sudah keluar. Status lisensi di perangkat ini dihapus.'; refresh();
   }
+  // Ganti akun: keluar dari akun sekarang lalu langsung buka pilihan akun Google.
+  async function gantiAkun() {
+    try { const { U, auth } = await fb(); await U.signOut(auth); } catch (e) { msg = navigator.onLine ? 'Gagal: ' + (e.code || e.message) : 'Ganti akun butuh sinyal.'; refresh(); return; }
+    try { localStorage.removeItem('hsgSandiOk'); sessionStorage.removeItem('hsgPrfNanti'); } catch (e) {}
+    C = null; store(null); await masuk();
+  }
   async function perbarui() {
     msg = 'Memperbarui…'; refresh();
     try { const { auth } = await fb(); if (auth.currentUser) await sync(auth.currentUser); else msg = 'Belum masuk di perangkat ini. Ketuk Masuk dengan Google.'; }
@@ -6925,12 +6931,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       kv.push(['Uji coba', tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + UJI_HARI * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
       kv.push(['PRO sampai', C.pro ? (C.pro > ABADI ? 'Tanpa batas' : tgl(C.pro)) : '—']);
       kv.push(['Terakhir diperbarui', tgl(C.srv) + ` (wajib online paling lambat ${SINKRON_HARI} hari sekali)`]);
-      kv.push(['UID', `<span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
+      kv.push(['UID', `<small class="hnote">kode akun untuk admin</small><br><span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
     }
     const tb = [];
     if (s.k === 'pratinjau' || s.k === 'off') tb.push('');
     else if (!C || !C.uid) tb.push('<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>');
-    else { tb.push('<button class="btn pri" data-lis="perbarui">Perbarui status</button>', '<button class="btn" data-lis="keluar">Keluar</button>'); if (C.admin) tb.push('<a class="btn" href="#admin">Halaman admin</a>'); }
+    else { tb.push('<button class="btn pri" data-lis="perbarui">Perbarui status</button>', '<button class="btn" data-lis="ganti">Ganti akun</button>', '<button class="btn" data-lis="keluar">Keluar</button>'); if (C.admin) tb.push('<a class="btn" href="#admin">Halaman admin</a>'); }
     const X = window.hsgLis;
     el.innerHTML = `<div class="card"><header><h2>Akun &amp; langganan</h2><span class="lisSt ${cls}">${esc2(s.t)}</span></header>${X.akunTop ? X.akunTop() : ''}
       ${s.k === 'pratinjau' ? '<p class="hnote">Ini pratinjau di Claude. Login dan kunci PRO hanya berjalan di alamat GitHub Pages (tedskaeson.github.io/HSG_Loadicator).</p>' : ''}
@@ -6988,7 +6994,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-lis],[data-adm]'); if (!b) return;
     const k = b.getAttribute('data-lis'), a = b.getAttribute('data-adm');
-    if (k === 'masuk') masuk(); else if (k === 'keluar') keluar(); else if (k === 'perbarui') perbarui();
+    if (k === 'masuk') masuk(); else if (k === 'ganti') gantiAkun(); else if (k === 'keluar') keluar(); else if (k === 'perbarui') perbarui();
     else if (k === 'uid' && C) { try { navigator.clipboard.writeText(C.uid); msg = 'UID disalin.'; } catch (er) { msg = 'Salin manual: ' + C.uid; } refresh(); }
     else if (a === 'muat') admLoad(); else if (a) admSet(b.getAttribute('data-uid'), a);
   });
@@ -7051,7 +7057,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const nm = C.panggilan || (C.nama || '').split(' ')[0] || '';
     dlg.innerHTML = `<div class="prfB"><h3>${first ? 'Selamat datang di Loadikator 👋' : 'Ubah profil'}</h3><div class="hnote">Pilih ikon wajah sampean.</div>
       <div class="av">${AVA.map(a => `<button type="button" data-ava="${a}" aria-pressed="${a === pick}">${a}</button>`).join('')}</div>
-      <div style="display:flex;align-items:center;gap:10px;margin:-4px 0 12px"><label class="btn" for="prfFile">📷 Foto dari kamera / galeri</label><input type="file" id="prfFile" accept="image/*" hidden><span id="prfFoto">${/^data:/.test(pick) ? ava(pick, 44) : ''}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;margin:-4px 0 12px"><label class="btn" for="prfCam">📷 Kamera</label><input type="file" id="prfCam" accept="image/*" capture="user" hidden><label class="btn" for="prfFile">🖼️ Galeri</label><input type="file" id="prfFile" accept="image/*" hidden><span id="prfFoto">${/^data:/.test(pick) ? ava(pick, 44) : ''}</span></div>
       <label class="hnote" for="prfNm">Mau terdaftar dengan nama panggilan siapa?</label>
       <input id="prfNm" maxlength="30" value="${esc2(nm)}" placeholder="Mis. Mas Eson" autocomplete="nickname">
       <div class="lisMsg" id="prfMsg"></div>
@@ -7067,7 +7073,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     catch (e) { m.textContent = navigator.onLine ? 'Gagal: ' + (e.code || e.message) + '. Pastikan Firestore Rules sudah diperbarui (v73).' : 'Tidak ada sinyal. Coba lagi saat online.'; }
   }
   dlg.addEventListener('change', async e => {
-    if (e.target.id !== 'prfFile' || !e.target.files[0]) return;
+    if (!/^prf(File|Cam)$/.test(e.target.id) || !e.target.files[0]) return;
     try { pick = await kecilkan(e.target.files[0]); dlg.querySelectorAll('[data-ava]').forEach(b => b.setAttribute('aria-pressed', 'false')); document.getElementById('prfFoto').innerHTML = ava(pick, 44); }
     catch (er) { document.getElementById('prfMsg').textContent = 'Foto tidak bisa dibaca. Coba foto lain.'; }
   });
