@@ -7823,7 +7823,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   /* ---------- panduan ---------- */
   function panduanHtml() {
     const I = S.info || {}, sec = (h, b) => `<h2>${h}</h2>${b}`, ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>', ol = a => '<ol>' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
-    const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi aplikasi v77 · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
+    const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi aplikasi v78 · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
     ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicator-hsg.web.app</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
     ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 3 bulan semua fitur dimulai sejak masuk pertama.', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
     ${sec('3. Beranda dan navigasi', ul(['<b>Beranda</b> menampilkan data Ship Particular, galeri, ikon menu cepat, dan panduan ini.', 'Di HP: bilah bawah (Beranda, Bayplan, Menu, Galeri, Akun). Tombol <b>Menu</b>/☰ membuka lembar menu lengkap dengan kolom cari.', 'Di PC: menu ada di deretan tab bagian atas.', 'Baris atas selalu menampilkan displacement, GM, draft, trim, list, dan muatan; chip level menunjukkan level alarm saat ini.']))}
@@ -7873,6 +7873,71 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   addEventListener('hashchange', () => { bnCur(); redraw(); });
   if (!location.hash) { try { history.replaceState(null, '', location.pathname + location.search + '#beranda'); } catch (e) {} }
   route(); bnCur(); redraw();
+})();
+</script>
+<style>/* v78 History KM. Hijau Segar */
+.kpTab{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.kpTab .btn.on{background:#0E6B62;color:#fff;border-color:#0E6B62}
+.hsW{max-width:900px;margin:0 auto}.hsW p{line-height:1.6;margin:0 0 10px}.hsW h3{margin:14px 0 6px;color:#0E6B62}
+.hsTl{list-style:none;margin:0;padding:0 0 0 14px;border-left:3px solid #0E6B62}.hsTl li{position:relative;margin:0 0 10px;padding-left:10px;line-height:1.5}
+.hsTl li:before{content:"";position:absolute;left:-21px;top:5px;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid #0E6B62}
+.hsTl b{display:inline-block;min-width:96px}.hsQ{font-size:11px;padding:1px 6px;border-radius:9px;background:#FFF4D6;color:#7A5A00;margin-left:4px;white-space:nowrap}
+.hsQ.ok{background:#E1F3E7;color:#1C7F47}.hsBox{border-left:4px solid #0E6B62;background:rgba(14,107,98,.07);padding:10px 12px;border-radius:6px;margin:10px 0}
+.hsWarn{border-left:4px solid #B42318;background:rgba(180,35,24,.06);padding:10px 12px;border-radius:6px;margin:12px 0;font-size:13px}
+.hsFlow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;margin:6px 0 10px}.hsFlow span{background:#DDF0EE;color:#0E6B62;padding:4px 8px;border-radius:6px;font-weight:600}.hsFlow i{color:#888;font-style:normal}
+.hsSrc{font-size:12px}.hsSrc li{margin-bottom:3px;overflow-wrap:anywhere}
+</style>
+<script>/* v78 Ship Particular: halaman History (sejarah kapal dan kisah Loadikator) */
+(function () {
+  let mode = 'data';
+  const q = (t, ok) => `<span class="hsQ${ok ? ' ok' : ''}">${t}</span>`;
+  function histHtml() {
+    return `<div class="card hsW"><header><h2>History · KM. Hijau Segar dan Loadikator</h2><span class="pill ok">IMO 9190810 · POXR</span></header>
+<h3>1. Latar belakang kapal</h3>
+<p>KM. Hijau Segar adalah kapal kontainer <i>geared</i> (dilengkapi dua ship crane) berbendera Indonesia yang dioperasikan PT Salam Pacific Indonesia Lines (SPIL). Kapal dibangun tahun 1999 di galangan TORGEM, Istanbul, Turki, dengan nomor bangunan (hull no.) 060 dan desain ADMARIN. Ukurannya LOA 133,18 m, lebar 20,80 m, tinggi 10,40 m, draft summer 7,80 m, sekitar 9.865 t DWT dan 797 TEU menurut gambar General Arrangement.</p>
+<p>Kapal ini termasuk generasi <i>feeder</i> yang lahir di akhir 1990-an, ketika pelayaran kontainer jarak pendek tumbuh pesat. Selama lebih dari 25 tahun ia beberapa kali berganti nama, pemilik, dan penyewa sebelum akhirnya melayani rute domestik Indonesia bersama SPIL.</p>
+<h3>2. Jejak nama kapal</h3>
+<ul class="hsTl">
+<li><b>1999</b> Selesai dibangun di TORGEM, Turki (hull 060). ${q('dokumen kapal', 1)}</li>
+<li><b>±2000–2002</b> CAGEMA ST. LUCIA. ${q('situs pelacak, tahun belum pasti')}</li>
+<li><b>±2002–2007</b> BOX HAMBURG, bendera Malta (Valletta), kelas Bureau Veritas. Nama ini yang tercantum pada Trim and Stability Booklet dan GA. Gambar profil dan Trim Table memakai nama kapal sejenis, BOX NEW YORK. ${q('booklet + situs pelacak', 1)}</li>
+<li><b>±2007</b> MAERSK NOUADHIBOU (nama sewa). ${q('satu situs pelacak saja')}</li>
+<li><b>±2004–2008</b> SEZELA. ${q('urutan tahun antar-sumber berbeda')}</li>
+<li><b>±2008–2009</b> MSC PRONY. ${q('situs pelacak')}</li>
+<li><b>±2009–2012</b> MAJALA. Nama ini juga tertulis tangan pada GA kapal. ${q('GA + situs pelacak', 1)}</li>
+<li><b>±2013–kini</b> HIJAU SEGAR, bendera Indonesia, call sign POXR, MMSI 525005174, operator SPIL. ${q('situs pelacak + dokumen voyage', 1)}</li>
+</ul>
+<p class="muted" style="font-size:12.5px">Nama pemilik lain yang tercatat di dokumen kapal: FURTRANS GROUPE (kotak judul GA, desain awal) dan ILEYAC SHIPPING (General Particulars booklet, call sign Malta 9HRF6/9HHY6). Tahun tiap nama diambil dari situs pelacak kapal yang datanya sering tidak seragam, jadi tandai sebagai perkiraan sampai dicek ke Equasis, sertifikat kelas, atau Continuous Synopsis Record (CSR, catatan riwayat nama/bendera/pemilik yang wajib ada di kapal).</p>
+<h3>3. Kisah lahirnya Loadikator</h3>
+<p>Loadikator berawal dari kebutuhan sederhana di anjungan: menghitung kondisi keberangkatan dengan cepat ketika muatan multi-port berubah menjelang kapal berangkat. Perhitungan manual untuk beberapa opsi muat (Opsi A, B, C) memakan waktu, sementara keputusan harus diambil saat itu juga.</p>
+<p>Langkah pertama adalah lembar Microsoft Excel. Data sekitar 50 tangki (sounding table, tonase, VCG, TCG, LCG, free surface) serta tabel hidrostatik dan KN dari booklet disusun menjadi <i>database</i>. Mengetik semuanya satu per satu lama dan rawan salah ketik, sehingga kecerdasan buatan (AI) dipakai untuk membantu mengekstrak tabel dari dokumen scan. Setiap angka hasil ekstraksi tetap dicocokkan kembali ke dokumen sumber.</p>
+<p>Dari Excel lahir konsep <b>simple input, complex output</b>: perwira cukup mengisi tonase per sel kontainer dan sounding tangki, lalu sistem menghitung displacement, draft, trim, KG, GM, dan kurva GZ. Hasilnya dibandingkan dengan kondisi muat di Trim and Stability Booklet untuk validasi.</p>
+<div class="hsFlow"><span>Dokumen kapal</span><i>→</i><span>Database</span><i>→</i><span>Input tonase dan sounding</span><i>→</i><span>Hitung otomatis</span><i>→</i><span>Output stabilitas</span><i>→</i><span>Bandingkan opsi</span></div>
+<p>Excel kemudian berkembang menjadi aplikasi web (PWA, aplikasi web yang bisa dipasang di HP/PC dan jalan tanpa sinyal) bernama Loadikator: bayplan interaktif, tank condition, draft survey, kurva stabilitas, alarm muatan, visual 3D, laporan A4, dan teks laporan WhatsApp/email, yang semuanya berangkat dari data kapal yang sama.</p>
+<h3>4. Untuk rekan pelaut</h3>
+<div class="hsBox">Alat ini tidak dibuat oleh tim perangkat lunak, melainkan dari meja kerja perwira di atas kapal, di sela jaga dan bongkar muat. Siapa pun yang punya booklet, tabel sounding, dan kemauan belajar bisa membangun alat bantu untuk kapalnya sendiri. Mulailah dari satu lembar Excel, periksa setiap angka, dan bagikan hasilnya.</div>
+<h3>5. Harapan</h3>
+<p>Semoga Loadikator menjadi ikon data operasional KM. Hijau Segar: satu tempat untuk data kapal, kondisi muat, dan riwayat voyage, yang diwariskan dari satu kru ke kru berikutnya sehingga pengetahuan tentang kapal ini tidak hilang saat pergantian awak.</p>
+<div class="hsWarn"><b>Penafian.</b> Loadikator adalah alat bantu simulasi dan pembelajaran. Aplikasi ini tidak menggantikan Trim and Stability Booklet yang disetujui, loading computer resmi, maupun keputusan Nakhoda. Keputusan operasional tetap mengacu pada dokumen dan perangkat resmi kapal.</div>
+<h3>Sumber</h3>
+<ul class="hsSrc muted">
+<li>Dokumen kapal: Trim and Stability Booklet (ex M/V BOX HAMBURG), General Arrangement CV 750-R-011, General Particulars, Trim Table (M/V BOX NEW YORK).</li>
+<li>VesselFinder, IMO 9190810: vesselfinder.com/vessels/details/9190810</li>
+<li>Riwayat nama: marinetraffic.org/ship-owner-manager-ism-data/HIJAU-SEGAR/9190810/525005174</li>
+<li>Galangan: Torgem Shipbuilding Industry &amp; Trade Co, Istanbul (shiplocation.com)</li>
+<li>Diakses Desember 2026. Data situs pelacak bersifat sekunder dan bisa berbeda dari catatan resmi.</li>
+</ul></div>`;
+  }
+  const _rk = renderKapal;
+  renderKapal = function () {
+    const host = $('#kpBody'); if (!host) return;
+    if (mode === 'hist') host.innerHTML = histHtml(); else _rk();
+    const bar = document.createElement('div'); bar.className = 'kpTab';
+    bar.innerHTML = `<button class="btn${mode === 'data' ? ' on' : ''}" data-km="data">Data kapal</button><button class="btn${mode === 'hist' ? ' on' : ''}" data-km="hist">History</button>`;
+    host.prepend(bar);
+    bar.querySelectorAll('[data-km]').forEach(b => b.onclick = () => { mode = b.dataset.km; renderKapal(); });
+  };
+  window.kpHistory = () => { mode = 'hist'; location.hash = '#kapal'; renderKapal(); };
+  if (typeof ACTIVE === 'function' && ACTIVE() === 'kapal') renderKapal();
 })();
 </script>
 </body></html>
