@@ -7401,6 +7401,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   // jadi tombol bayar dan harga disembunyikan; langganan dibeli di versi web, akun yang sama otomatis PRO.
   const PLAY = (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('hsgPlay', '1'); return !!sessionStorage.getItem('hsgPlay'); } catch (e) { return false; } })();
   X.play = PLAY;
+  X.bayar = p => bayar(p); X.bayarSiap = () => siap();
   const siap = () => !PLAY && !!(CFG.aktif && /^https:\/\/[^\s]+$/.test(CFG.url || ''));
   const srv = () => String(CFG.url || '').replace(/\/+$/, '');
 
@@ -7980,6 +7981,175 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   };
   window.kpHistory = () => { mode = 'hist'; location.hash = '#kapal'; renderKapal(); };
   if (typeof ACTIVE === 'function' && ACTIVE() === 'kapal') renderKapal();
+})();
+</script>
+<style id="proCss">
+/* v80 Tawaran PRO di Beranda + slot iklan (masa uji coba/gratis) */
+#proPromo{position:relative;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 8px 28px rgba(14,60,56,.16);margin:0 0 16px;animation:proIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes proIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+#proPromo .ph{position:relative;height:210px;overflow:hidden;background:#0B4F49}
+#proPromo .ph .img{position:absolute;inset:-6%;background:#0B4F49 center/cover no-repeat;animation:proZoom 16s ease-in-out infinite alternate}
+@keyframes proZoom{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-3%)}}
+#proPromo .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,30,28,.05) 0%,rgba(4,30,28,.25) 45%,rgba(4,30,28,.82) 100%)}
+#proPromo .wave{position:absolute;left:0;bottom:-2px;width:200%;height:46px;z-index:2;animation:proWave 9s linear infinite}
+#proPromo .wave.b{opacity:.45;animation-duration:14s;bottom:4px}
+@keyframes proWave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#proPromo .big{position:absolute;left:18px;bottom:38px;z-index:3;color:#fff}
+#proPromo .big .tg{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;background:#F5B301;color:#3B2A00;padding:3px 9px;border-radius:20px;position:relative;overflow:hidden}
+#proPromo .big .tg::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:proShine 2.8s ease-in-out infinite}
+@keyframes proShine{0%,55%{left:-60%}100%{left:130%}}
+#proPromo .big h2{margin:6px 0 0;font-size:34px;line-height:1;font-weight:900;letter-spacing:.02em;text-shadow:0 3px 14px rgba(0,0,0,.45)}
+#proPromo .big h2 span{background:linear-gradient(90deg,#FFE08A,#FFF,#FFE08A);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:proGold 3s linear infinite}
+@keyframes proGold{from{background-position:0 0}to{background-position:200% 0}}
+#proPromo .x{position:absolute;top:10px;right:10px;z-index:4;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.28);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(4px)}
+#proPromo .bd{padding:14px 16px 16px;text-align:center}
+#proPromo .bd h3{margin:2px 0 4px;font-size:19px}
+#proPromo .bd p.s{margin:0 0 12px;font-size:14px;color:#3D4A48}
+#proPromo .op{display:flex;flex-direction:column;gap:6px;text-align:left}
+#proPromo .op label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;border:1.5px solid transparent;transition:background .2s,border-color .2s}
+#proPromo .op label:has(input:checked){background:#EEF5F3;border-color:#0E6B62}
+#proPromo .op input{width:22px;height:22px;accent-color:#0E6B62;flex:0 0 auto}
+#proPromo .op .t{font-size:15px;line-height:1.35}
+#proPromo .op s{color:#8A9593;margin-right:4px}
+#proPromo .op .hm{display:inline-block;font-size:11px;font-weight:800;background:#F5B301;color:#3B2A00;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+#proPromo .go{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:30px;background:#0E6B62;color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(14,107,98,.3);animation:proPulse 2.4s ease-in-out infinite}
+@keyframes proPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+#proPromo .ft{font-size:12px;color:#667085;margin-top:8px}
+#proPromo .ms{font-size:13px;margin-top:6px;min-height:1em}
+@media (min-width:900px){#proPromo{display:grid;grid-template-columns:1.1fr 1fr}#proPromo .ph{height:auto;min-height:330px}}
+@media (prefers-reduced-motion:reduce){#proPromo,#proPromo *{animation:none!important}}
+.adSlot{margin:14px 0;border:1px dashed var(--line,#ccd);border-radius:12px;padding:8px;background:#FAFBFB;text-align:center;min-height:60px;position:relative}
+.adSlot .lb{position:absolute;top:4px;left:8px;font-size:10px;color:#8A9593;letter-spacing:.06em}
+.adSlot a.mitra{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;text-align:left;padding:10px 6px 4px}
+.adSlot a.mitra img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+.adSlot a.mitra b{display:block;font-size:15px}.adSlot a.mitra small{color:#555}
+</style>
+<script>/* v80 Tawaran PRO beranimasi di atas Beranda dan slot iklan (Google AdSense atau iklan mitra) untuk pengguna uji coba/gratis.
+   Pengguna PRO/admin tidak melihat keduanya. Iklan tidak pernah dipasang di layar kerja (bayplan, stabilitas, dsb.), hanya Beranda dan Galeri. */
+(function () {
+  const X = window.hsgLis; if (!X) return;
+  const esc2 = X.esc2, HARI = 864e5;
+  const PK = [
+    ['th', '1 tahun', 1000000, 12, 'PILIHAN TERBAIK'],
+    ['b6', '6 bulan', 500000, 6, ''],
+    ['b3', '3 bulan', 300000, 3, ''],
+    ['b1', '30 hari', 120000, 1, '']
+  ];
+  const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+  const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  let pilih = 'th', msg = '';
+  const iklanUser = () => { const s = X.status(); return s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'sinkron'; };
+  const tampilPromo = () => { const s = X.status(); if (X.play) return false; if (!(s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'pratinjau')) return false; return (ls('hsgPromoTutup') || 0) < Date.now(); };
+
+  function gambar() { try { return SHIPIMG.foto2 || SHIPIMG.foto1 || SHIPIMG.side || ''; } catch (e) { return ''; } }
+  const WAVE = c => `<svg viewBox="0 0 1200 46" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 26 Q75 6 150 26 T300 26 T450 26 T600 26 T750 26 T900 26 T1050 26 T1200 26 V46 H0Z" fill="${c}"/></svg>`;
+  function promoHTML() {
+    const s = X.status(), th = PK[0], hemat = Math.round((1 - th[2] / (PK[3][2] * 12)) * 100);
+    const judul = s.k === 'gratis' ? 'Buka lagi semua fitur PRO' : s.k === 'uji' ? `Uji coba sisa ${s.sisa || 0} hari` : 'Coba gratis 14 hari';
+    const sub = s.k === 'belum' ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket 6 bulan dan 1 tahun hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
+    const op = PK.map(([k, t, h, bl, tag]) => { const normal = PK[3][2] * bl; return `<label><input type="radio" name="proPk" value="${k}"${k === pilih ? ' checked' : ''}><span class="t"><b>${t}:</b> ${normal > h ? `<s>${rp(normal)}</s>` : ''}<b>${rp(h)}</b>${bl > 1 ? ` (${rp(h / bl)}/bln)` : ''}${tag ? `<span class="hm">${tag}</span>` : ''}</span></label>`; }).join('');
+    return `<div class="ph"><div class="img" style="background-image:url('${gambar()}')"></div>
+        <div class="wave b">${WAVE('#ffffff')}</div><div class="wave">${WAVE('#ffffff')}</div>
+        <div class="big"><span class="tg">LOADIKATOR</span><h2><span>PRO</span> ⚓</h2></div>
+        <button type="button" class="x" data-pro="tutup" aria-label="Tutup tawaran">✕</button></div>
+      <div class="bd"><h3>${esc2(judul)}</h3><p class="s">${esc2(sub)}</p>
+        <div class="op">${op}</div>
+        <button type="button" class="go" data-pro="lanjut">${s.k === 'belum' ? 'Masuk dengan Google' : 'Lanjut ke pembayaran'}</button>
+        <div class="ms">${esc2(msg)}</div>
+        <div class="ft">Tanpa potong saldo otomatis. Bayar lewat QRIS, GoPay, OVO, DANA, ShopeePay, m-banking. PRO tanpa iklan.</div></div>`;
+  }
+
+  /* ---------- iklan ---------- */
+  let AD = ls('hsgIklan1') || {}, adsLoaded = false;
+  async function muatIklan() { try { const { F, db } = await X.fb(), s = await F.getDoc(F.doc(db, 'config', 'iklan')); AD = s.exists() ? s.data() : {}; ls('hsgIklan1', AD); pasang(); } catch (e) {} }
+  const pubOk = () => /^ca-pub-\d{10,20}$/.test(AD.pub || '');
+  function adHTML(slot) {
+    if (AD.aktif && pubOk() && /^\d{6,14}$/.test(AD[slot] || '') && navigator.onLine)
+      return `<span class="lb">IKLAN</span><ins class="adsbygoogle" style="display:block" data-ad-client="${AD.pub}" data-ad-slot="${AD[slot]}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+    const m = AD.mitra || {};
+    if (m.aktif && m.judul && /^https:\/\//.test(m.url || ''))
+      return `<span class="lb">IKLAN MITRA</span><a class="mitra" href="${esc2(m.url)}" target="_blank" rel="noopener sponsored">${/^https:\/\//.test(m.gambar || '') ? `<img src="${esc2(m.gambar)}" alt="">` : ''}<span><b>${esc2(m.judul)}</b><small>${esc2(m.teks || '')}</small></span></a>`;
+    return '';
+  }
+  function adsense(el) {
+    if (!el.querySelector('ins.adsbygoogle') || el.dataset.done) return; el.dataset.done = '1';
+    if (!adsLoaded) { adsLoaded = true; const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous'; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD.pub; document.head.appendChild(sc); }
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  }
+  function slot(host, id, key, where) {
+    let el = document.getElementById(id); const h = iklanUser() ? adHTML(key) : '';
+    if (!h) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'adSlot'; where(el); }
+    if (el.dataset.h !== h) { el.dataset.h = h; el.removeAttribute('data-done'); el.innerHTML = h; }
+    adsense(el);
+  }
+
+  /* ---------- pasang ke Beranda dan Galeri ---------- */
+  let sibuk = false;
+  function pasang() {
+    if (sibuk) return; sibuk = true;
+    try {
+      const b = document.getElementById('berandaBody');
+      if (b) {
+        let p = document.getElementById('proPromo');
+        if (tampilPromo()) { if (!p) { p = document.createElement('div'); p.id = 'proPromo'; if (pasang.sekali) p.style.animation = 'none'; pasang.sekali = 1; p.innerHTML = promoHTML(); b.insertBefore(p, b.firstChild); } }
+        else if (p) p.remove();
+        slot(b, 'adBeranda', 'slotBeranda', el => { const pd = b.querySelector('.bhPd'); const sec = pd && pd.previousElementSibling; (sec || b.lastChild) ? b.insertBefore(el, sec || null) : b.appendChild(el); });
+      }
+      const g = document.getElementById('galeriBody');
+      if (g) slot(g, 'adGaleri', 'slotGaleri', el => g.appendChild(el));
+    } catch (e) {}
+    sibuk = false;
+  }
+  const mo = new MutationObserver(() => { if (!sibuk) pasang(); });
+  ['berandaBody', 'galeriBody'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { childList: true }); });
+  // Bila Beranda/Galeri dibuat belakangan, amati dari main.
+  const mm = document.querySelector('main'); if (mm) new MutationObserver(() => { ['berandaBody', 'galeriBody'].forEach(id => { const e = document.getElementById(id); if (e && !e.dataset.obs) { e.dataset.obs = '1'; mo.observe(e, { childList: true }); pasang(); } }); }).observe(mm, { childList: true, subtree: false });
+
+  document.addEventListener('change', e => { if (e.target.name === 'proPk') pilih = e.target.value; });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pro],[data-ikl]'); if (!b) return;
+    const a = b.getAttribute('data-pro');
+    if (a === 'tutup') { ls('hsgPromoTutup', Date.now() + HARI); const p = document.getElementById('proPromo'); if (p) { p.style.transition = 'opacity .3s,transform .3s'; p.style.opacity = '0'; p.style.transform = 'translateY(-10px)'; setTimeout(() => p.remove(), 300); } return; }
+    if (a === 'lanjut') {
+      const s = X.status();
+      if (s.k === 'belum') { X.masuk(); return; }
+      if (s.k === 'pratinjau') { msg = 'Ini pratinjau di Claude. Pembayaran hanya berjalan di aplikasi asli.'; }
+      else if (X.bayar && X.bayarSiap && X.bayarSiap()) { X.bayar(pilih); return; }
+      else { msg = 'Pembayaran otomatis belum dibuka. Hubungi CS di menu Akun, admin akan mengaktifkan PRO.'; }
+      const p = document.getElementById('proPromo'); if (p) { p.innerHTML = promoHTML(); }
+      return;
+    }
+    if (b.hasAttribute('data-ikl')) simpanIklan();
+  });
+
+  /* ---------- pengaturan iklan di halaman Admin ---------- */
+  const _ae = X.adminEnd;
+  X.adminEnd = () => (_ae ? _ae() : '') + `<div class="card"><header><h3>Iklan (pengguna uji coba dan gratis, di Beranda dan Galeri)</h3></header>
+    <p class="hnote">Google AdSense: isi setelah situs disetujui Google. Iklan mitra: banner sendiri (mis. sponsor) yang tampil bila AdSense belum aktif.</p>
+    <div class="csF">
+      <label for="ikA">AdSense aktif</label><span><input type="checkbox" id="ikA"${AD.aktif ? ' checked' : ''} style="width:auto"></span>
+      <label for="ikP">ID penerbit</label><input id="ikP" placeholder="ca-pub-1234567890123456" value="${esc2(AD.pub || '')}">
+      <label for="ikB">Slot Beranda</label><input id="ikB" placeholder="angka ID unit iklan" inputmode="numeric" value="${esc2(AD.slotBeranda || '')}">
+      <label for="ikG">Slot Galeri</label><input id="ikG" placeholder="angka ID unit iklan" inputmode="numeric" value="${esc2(AD.slotGaleri || '')}">
+      <label for="imA">Iklan mitra aktif</label><span><input type="checkbox" id="imA"${(AD.mitra || {}).aktif ? ' checked' : ''} style="width:auto"></span>
+      <label for="imJ">Judul mitra</label><input id="imJ" maxlength="60" value="${esc2((AD.mitra || {}).judul || '')}">
+      <label for="imT">Teks mitra</label><input id="imT" maxlength="120" value="${esc2((AD.mitra || {}).teks || '')}">
+      <label for="imU">Tautan (https)</label><input id="imU" value="${esc2((AD.mitra || {}).url || '')}">
+      <label for="imG">Gambar (https)</label><input id="imG" value="${esc2((AD.mitra || {}).gambar || '')}">
+    </div><div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-ikl="1">Simpan iklan</button></div><div class="lisMsg" id="ikMsg"></div></div>`;
+  async function simpanIklan() {
+    const v = id => (document.getElementById(id).value || '').trim().slice(0, 200), c = id => document.getElementById(id).checked, m = document.getElementById('ikMsg');
+    const d = { aktif: c('ikA'), pub: v('ikP'), slotBeranda: v('ikB'), slotGaleri: v('ikG'), mitra: { aktif: c('imA'), judul: v('imJ'), teks: v('imT'), url: v('imU'), gambar: v('imG') } };
+    if (d.aktif && !/^ca-pub-\d{10,20}$/.test(d.pub)) { m.textContent = 'ID penerbit harus berbentuk ca-pub-angka.'; return; }
+    m.textContent = 'Menyimpan…';
+    try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'iklan'), d); AD = d; ls('hsgIklan1', AD); m.textContent = 'Tersimpan.'; pasang(); }
+    catch (e) { m.textContent = 'Gagal: ' + (e.code || e.message); }
+  }
+
+  X.hooks.push(() => { muatIklan(); pasang(); });
+  setInterval(pasang, 60e3);
+  setTimeout(pasang, 0); setTimeout(muatIklan, 3500);
 })();
 </script>
 </body></html>
