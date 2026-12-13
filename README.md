@@ -2,7 +2,7 @@
 
 Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Segar dalam satu berkas `index.html`.
 
-- Versi: v74 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
+- Versi: v76 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
 - Buka langsung: https://loadicator-hsg.web.app/ (Firebase Hosting). Alamat lama GitHub Pages menampilkan pemberitahuan pindah alamat.
 - Isian pengguna tersimpan di browser masing-masing perangkat. Untuk pindah perangkat, gunakan menu Berkas (Simpan/Buka `.cld`).
 - Tampilan 3D memuat three.js dari CDN. Di GitHub Pages, `sw.js` (service worker) menyimpannya bersama aplikasi saat pertama dibuka dengan internet, sesudah itu jalan tanpa sinyal.
@@ -13,3 +13,5 @@ Repositori ini adalah cadangan dan tempat terbit GitHub Pages. Untuk memperbarui
 
 
 Terbit otomatis: setiap push ke `main`, GitHub Action `.github/workflows/firebase-hosting.yml` menerbitkan ke Firebase Hosting (secret repo `FIREBASE_SERVICE_ACCOUNT` sudah dipasang). Setelan hosting ada di `firebase.json`.
+
+Pembayaran PRO otomatis (v76): folder `bayar/` berisi server kecil (Cloudflare Worker, gratis) yang membuat tagihan Midtrans (QRIS, GoPay, ShopeePay, dll.) dan, setelah Midtrans mengabarkan lunas, menambah `proSampai` pengguna di Firestore (+1 bulan Rp150.000 / +1 tahun Rp1.500.000). Diterbitkan oleh `.github/workflows/bayar-worker.yml`, butuh secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `MIDTRANS_SERVER_KEY`, `FIREBASE_ADMIN_SA`. Panduan lengkap: `bayar/PANDUAN.md`.

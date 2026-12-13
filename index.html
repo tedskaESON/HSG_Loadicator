@@ -6891,7 +6891,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   function gateHTML(small) {
     const s = status();
     const tombol = s.k === 'buatsandi' || s.k === 'sandi' ? '<button class="btn pri" data-sandi="1">' + (s.k === 'sandi' ? 'Masukkan kata sandi' : 'Buat kata sandi PRO') + '</button>' : s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
-    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
+    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. ' + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
     return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
   }
   function gate(el, small) {
@@ -7005,7 +7005,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
 
   /* ---------- sambungan ke aplikasi ---------- */
   function refresh() { try { apply(); const a = ACTIVE(); if (a === 'akun') renderAkun(); if (a === 'admin') renderAdmin(); const v = (window.hsgLis.views || {})[a]; if (v) v(); if (window.hsgLis.views.__all) window.hsgLis.views.__all(); } catch (e) {} }
-  Object.assign(window.hsgLis, { fb, C: () => C, setC: c => { C = c; store(C); }, refresh, esc2, tgl, masuk, hooks: [], views: {}, addView });
+  Object.assign(window.hsgLis, { fb, C: () => C, setC: c => { C = c; store(C); }, refresh, esc2, tgl, masuk, perbarui, hooks: [], views: {}, addView });
   const _ra = renderActive;
   renderActive = function () { _ra.apply(this, arguments); refresh(); };
   document.addEventListener('click', e => {
@@ -7254,6 +7254,139 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     // Tampil hanya bila alamat baru sudah benar-benar terbit (manifest.json di sana boleh dibaca lintas alamat).
     fetch(BARU + 'manifest.json', { mode: 'cors', cache: 'no-store' }).then(r => { if (!r.ok) return; if (document.body) pasang(); else document.addEventListener('DOMContentLoaded', pasang); }).catch(() => {});
   } catch (e) {}
+})();
+</script>
+<style id="byrCss">
+.byrP{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.byrK{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.byrK.unggul{border:2px solid var(--accent,#0E6B62)}
+.byrK b{font-size:15px}
+.byrK .hrg{font-size:22px;font-weight:800}
+.byrK small{color:#667085}
+.byrK .btn{margin-top:auto;justify-content:center;text-align:center}
+.byrIng{background:#FFF6E0;border:1px solid #F0D48A;border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0}
+.byrF{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.byrF input[type=url]{width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+</style>
+<script>/* v76 Pembayaran PRO otomatis: Midtrans (QRIS untuk GoPay, OVO, DANA, ShopeePay, LinkAja, m-banking, dan metode lain yang aktif).
+   Aplikasi hanya meminta tautan bayar ke server (Cloudflare Worker di folder bayar/). Status PRO ditulis server setelah Midtrans
+   mengabarkan lunas, jadi pengguna tidak bisa mengaktifkan PRO sendiri. Alamat server disimpan admin di Firestore config/bayar. */
+(function () {
+  const X = window.hsgLis; if (!X) return;
+  const KEY = 'hsgByr1', PEND = 'hsgByrOrder', HARI = 864e5, esc2 = X.esc2;
+  const PAKET = {
+    bulan: { h: 150000, t: 'Bulanan', s: 'PRO 1 bulan' },
+    tahun: { h: 1500000, t: 'Tahunan', s: 'PRO 1 tahun', hemat: 'Hemat Rp300.000 (setara 10 bulan)' }
+  };
+  const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
+  const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  let CFG = ls(KEY) || {};
+  const B = { msg: '', busy: false, adm: '' };
+  const siap = () => !!(CFG.aktif && /^https:\/\/[^\s]+$/.test(CFG.url || ''));
+  const srv = () => String(CFG.url || '').replace(/\/+$/, '');
+
+  async function muat() {
+    try { const { F, db } = await X.fb(), s = await F.getDoc(F.doc(db, 'config', 'bayar')); CFG = s.exists() ? s.data() : {}; ls(KEY, CFG); X.refresh(); } catch (e) {}
+  }
+  async function panggil(path, body) {
+    const { auth } = await X.fb(), u = auth.currentUser;
+    if (!u) throw new Error('Belum masuk di perangkat ini. Ketuk Perbarui status atau Masuk dengan Google dulu.');
+    const r = await fetch(srv() + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error === 'login' ? 'Login kedaluwarsa. Ketuk Perbarui status lalu coba lagi.' : 'Server pembayaran menolak (' + (d.error || r.status) + '). Coba lagi atau hubungi CS.');
+    return d;
+  }
+  async function bayar(p) {
+    if (B.busy || !PAKET[p]) return;
+    if (!navigator.onLine) { B.msg = 'Pembayaran butuh sinyal.'; X.refresh(); return; }
+    B.busy = true; B.msg = 'Menyiapkan pembayaran ' + rp(PAKET[p].h) + '…'; X.refresh();
+    try {
+      const d = await panggil('/bayar', { paket: p, kembali: location.origin + location.pathname + '?bayar=1#akun' });
+      ls(PEND, { id: d.order_id, p, t: Date.now() });
+      B.msg = 'Membuka halaman pembayaran…'; X.refresh();
+      location.href = d.url;
+    } catch (e) { B.msg = e.message; B.busy = false; X.refresh(); }
+  }
+  const GAGAL = { expire: 'kedaluwarsa', cancel: 'dibatalkan', deny: 'ditolak', failure: 'gagal' };
+  async function cek(diam) {
+    const o = ls(PEND); if (!o || !siap()) return;
+    if (Date.now() - o.t > 2 * HARI) { ls(PEND, null); return; }
+    if (!diam) { B.msg = 'Memeriksa pembayaran…'; X.refresh(); }
+    try {
+      const d = await panggil('/cek', { order_id: o.id });
+      if (d.ok) { ls(PEND, null); B.msg = '✅ Pembayaran diterima. PRO aktif sampai ' + X.tgl(Date.parse(d.sampai)) + '.'; await X.perbarui(); }
+      else if (GAGAL[d.status]) { ls(PEND, null); B.msg = 'Pembayaran ' + GAGAL[d.status] + '. Silakan ulangi bila ingin berlangganan.'; }
+      else if (!diam) B.msg = d.status === 'pending' ? 'Pembayaran belum diterima (menunggu dibayar). Selesaikan pembayaran, lalu ketuk Cek pembayaran.' : 'Pembayaran belum ditemukan. Bila sudah membayar, tunggu sebentar lalu ketuk Cek pembayaran.';
+    } catch (e) { if (!diam) B.msg = e.message; }
+    X.refresh();
+  }
+
+  // Kembali dari halaman Midtrans: rapikan alamat (?bayar=1, ?order_id=...) lalu periksa beberapa kali.
+  (function kembali() {
+    const h = location.hash, q = location.search;
+    if (!/[?&](bayar|order_id)=/.test(q) && !/\?/.test(h)) return;
+    try { history.replaceState(null, '', location.pathname + '#' + (h.slice(1).split('?')[0] || 'akun')); } catch (e) {}
+    if (typeof route === 'function') route();
+    B.msg = 'Memeriksa pembayaran…';
+  })();
+
+  /* ---------- tampilan ---------- */
+  X.ketBayar = () => siap() ? 'Bayar di menu Akun (QRIS: GoPay, OVO, DANA, ShopeePay, m-banking), PRO aktif otomatis.' : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
+  function kartu() {
+    const s = X.status(), C = X.C(), o = ls(PEND), n = Date.now();
+    const ing = C && C.pro > n && C.pro < Date.UTC(2900, 0, 1) && C.pro - n < 7 * HARI ? `<div class="byrIng">⏰ PRO berakhir ${X.tgl(C.pro)} (${Math.max(1, Math.ceil((C.pro - n) / HARI))} hari lagi). Perpanjang sekarang, masa aktif ditambahkan setelah tanggal itu.</div>` : '';
+    if (C && C.pro > Date.UTC(2900, 0, 1)) return '';
+    const belum = !C || !C.uid || s.k === 'pratinjau';
+    const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
+    const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'tahun' ? ' unggul' : ''}"><b>${PAKET[p].t}</b><span class="hrg">${rp(PAKET[p].h)}</span><small>${PAKET[p].s}${PAKET[p].hemat ? ' · ' + PAKET[p].hemat : ''}</small>${tb(p)}</div>`).join('');
+    const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicator-hsg.web.app.'
+      : belum ? 'Masuk dengan Google dulu untuk berlangganan.'
+      : !siap() ? 'Pembayaran otomatis belum dibuka. Untuk sementara hubungi CS di bawah, admin akan mengaktifkan PRO.'
+      : 'Bayar dengan QRIS (GoPay, OVO, DANA, ShopeePay, LinkAja, m-banking) atau metode lain yang tampil. PRO aktif otomatis setelah lunas, biasanya dalam hitungan detik. Bila PRO masih aktif, masa baru ditambahkan setelah tanggal berakhir. Tidak ada potong saldo otomatis: perpanjang sendiri, pengingat muncul 7 hari sebelum berakhir.';
+    return `<div class="card"><header><h3>Berlangganan PRO</h3></header>${ing}<div class="byrP">${pk}</div><p class="hnote">${ket}</p>
+      ${o && siap() ? '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-byr="cek">Cek pembayaran</button></div>' : ''}
+      ${B.msg ? `<div class="lisMsg" role="status">${esc2(B.msg)}</div>` : ''}${CFG.uji && siap() ? '<p class="hnote">Mode uji (sandbox): pembayaran tidak sungguhan.</p>' : ''}</div>`;
+  }
+  const _ae = X.akunEnd; X.akunEnd = () => kartu() + (_ae ? _ae() : '');
+  const _ad = X.adminEnd;
+  X.adminEnd = () => `<div class="card"><header><h3>Pembayaran otomatis (Midtrans)</h3></header>
+    <p class="hnote">Isi alamat server pembayaran (Cloudflare Worker), centang Aktif, lalu Simpan. Di dashboard Midtrans, isi Payment Notification URL dengan alamat yang sama ditambah <b>/notif</b>.</p>
+    <div class="byrF"><label for="byrUrl">Alamat server</label><input id="byrUrl" type="url" placeholder="https://loadikator-bayar.xxxx.workers.dev" value="${esc2(CFG.url || '')}">
+    <label for="byrAkt">Aktif</label><span><input id="byrAkt" type="checkbox"${CFG.aktif ? ' checked' : ''}> tampilkan tombol bayar ke pengguna</span></div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" data-byr="simpan">Simpan</button><button class="btn" data-byr="tes">Tes server</button></div>
+    ${CFG.url ? `<p class="hnote">URL notifikasi Midtrans: <span class="lisUid">${esc2(srv())}/notif</span></p>` : ''}
+    <div class="lisMsg" id="byrMsg">${esc2(B.adm)}</div></div>` + (_ad ? _ad() : '');
+
+  async function simpan() {
+    const url = (document.getElementById('byrUrl').value || '').trim().replace(/\/+$/, ''), aktif = document.getElementById('byrAkt').checked;
+    if (url && !/^https:\/\/[^\s]+$/.test(url)) { B.adm = 'Alamat harus diawali https://'; X.refresh(); return; }
+    B.adm = 'Menyimpan…'; X.refresh();
+    try { const { F, db } = await X.fb(), d = Object.assign({}, CFG, { url, aktif: !!(aktif && url) }); await F.setDoc(F.doc(db, 'config', 'bayar'), d); CFG = d; ls(KEY, CFG); B.adm = 'Tersimpan.' + (CFG.aktif ? ' Tombol bayar tampil di menu Akun.' : ' Tombol bayar belum ditampilkan.'); }
+    catch (e) { B.adm = 'Gagal: ' + (e.code || e.message); }
+    X.refresh();
+  }
+  async function tes() {
+    const url = (document.getElementById('byrUrl').value || '').trim().replace(/\/+$/, '');
+    B.adm = 'Menghubungi server…'; X.refresh();
+    try {
+      const d = await (await fetch(url + '/')).json();
+      const uji = /sandbox/.test(d.mode || '');
+      if (CFG.uji !== uji && CFG.url) { try { const { F, db } = await X.fb(); CFG = Object.assign({}, CFG, { uji }); await F.setDoc(F.doc(db, 'config', 'bayar'), CFG); ls(KEY, CFG); } catch (e) {} }
+      B.adm = d.layanan ? 'Server tersambung. Mode: ' + d.mode + '. Kunci ' + (d.siap ? 'lengkap.' : 'BELUM lengkap (cek secret di GitHub).') : 'Alamat menjawab, tetapi bukan server Loadikator.';
+    } catch (e) { B.adm = 'Server tidak bisa dihubungi: ' + e.message; }
+    X.refresh();
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-byr]'); if (!b) return;
+    const k = b.getAttribute('data-byr');
+    if (k === 'cek') cek(false); else if (k === 'simpan') simpan(); else if (k === 'tes') tes(); else bayar(k);
+  });
+  X.hooks.push(() => { muat().then(() => { if (ls(PEND)) cek(!/Memeriksa/.test(B.msg)); }); });
+  // Setelah kembali dari Midtrans, ulangi pemeriksaan sebentar (webhook bisa terlambat beberapa detik).
+  if (ls(PEND)) [6e3, 20e3, 60e3].forEach(t => setTimeout(() => { if (ls(PEND)) cek(true); }, t));
+  window.addEventListener('pageshow', e => { if (e.persisted) { B.busy = false; X.refresh(); } });
+  X.refresh();
 })();
 </script>
 </body></html>

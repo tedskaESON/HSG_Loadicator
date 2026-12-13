@@ -9,7 +9,8 @@
       ".github/**",
       ".firebase/**",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "bayar/**"
     ],
     "headers": [
       {

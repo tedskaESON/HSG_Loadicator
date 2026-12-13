@@ -1,0 +1,5 @@
+# Cloudflare Worker pembayaran PRO Loadikator. Diterbitkan oleh .github/workflows/bayar-worker.yml.
+name = "loadikator-bayar"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

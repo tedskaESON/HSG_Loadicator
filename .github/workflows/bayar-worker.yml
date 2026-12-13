@@ -1,0 +1,41 @@
+# Terbitkan Worker pembayaran PRO (folder bayar/) ke Cloudflare Workers (gratis).
+# Butuh secret repo: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, MIDTRANS_SERVER_KEY, FIREBASE_ADMIN_SA.
+# Bila salah satu belum diisi, langkah terbit dilewati tanpa gagal.
+name: Terbit Worker pembayaran
+on:
+  push:
+    branches: [main]
+    paths: ['bayar/**', '.github/workflows/bayar-worker.yml']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek kunci
+        id: kunci
+        env:
+          A: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          B: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          C: ${{ secrets.MIDTRANS_SERVER_KEY }}
+          D: ${{ secrets.FIREBASE_ADMIN_SA }}
+        run: |
+          kurang=""
+          [ -z "$A" ] && kurang="$kurang CLOUDFLARE_API_TOKEN"
+          [ -z "$B" ] && kurang="$kurang CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$C" ] && kurang="$kurang MIDTRANS_SERVER_KEY"
+          [ -z "$D" ] && kurang="$kurang FIREBASE_ADMIN_SA"
+          if [ -n "$kurang" ]; then echo "Secret belum diisi:$kurang. Terbit dilewati."; echo "ada=0" >> "$GITHUB_OUTPUT"; else echo "ada=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Terbitkan Worker
+        if: steps.kunci.outputs.ada == '1'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: bayar
+          secrets: |
+            MIDTRANS_SERVER_KEY
+            FIREBASE_ADMIN_SA
+        env:
+          MIDTRANS_SERVER_KEY: ${{ secrets.MIDTRANS_SERVER_KEY }}
+          FIREBASE_ADMIN_SA: ${{ secrets.FIREBASE_ADMIN_SA }}
