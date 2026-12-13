@@ -52,6 +52,15 @@
             "value": "*"
           }
         ]
+      },
+      {
+        "source": "/pembaruan.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
       }
     ]
   }

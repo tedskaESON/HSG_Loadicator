@@ -7234,6 +7234,69 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   tombolAtas(); route();
 })();
 </script>
+<script>/* v76 pemberitahuan "sedang dalam pembaruan" (berkas pembaruan.json di hosting atau config/pemeliharaan dari halaman Admin) */
+(function () {
+  try {
+    const X = window.hsgLis || {}, esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    let SRC = { file: null, fs: null }, PM = {}, tutup = '';
+    try { tutup = sessionStorage.getItem('hsgPmTutup') || ''; } catch (e) {}
+    const st = document.createElement('style');
+    st.textContent = '#hsgPm{position:fixed;left:8px;right:8px;top:8px;z-index:9000;max-width:640px;margin:0 auto;background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:12px;padding:10px 12px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}#hsgPm b{display:block;font-size:15px;margin-bottom:2px}#hsgPm .jw{font-style:italic;margin-top:4px}#hsgPm .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#hsgPm button{border:1px solid #B88600;background:#fff;color:#3A2A00;border-radius:8px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer}#hsgPm .p{background:#0E6B62;border-color:#0E6B62;color:#fff}@media print{#hsgPm{display:none!important}}';
+    document.head.appendChild(st);
+    const aktif = d => d && d.aktif === true;
+    function pilih() { const a = [SRC.file, SRC.fs].filter(aktif).sort((x, y) => (+y.mulai || 0) - (+x.mulai || 0)); return a[0] || null; }
+    function sisa(d) {
+      const m = Math.max(0, +d.menit || 0); if (!m) return 'beberapa menit';
+      const t0 = +d.mulai || 0; if (!t0) return '± ' + m + ' menit';
+      const r = Math.ceil((t0 + m * 6e4 - Date.now()) / 6e4);
+      return r > 0 ? '± ' + r + ' menit lagi' : 'sebentar lagi';
+    }
+    function gambar() {
+      const d = pilih(), ada = document.getElementById('hsgPm');
+      const kunci = d ? String(d.mulai || '') + '|' + (d.menit || '') : '';
+      if (!d || (tutup && tutup === kunci)) { if (ada) ada.remove(); return; }
+      const el = ada || document.createElement('div'); el.id = 'hsgPm'; el.setAttribute('role', 'status');
+      el.innerHTML = '<b>🔧 Aplikasi sedang dalam pembaruan</b>Mohon maaf atas ketidaknyamanannya. Mohon tunggu ' + esc(sisa(d)) + ', lalu muat ulang. Bila ada yang aneh (misalnya login gagal), coba lagi setelah pembaruan selesai.' +
+        (d.pesan ? '<div>' + esc(d.pesan) + '</div>' : '') +
+        '<div class="jw">Nyuwun pangapunten ingkang kathah 🙏</div><div class="r"><button type="button" class="p" data-pm="muat">Muat ulang</button><button type="button" data-pm="tutup">Tutup</button></div>';
+      if (!ada) (document.body || document.documentElement).appendChild(el);
+      el.onclick = e => { const b = e.target.closest('[data-pm]'); if (!b) return; if (b.dataset.pm === 'muat') location.reload(); else { tutup = kunci; try { sessionStorage.setItem('hsgPmTutup', kunci); } catch (x) {} el.remove(); } };
+    }
+    async function muatFile() {
+      if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
+      try { const r = await fetch('pembaruan.json?t=' + Date.now(), { cache: 'no-store' }); SRC.file = r.ok ? await r.json() : null; } catch (e) {}
+    }
+    async function muatFs() {
+      if (!X.fb || !navigator.onLine) return;
+      try { const { F, db } = await X.fb(), s = await F.getDoc(F.doc(db, 'config', 'pemeliharaan')); PM = s.exists() ? s.data() : {}; SRC.fs = PM; } catch (e) {}
+    }
+    async function cek() { if (document.hidden) return; await Promise.all([muatFile(), muatFs()]); gambar(); }
+    setTimeout(cek, 2500); setInterval(cek, 120000); setInterval(gambar, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cek(); });
+
+    /* Kartu admin: nyalakan/matikan pemberitahuan untuk semua pengguna. */
+    if (X.adminEnd !== undefined || X.views) {
+      const _ad = X.adminEnd; let msg = '';
+      X.adminEnd = () => `<div class="card"><header><h3>Pemberitahuan pembaruan (semua pengguna)</h3></header>
+        <p class="hnote">Nyalakan sebelum memperbarui aplikasi. Pengguna melihat kotak "Aplikasi sedang dalam pembaruan, mohon tunggu ± menit" beserta permohonan maaf. Matikan setelah selesai.</p>
+        <div class="byrF"><label for="pmAkt">Aktif</label><span><input id="pmAkt" type="checkbox"${aktif(PM) ? ' checked' : ''}> tampilkan ke semua pengguna</span>
+        <label for="pmMnt">Perkiraan (menit)</label><input id="pmMnt" type="number" min="1" max="600" inputmode="numeric" value="${esc(PM.menit || 10)}">
+        <label for="pmPsn">Pesan tambahan</label><input id="pmPsn" maxlength="200" placeholder="boleh kosong" value="${esc(PM.pesan || '')}"></div>
+        <div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-pmadm="simpan">Simpan</button></div><div class="lisMsg" id="pmMsg">${esc(msg)}</div></div>` + (_ad ? _ad() : '');
+      document.addEventListener('click', async e => {
+        if (!e.target.closest('[data-pmadm]')) return;
+        const a = document.getElementById('pmAkt').checked, m = Math.min(600, Math.max(1, Math.round(+document.getElementById('pmMnt').value || 10))), p = (document.getElementById('pmPsn').value || '').trim().slice(0, 200);
+        const d = { aktif: a, menit: m, pesan: p, mulai: a ? Date.now() : 0 };
+        const o = document.getElementById('pmMsg'); if (o) o.textContent = 'Menyimpan…';
+        try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'pemeliharaan'), d); PM = d; SRC.fs = d; msg = a ? 'Tersimpan. Pemberitahuan tampil ke semua pengguna.' : 'Tersimpan. Pemberitahuan dimatikan.'; tutup = ''; gambar(); }
+        catch (er) { msg = 'Gagal: ' + (er.code || er.message); }
+        X.refresh ? X.refresh() : null; const o2 = document.getElementById('pmMsg'); if (o2) o2.textContent = msg;
+      });
+      setTimeout(() => { muatFs().then(() => X.refresh && X.refresh()); }, 4000);
+    }
+  } catch (e) {}
+})();
+</script>
 <script>/* v75 pindah alamat: GitHub Pages ke Firebase Hosting (loadicator-hsg.web.app) */
 (function () {
   try {
