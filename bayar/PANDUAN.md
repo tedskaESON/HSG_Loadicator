@@ -1,6 +1,6 @@
 # Panduan: pembayaran PRO otomatis Loadikator (v76)
 
-Alurnya: pengguna ketuk **Bayar Rp150.000** atau **Bayar Rp1.500.000** di menu Akun, lalu membayar di halaman Midtrans (QRIS bisa dipindai GoPay, OVO, DANA, ShopeePay, LinkAja, dan m-banking). Setelah lunas, Midtrans mengabari server kecil (Cloudflare Worker). Server memeriksa ulang ke Midtrans, lalu menambah masa PRO pengguna di Firestore: +1 bulan atau +1 tahun dari tanggal PRO terakhir. Mas Eson tidak perlu mengaktifkan manual.
+Alurnya: pengguna memilih paket di menu Akun (**Rp120.000/30 hari**, **Rp300.000/3 bulan**, **Rp500.000/6 bulan**, **Rp1.000.000/1 tahun**), lalu membayar di halaman Midtrans (QRIS bisa dipindai GoPay, OVO, DANA, ShopeePay, LinkAja, dan m-banking). Setelah lunas, Midtrans mengabari server kecil (Cloudflare Worker). Server memeriksa ulang ke Midtrans, lalu menambah masa PRO pengguna di Firestore: +30 hari, +3 bulan, +6 bulan, atau +1 tahun dari tanggal PRO terakhir. Mas Eson tidak perlu mengaktifkan manual.
 
 Firebase tetap di paket gratis Spark, karena server berjalan di Cloudflare Workers (gratis 100.000 permintaan per hari).
 
@@ -15,7 +15,7 @@ Ada empat langkah yang hanya bisa Mas Eson lakukan sendiri, karena butuh identit
 3. Tunggu verifikasi Midtrans (biasanya beberapa hari kerja). Pastikan **QRIS** dan **GoPay** aktif di menu metode pembayaran.
 4. Sambil menunggu, akun **Sandbox** (mode uji) sudah bisa dipakai untuk mencoba tanpa uang sungguhan.
 
-Biaya Midtrans: QRIS 0,7% per transaksi berhasil (Rp1.050 untuk Rp150.000, Rp10.500 untuk Rp1.500.000). Tidak ada biaya bulanan. Biaya dipotong dari dana yang Mas Eson terima, harga ke pengguna tetap Rp150.000 dan Rp1.500.000.
+Biaya Midtrans: QRIS 0,7% per transaksi berhasil (Rp840 untuk Rp120.000, Rp7.000 untuk Rp1.000.000). Tidak ada biaya bulanan. Biaya dipotong dari dana yang Mas Eson terima, harga ke pengguna tetap.
 
 Ambil kunci: Dashboard Midtrans > **Settings > Access Keys** > salin **Server Key**.
 - Server Key sandbox diawali `SB-Mid-server-` (untuk uji coba).
@@ -64,5 +64,5 @@ Lalu buka tab **Actions** > **Terbit Worker pembayaran** > **Run workflow**. Bil
 
 - "Perpanjang otomatis" di sini artinya: begitu lunas, PRO langsung aktif atau diperpanjang tanpa campur tangan admin. QRIS dan e-wallet **tidak bisa memotong saldo otomatis tiap bulan**. Pengguna membayar lagi sendiri; aplikasi menampilkan pengingat 7 hari sebelum PRO berakhir.
 - Google Pay tidak dipakai: di Indonesia Google Pay tidak terhubung ke GoPay/OVO/DANA, dan QRIS sudah mencakup semua dompet digital serta m-banking.
-- Tombol admin +1 bulan / +1 tahun tetap ada untuk pembayaran manual atau koreksi.
+- Tombol admin +30 hari / +3 bulan / +6 bulan / +1 tahun tetap ada untuk pembayaran manual atau koreksi.
 - Bila webhook terlambat, aplikasi juga menanyakan status ke server saat pengguna kembali dari halaman bayar (tombol **Cek pembayaran**). Satu pembayaran hanya bisa menambah masa PRO sekali (tercatat di koleksi Firestore `bayar`).

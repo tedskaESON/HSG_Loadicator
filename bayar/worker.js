@@ -3,7 +3,7 @@
  * Berjalan di Cloudflare Workers (gratis), jadi Firebase tetap di paket Spark.
  *
  * Rute:
- *   POST /bayar  {paket:'bulan'|'tahun', kembali}  + header Authorization: Bearer <Firebase ID token>
+ *   POST /bayar  {paket:'b1'|'b3'|'b6'|'th', kembali}  + header Authorization: Bearer <Firebase ID token>
  *                -> membuat transaksi Snap, membalas {url, order_id}
  *   POST /cek    {order_id}  + Authorization  -> cek status ke Midtrans, aktifkan PRO bila lunas
  *   POST /notif  (webhook dari Midtrans)      -> cek tanda tangan + status, aktifkan PRO bila lunas
@@ -14,8 +14,19 @@
  */
 
 export const PROJECT = 'loadicator-hsg';
-export const HARGA = { bulan: 150000, tahun: 1500000 };
-const NAMA = { bulan: 'Loadikator PRO 1 bulan', tahun: 'Loadikator PRO 1 tahun' };
+// Paket (v79): kode huruf dipakai di order_id. B dan T = paket lama (sebelum v79), tetap dihormati untuk order yang sudah dibuat.
+export const PAKET = {
+  b1: { kode: 'M', h: 120000, nama: 'Loadikator PRO 30 hari', hari: 30 },
+  b3: { kode: 'Q', h: 300000, nama: 'Loadikator PRO 3 bulan', bulan: 3 },
+  b6: { kode: 'S', h: 500000, nama: 'Loadikator PRO 6 bulan', bulan: 6 },
+  th: { kode: 'Y', h: 1000000, nama: 'Loadikator PRO 1 tahun', bulan: 12 },
+  bulan: { kode: 'B', h: 150000, nama: 'Loadikator PRO 1 bulan', bulan: 1, lama: true },
+  tahun: { kode: 'T', h: 1500000, nama: 'Loadikator PRO 1 tahun', bulan: 12, lama: true }
+};
+export const HARGA = Object.fromEntries(Object.entries(PAKET).map(([k, v]) => [k, v.h]));
+const DARI_KODE = Object.fromEntries(Object.entries(PAKET).map(([k, v]) => [v.kode, k]));
+// Aplikasi lama mengirim 'bulan'/'tahun': arahkan ke paket baru yang setara.
+const ALIAS = { bulan: 'b1', tahun: 'th' };
 const ASAL = ['https://loadicator-hsg.web.app', 'https://loadicator-hsg.firebaseapp.com', 'https://tedskaeson.github.io'];
 
 const enc = new TextEncoder();
@@ -39,10 +50,10 @@ const snapUrl = env => sandbox(env) ? 'https://app.sandbox.midtrans.com/snap/v1/
 const apiUrl = env => sandbox(env) ? 'https://api.sandbox.midtrans.com' : 'https://api.midtrans.com';
 const mtAuth = env => 'Basic ' + btoa(env.MIDTRANS_SERVER_KEY + ':');
 
-// order_id: HSG-B-<uid>-<waktu> (B = bulan, T = tahun). UID Firebase tanpa tanda '-'.
+// order_id: HSG-<kode>-<uid>-<waktu> (M = 30 hari, Q = 3 bulan, S = 6 bulan, Y = 1 tahun; B/T paket lama). UID Firebase tanpa tanda '-'.
 export function bacaOrder(id) {
-  const m = /^HSG-([BT])-([A-Za-z0-9]{10,40})-([a-z0-9]+)$/.exec(String(id || ''));
-  return m ? { paket: m[1] === 'B' ? 'bulan' : 'tahun', uid: m[2] } : null;
+  const m = /^HSG-([BTMQSY])-([A-Za-z0-9]{10,40})-([a-z0-9]+)$/.exec(String(id || ''));
+  return m ? { paket: DARI_KODE[m[1]], uid: m[2] } : null;
 }
 
 async function statusMidtrans(env, orderId) {
@@ -106,10 +117,11 @@ async function fs(env, path, init = {}) {
   return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
 }
 
-// Tambah 1 bulan / 1 tahun dari tanggal PRO terakhir (bila masih aktif) atau dari sekarang. Sama seperti tombol admin.
+// Tambah masa paket dari tanggal PRO terakhir (bila masih aktif) atau dari sekarang. Sama seperti tombol admin.
 export function perpanjang(sekarangMs, proMs, paket) {
-  const d = new Date(Math.max(sekarangMs, proMs || 0));
-  if (paket === 'tahun') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
+  const d = new Date(Math.max(sekarangMs, proMs || 0)), p = PAKET[paket];
+  if (p.hari) return d.getTime() + p.hari * 864e5;
+  d.setMonth(d.getMonth() + p.bulan);
   return d.getTime();
 }
 
@@ -143,15 +155,15 @@ export async function aktifkan(env, orderId, st) {
 async function bayar(req, env, origin) {
   const u = await pengguna(req);
   const b = await req.json().catch(() => ({}));
-  const paket = b.paket === 'tahun' ? 'tahun' : b.paket === 'bulan' ? 'bulan' : null;
-  if (!paket) return json({ error: 'paket' }, 400, origin);
+  const paket = ALIAS[b.paket] || b.paket;
+  if (!PAKET[paket] || PAKET[paket].lama) return json({ error: 'paket' }, 400, origin);
   const kembali = ASAL.some(a => String(b.kembali || '').startsWith(a + '/')) ? String(b.kembali) : 'https://loadicator-hsg.web.app/#akun';
-  const orderId = 'HSG-' + (paket === 'bulan' ? 'B' : 'T') + '-' + u.uid + '-' + Date.now().toString(36);
+  const orderId = 'HSG-' + PAKET[paket].kode + '-' + u.uid + '-' + Date.now().toString(36);
   const r = await fetch(snapUrl(env), {
     method: 'POST', headers: { authorization: mtAuth(env), 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       transaction_details: { order_id: orderId, gross_amount: HARGA[paket] },
-      item_details: [{ id: 'PRO-' + paket, price: HARGA[paket], quantity: 1, name: NAMA[paket] }],
+      item_details: [{ id: 'PRO-' + paket, price: HARGA[paket], quantity: 1, name: PAKET[paket].nama }],
       customer_details: { first_name: (u.nama || 'Pengguna').slice(0, 40), email: u.email || undefined },
       callbacks: { finish: kembali },
       expiry: { unit: 'hours', duration: 24 }

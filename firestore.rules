@@ -8,7 +8,7 @@ service cloud.firestore {
       allow read: if masuk() && (request.auth.uid == uid || admin());
       allow create: if masuk() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'nama', 'paket', 'mulai', 'terakhir', 'panggilan', 'avatar'])
-        && request.resource.data.paket == 'uji'
+        && request.resource.data.paket in ['uji', 'tanpauji']
         && request.resource.data.mulai == request.time
         && request.resource.data.terakhir == request.time;
       allow update: if admin() || (masuk() && request.auth.uid == uid
@@ -69,6 +69,17 @@ service cloud.firestore {
         allow delete: if admin() || (masuk() && exists(/databases/$(database)/documents/galeri/$(id))
           && get(/databases/$(database)/documents/galeri/$(id)).data.uid == request.auth.uid);
       }
+    }
+
+    // v79: satu uji coba per perangkat. ID perangkat acak dari aplikasi; pencatat pertama yang menetap.
+    match /perangkat/{id} {
+      allow get: if masuk();
+      allow list: if admin();
+      allow create: if masuk()
+        && request.resource.data.keys().hasOnly(['uid', 'waktu'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.waktu == request.time;
+      allow update, delete: if admin();
     }
 
     match /config/{id} {

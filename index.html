@@ -6789,8 +6789,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     messagingSenderId: '534566542412',
     appId: '1:534566542412:web:f2f414f2f9a4f2396de8e9'
   };
-  const ABADI = Date.UTC(2900, 0, 1), HARI = 864e5, UJI_HARI = 90, SINKRON_HARI = 30;
-  const HARGA = 'Rp150.000/bulan atau Rp1.500.000/tahun';
+  const ABADI = Date.UTC(2900, 0, 1), HARI = 864e5, UJI_HARI = 14, SINKRON_HARI = 30;
+  // v79: uji coba 14 hari, sekali per perangkat. Pengguna yang mulai sebelum aturan ini tetap 90 hari.
+  const UJI_LAMA = Date.UTC(2026, 11, 13, 22, 0), UJI_LAMA_HARI = 90;
+  const ujiHari = (mulai, paket) => paket === 'tanpauji' ? 0 : (mulai && mulai < UJI_LAMA ? UJI_LAMA_HARI : UJI_HARI);
+  const HARGA = 'Rp120.000/30 hari, Rp300.000/3 bulan, Rp500.000/6 bulan, atau Rp1.000.000/tahun';
+  function devId() { let d = ''; try { d = localStorage.getItem('hsgDev') || ''; if (!/^[a-z0-9]{20}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); localStorage.setItem('hsgDev', d); } } catch (e) {} return d; }
   const KEY = 'hsgLis1';
   // Menu PRO penuh, kartu PRO sebagian, halaman laporan gratis.
   const PRO_VIEWS = ['opsi', 'sepatu', 'denah', 'survey', 'teks', 'evaluasi', 'tiba', 'setelan'];
@@ -6824,7 +6828,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (!LIS_AKTIF) return { k: 'off', pro: true, t: 'Kunci dimatikan' };
     if (PRATINJAU) return { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
     if (!C || !C.uid) return { k: 'belum', pro: false, t: 'Belum masuk' };
-    const e = now(), ujiS = (C.mulai || 0) + UJI_HARI * HARI;
+    const e = now(), ujiS = (C.mulai || 0) + ujiHari(C.mulai, C.paket) * HARI;
     // Admin dan PRO tanpa batas tidak wajib online berkala.
     if (C.admin) return { k: 'admin', pro: true, t: 'Admin' };
     if (C.pro > e) { const sk = sandiCek(); if (sk) return sk; }
@@ -6832,7 +6836,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
     if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: C.pro > ABADI ? 'PRO tanpa batas' : 'PRO', s: C.pro };
     if (C.mulai && ujiS > e) return { k: 'uji', pro: true, t: 'Uji coba', s: ujiS, sisa: Math.ceil((ujiS - e) / HARI) };
-    return { k: 'gratis', pro: false, t: 'Gratis', why: C.pro ? 'Langganan PRO berakhir ' + tgl(C.pro) + '.' : 'Masa uji coba berakhir ' + tgl(ujiS) + '.' };
+    return { k: 'gratis', pro: false, t: 'Gratis', why: C.pro ? 'Langganan PRO berakhir ' + tgl(C.pro) + '.' : C.paket === 'tanpauji' ? 'Uji coba gratis sudah pernah dipakai di perangkat ini.' : 'Masa uji coba berakhir ' + tgl(ujiS) + '.' };
   }
   window.hsgLis = { status, pro: () => status().pro };
 
@@ -6849,8 +6853,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   async function sync(u) {
     const { F, db } = FB, ref = F.doc(db, 'users', u.uid), base = { email: u.email || '', nama: u.displayName || '' };
     let s = await F.getDoc(ref);
-    if (!s.exists()) await F.setDoc(ref, Object.assign({ paket: 'uji', mulai: F.serverTimestamp(), terakhir: F.serverTimestamp() }, base));
+    const dev = devId(), dref = dev ? F.doc(db, 'perangkat', dev) : null;
+    let dpk = null; if (dref) { try { dpk = await F.getDoc(dref); } catch (e) {} }
+    // Uji coba hanya sekali per perangkat: akun baru di perangkat yang sudah pernah dipakai uji coba tidak mendapat uji coba lagi.
+    if (!s.exists()) await F.setDoc(ref, Object.assign({ paket: dpk && dpk.exists() && dpk.data().uid !== u.uid ? 'tanpauji' : 'uji', mulai: F.serverTimestamp(), terakhir: F.serverTimestamp() }, base));
     else await F.updateDoc(ref, Object.assign({ terakhir: F.serverTimestamp() }, base));
+    if (dref && dpk && !dpk.exists()) { try { await F.setDoc(dref, { uid: u.uid, waktu: F.serverTimestamp() }); } catch (e) {} }
     s = await F.getDoc(ref);
     const d = s.data() || {}, ms = x => x && x.toMillis ? x.toMillis() : 0;
     let adm = false; try { adm = (await F.getDoc(F.doc(db, 'admin', u.uid))).exists(); } catch (e) {}
@@ -6894,7 +6902,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   function gateHTML(small) {
     const s = status();
     const tombol = s.k === 'buatsandi' || s.k === 'sandi' ? '<button class="btn pri" data-sandi="1">' + (s.k === 'sandi' ? 'Masukkan kata sandi' : 'Buat kata sandi PRO') + '</button>' : s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
-    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + (window.hsgLis.play ? ' ' : ' Berlangganan PRO: <b>' + HARGA + '</b>. ') + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
+    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 14 hari</b> semua fitur (sekali per perangkat).' : (s.why || '') + (window.hsgLis.play ? ' ' : ' Berlangganan PRO: <b>' + HARGA + '</b>. ') + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
     return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
   }
   function gate(el, small) {
@@ -6948,7 +6956,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const kv = [];
     if (C && C.uid) {
       kv.push(['Akun', esc2(C.nama || '') + (C.email ? ' · ' + esc2(C.email) : '')]);
-      kv.push(['Uji coba', tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + UJI_HARI * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
+      kv.push(['Uji coba', C.paket === 'tanpauji' ? 'sudah dipakai di perangkat ini' : tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + ujiHari(C.mulai, C.paket) * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
       kv.push(['PRO sampai', C.pro ? (C.pro > ABADI ? 'Tanpa batas' : tgl(C.pro)) : '—']);
       kv.push(['Terakhir diperbarui', tgl(C.srv) + ` (wajib online paling lambat ${SINKRON_HARI} hari sekali)`]);
       kv.push(['UID', `<small class="hnote">kode akun untuk admin</small><br><span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
@@ -6965,7 +6973,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       <div class="row" style="display:flex;flex-wrap:wrap;gap:8px">${tb.join('')}</div>
       <div class="lisMsg" role="status">${esc2(msg)}</div></div>${X.akunEnd ? X.akunEnd() : ''}
       <div class="card"><header><h3>Cara kerja</h3></header><div class="hnote" style="font-size:13px;line-height:1.6">
-      • Masuk dengan Google sekali saat online. Uji coba gratis ${UJI_HARI} hari (3 bulan) semua fitur dimulai sejak masuk pertama.<br>
+      • Masuk dengan Google sekali saat online. Uji coba gratis ${UJI_HARI} hari semua fitur dimulai sejak masuk pertama, sekali per perangkat.<br>
       • Status disimpan di perangkat, jadi aplikasi tetap jalan tanpa sinyal. Buka aplikasi saat online paling lambat ${SINKRON_HARI} hari sekali agar status diperbarui.<br>
       • Setelah uji coba, fitur bertanda 🔒 butuh PRO (${HARGA}). Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan laporan hal. 11, 5, 7 tetap gratis.<br>
       • Isian dan berkas .cld sampean tidak hilang saat fitur terkunci.</div></div>`;
@@ -6981,7 +6989,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const r = (ADM.rows || []).find(x => x.id === uid); if (!r) return;
     const { F, db } = await fb(), cur = r.proSampai && r.proSampai.toMillis ? r.proSampai.toMillis() : 0, d = new Date(Math.max(Date.now(), cur));
     let upd;
-    if (act === 'bln') { d.setMonth(d.getMonth() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
+    if (act === 'h30') upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime() + 30 * HARI) };
+    else if (act === 'b3' || act === 'b6') { d.setMonth(d.getMonth() + (act === 'b3' ? 3 : 6)); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
     else if (act === 'thn') { d.setFullYear(d.getFullYear() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
     else if (act === 'abadi') upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(Date.UTC(2999, 11, 31)) };
     else if (act === 'reset') upd = { sandi: F.deleteField() };
@@ -6997,11 +7006,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (ADM.rows === null && !/Memuat/.test(ADM.msg)) { setTimeout(admLoad, 0); }
     const ms = x => x && x.toMillis ? x.toMillis() : 0, n = Date.now();
     const rows = (ADM.rows || []).slice().sort((a, b) => ms(b.terakhir) - ms(a.terakhir)).map(r => {
-      const p = ms(r.proSampai), u = ms(r.mulai) + UJI_HARI * HARI, st = p > n ? `<span class="lisSt pro">${p > ABADI ? 'PRO tanpa batas' : 'PRO s/d ' + tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
-      return `<tr><td>${r.avatar ? (window.hsgAva ? window.hsgAva(r.avatar, 22) : '') + ' ' : ''}<b>${esc2(r.panggilan || r.nama || '—')}</b>${r.panggilan && r.nama ? '<br><small>' + esc2(r.nama) + '</small>' : ''}<br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn" data-adm="abadi" data-uid="${esc2(r.id)}">Tanpa batas</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button>${r.sandi ? ` <button class="btn" data-adm="reset" data-uid="${esc2(r.id)}">Reset sandi</button>` : ''}</td></tr>`;
+      const p = ms(r.proSampai), u = ms(r.mulai) + ujiHari(ms(r.mulai), r.paket) * HARI, st = p > n ? `<span class="lisSt pro">${p > ABADI ? 'PRO tanpa batas' : 'PRO s/d ' + tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
+      return `<tr><td>${r.avatar ? (window.hsgAva ? window.hsgAva(r.avatar, 22) : '') + ' ' : ''}<b>${esc2(r.panggilan || r.nama || '—')}</b>${r.panggilan && r.nama ? '<br><small>' + esc2(r.nama) + '</small>' : ''}<br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="h30" data-uid="${esc2(r.id)}">+30 hari</button> <button class="btn" data-adm="b3" data-uid="${esc2(r.id)}">+3 bulan</button> <button class="btn" data-adm="b6" data-uid="${esc2(r.id)}">+6 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn" data-adm="abadi" data-uid="${esc2(r.id)}">Tanpa batas</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button>${r.sandi ? ` <button class="btn" data-adm="reset" data-uid="${esc2(r.id)}">Reset sandi</button>` : ''}</td></tr>`;
     }).join('');
     el.innerHTML = `<div class="card lisAdm"><header><h2>Admin langganan</h2><button class="btn" data-adm="muat">Muat ulang</button></header>
-      <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +1 bulan atau +1 tahun pada pengguna tersebut. Tanpa batas untuk akun sampean sendiri. Pengguna baru muncul di daftar setelah ia masuk sekali. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
+      <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +30 hari, +3 bulan, +6 bulan, atau +1 tahun pada pengguna tersebut. Tanpa batas untuk akun sampean sendiri. Pengguna baru muncul di daftar setelah ia masuk sekali. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
       <div class="lisMsg">${esc2(ADM.msg)}</div>
       <div class="scroll"><table><tr><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>${rows || '<tr><td colspan="3" class="hnote">Belum ada data.</td></tr>'}</table></div></div>${window.hsgLis.adminEnd ? window.hsgLis.adminEnd() : ''}`;
   }
@@ -7379,8 +7388,10 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const X = window.hsgLis; if (!X) return;
   const KEY = 'hsgByr1', PEND = 'hsgByrOrder', HARI = 864e5, esc2 = X.esc2;
   const PAKET = {
-    bulan: { h: 150000, t: 'Bulanan', s: 'PRO 1 bulan' },
-    tahun: { h: 1500000, t: 'Tahunan', s: 'PRO 1 tahun', hemat: 'Hemat Rp300.000 (setara 10 bulan)' }
+    b1: { h: 120000, t: '30 hari', s: 'PRO 30 hari' },
+    b3: { h: 300000, t: '3 bulan', s: 'PRO 3 bulan', hemat: 'Hemat Rp60.000' },
+    b6: { h: 500000, t: '6 bulan', s: 'PRO 6 bulan', hemat: 'Hemat Rp220.000' },
+    th: { h: 1000000, t: '1 tahun', s: 'PRO 1 tahun', hemat: 'Hemat Rp440.000' }
   };
   const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -7446,7 +7457,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (PLAY || (C && C.pro > Date.UTC(2900, 0, 1))) return '';
     const belum = !C || !C.uid || s.k === 'pratinjau';
     const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
-    const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'tahun' ? ' unggul' : ''}"><b>${PAKET[p].t}</b><span class="hrg">${rp(PAKET[p].h)}</span><small>${PAKET[p].s}${PAKET[p].hemat ? ' · ' + PAKET[p].hemat : ''}</small>${tb(p)}</div>`).join('');
+    const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'th' ? ' unggul' : ''}"><b>${PAKET[p].t}</b><span class="hrg">${rp(PAKET[p].h)}</span><small>${PAKET[p].s}${PAKET[p].hemat ? ' · ' + PAKET[p].hemat : ''}</small>${tb(p)}</div>`).join('');
     const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicator-hsg.web.app.'
       : belum ? 'Masuk dengan Google dulu untuk berlangganan.'
       : !siap() ? 'Pembayaran otomatis belum dibuka. Untuk sementara hubungi CS di bawah, admin akan mengaktifkan PRO.'
@@ -7853,7 +7864,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const I = S.info || {}, sec = (h, b) => `<h2>${h}</h2>${b}`, ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>', ol = a => '<ol>' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
     const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi ringkas (offline); panduan lengkap bergambar: Beranda &gt; Unduh PDF · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
     ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicator-hsg.web.app</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
-    ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 3 bulan semua fitur dimulai sejak masuk pertama.', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
+    ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 14 hari semua fitur dimulai sejak masuk pertama (sekali per perangkat).', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
     ${sec('3. Beranda dan navigasi', ul(['<b>Beranda</b> menampilkan data Ship Particular, galeri, ikon menu cepat, dan panduan ini.', 'Di HP: bilah bawah (Beranda, Bayplan, Menu, Galeri, Akun). Tombol <b>Menu</b>/☰ membuka lembar menu lengkap dengan kolom cari.', 'Di PC: menu ada di deretan tab bagian atas.', 'Baris atas selalu menampilkan displacement, GM, draft, trim, list, dan muatan; chip level menunjukkan level alarm saat ini.']))}
     ${sec('4. Alur kerja satu pelayaran', ol(['<b>Data</b>: isi informasi pelayaran (kapal, voyage, POL, rute, tanggal) atau impor Excel loadikator. Berat tetap (lightship, constant, store) diperiksa di sini.', '<b>Bayplan</b>: ketik berat (ton) per sel. Bay genap = 40\' (semua HC). Kode jenis: 21, HC, RF, FR, OD, DG, TRUK, EKS, KAYU, ISO, FT-MT, FT-EKS, FT-TRUK, FT-SP, OFFICE. Sel 20\' ≤ 2,3 t dan 40\' ≤ 4,2 t dianggap empty; kata FULL membatalkan, EMPTY/MTY memaksa empty.', 'Bayplan di PC: seret atau Shift+klik untuk memilih banyak sel, Ctrl+klik menambah area, Ctrl+C/X/V, Delete, Ctrl+Z/Ctrl+Y (riwayat 80 langkah). Tujuan (POD) diberi warna dan direkap di tabel Muatan per tujuan.', '<b>Tangki</b>: isi sounding (m) per tangki dan BJ. FPT No.1 dihitung sebagai air tawar.', '<b>Stabilitas &amp; GZ</b>: periksa GM, kurva GZ, dan kriteria IMO.', '<b>Draft Survey</b>: isi draft baca (haluan, tengah, buritan, port dan stbd). Koreksi cargo = Loading Realization dibanding hasil survey.', '<b>Visual 3D</b>: periksa susunan kontainer, draft, dan load line secara visual.', '<b>Sepatu &amp; Lashing</b>: jumlah BD-D1, BD-A2, long bar per bay sesuai Circular SIGAP.', '<b>Ringkasan</b> dan <b>Evaluasi</b>: papan risiko, temuan alarm, dan tindak lanjut kru.']))}
     ${sec('5. Berkas .cld, riwayat, dan pindah perangkat', ul(['Menu Berkas: <b>Simpan</b> / <b>Simpan sebagai</b> menghasilkan berkas .cld berisi SEMUA isian dan setelan.', '<b>Buka berkas</b> untuk melanjutkan di perangkat lain; label ikut judul di dalam berkas.', '<b>Riwayat</b> menyimpan sampai 12 versi terakhir di perangkat.', 'Kirim berkas .cld lewat WhatsApp/Drive/email untuk dibuka rekan atau kantor.']))}
