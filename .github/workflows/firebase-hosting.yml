@@ -1,0 +1,26 @@
+# Terbitkan aplikasi ke Firebase Hosting (https://loadicator-hsg.web.app) setiap ada push ke main.
+# Butuh secret repo FIREBASE_SERVICE_ACCOUNT (isi berkas kunci JSON service account proyek loadicator-hsg).
+name: Terbit ke Firebase Hosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek kunci
+        id: kunci
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "Secret FIREBASE_SERVICE_ACCOUNT belum diisi, terbit dilewati."; echo "ada=0" >> "$GITHUB_OUTPUT"; else echo "ada=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Terbitkan
+        if: steps.kunci.outputs.ada == '1'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: loadicator-hsg

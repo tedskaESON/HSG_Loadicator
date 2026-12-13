@@ -3,10 +3,13 @@
 Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Segar dalam satu berkas `index.html`.
 
 - Versi: v74 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
-- Buka langsung: https://tedskaeson.github.io/HSG_Loadicator/
+- Buka langsung: https://loadicator-hsg.web.app/ (Firebase Hosting). Alamat lama GitHub Pages menampilkan pemberitahuan pindah alamat.
 - Isian pengguna tersimpan di browser masing-masing perangkat. Untuk pindah perangkat, gunakan menu Berkas (Simpan/Buka `.cld`).
 - Tampilan 3D memuat three.js dari CDN. Di GitHub Pages, `sw.js` (service worker) menyimpannya bersama aplikasi saat pertama dibuka dengan internet, sesudah itu jalan tanpa sinyal.
 - Pasang di HP: buka alamat di atas lewat Chrome (Android) lalu tombol "Pasang aplikasi" atau menu ⋮ > Instal aplikasi; di iPhone lewat Safari > Bagikan > Tambah ke Layar Utama. Bila tautan terbuka di dalam WhatsApp, ketuk "Buka di Chrome" atau "Salin tautan" pada bilah bawah. Di HP, tombol ☰ membuka lembar menu (cari menu, kategori, ikon) termasuk Berkas, Salin tautan, dan Bagikan (tetap ada setelah terpasang).
 - Berkas PWA: `manifest.json`, `sw.js`, `icons/`. Saat menerbitkan versi baru, cukup ganti `index.html`; aplikasi terpasang memperbarui sendiri saat ada sinyal.
 
 Repositori ini adalah cadangan dan tempat terbit GitHub Pages. Untuk memperbarui, ganti `index.html` dengan versi terbaru.
+
+
+Terbit otomatis: setiap push ke `main`, GitHub Action `.github/workflows/firebase-hosting.yml` menerbitkan ke Firebase Hosting (butuh secret repo `FIREBASE_SERVICE_ACCOUNT`). Setelan hosting ada di `firebase.json`.
