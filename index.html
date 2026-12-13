@@ -7234,14 +7234,22 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   tombolAtas(); route();
 })();
 </script>
-<script>/* v76 pemberitahuan "sedang dalam pembaruan" (berkas pembaruan.json di hosting atau config/pemeliharaan dari halaman Admin) */
+<script>/* v76 pemberitahuan "sedang dalam pembaruan" (berkas pembaruan.json di hosting atau config/pemeliharaan dari halaman Admin): notifikasi + tulisan berjalan di atas */
 (function () {
   try {
     const X = window.hsgLis || {}, esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    let SRC = { file: null, fs: null }, PM = {}, tutup = '';
-    try { tutup = sessionStorage.getItem('hsgPmTutup') || ''; } catch (e) {}
+    let SRC = { file: null, fs: null }, PM = {}, tutup = '', tunggu = false, tadi = false;
+    try { tutup = sessionStorage.getItem('hsgPmTutup') || ''; tunggu = sessionStorage.getItem('hsgPmTunggu') === '1'; } catch (e) {}
     const st = document.createElement('style');
-    st.textContent = '#hsgPm{position:fixed;left:8px;right:8px;top:8px;z-index:9000;max-width:640px;margin:0 auto;background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:12px;padding:10px 12px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}#hsgPm b{display:block;font-size:15px;margin-bottom:2px}#hsgPm .jw{font-style:italic;margin-top:4px}#hsgPm .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#hsgPm button{border:1px solid #B88600;background:#fff;color:#3A2A00;border-radius:8px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer}#hsgPm .p{background:#0E6B62;border-color:#0E6B62;color:#fff}@media print{#hsgPm{display:none!important}}';
+    st.textContent = 'html.hsgPmOn body{padding-top:30px}html.hsgPmOn header.top{top:calc(30px + env(safe-area-inset-top,0px))}' +
+      '#hsgPmBar{position:fixed;left:0;right:0;top:0;height:30px;z-index:9001;background:#F0B400;color:#2A1E00;overflow:hidden;white-space:nowrap;font:700 14px/30px system-ui,sans-serif;border-bottom:1px solid #B88600;cursor:pointer}' +
+      '#hsgPmBar span{display:inline-block;padding-left:100%;animation:hsgPmJl 22s linear infinite}@keyframes hsgPmJl{from{transform:translateX(0)}to{transform:translateX(-100%)}}' +
+      '@media (prefers-reduced-motion:reduce){#hsgPmBar span{animation-duration:60s}}' +
+      '#hsgPmDlg{position:fixed;inset:0;z-index:9002;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}' +
+      '#hsgPmDlg .k{background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:14px;padding:16px;max-width:420px;width:100%;font:15px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}' +
+      '#hsgPmDlg b{display:block;font-size:17px;margin-bottom:6px}#hsgPmDlg .jw{font-style:italic;margin-top:6px}#hsgPmDlg .h{font-size:13px;margin-top:8px;color:#6A5200}' +
+      '#hsgPmDlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#hsgPmDlg button{flex:1 1 auto;border:1px solid #B88600;background:#fff;color:#3A2A00;border-radius:10px;padding:9px 10px;font:700 14px system-ui,sans-serif;cursor:pointer}#hsgPmDlg .p{background:#0E6B62;border-color:#0E6B62;color:#fff}' +
+      '@media print{#hsgPmBar,#hsgPmDlg{display:none!important}html.hsgPmOn body{padding-top:0}}';
     document.head.appendChild(st);
     const aktif = d => d && d.aktif === true;
     function pilih() { const a = [SRC.file, SRC.fs].filter(aktif).sort((x, y) => (+y.mulai || 0) - (+x.mulai || 0)); return a[0] || null; }
@@ -7251,16 +7259,49 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       const r = Math.ceil((t0 + m * 6e4 - Date.now()) / 6e4);
       return r > 0 ? '± ' + r + ' menit lagi' : 'sebentar lagi';
     }
+    const simpan = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} };
+    const tubuh = () => document.body || document.documentElement;
+    function dialog(html, tombol) {
+      let d = document.getElementById('hsgPmDlg'); if (!d) { d = document.createElement('div'); d.id = 'hsgPmDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); tubuh().appendChild(d); }
+      d.innerHTML = '<div class="k">' + html + '<div class="r">' + tombol.map(t => '<button type="button" data-pm="' + t[0] + '"' + (t[2] ? ' class="p"' : '') + '>' + t[1] + '</button>').join('') + '</div><div class="h" id="hsgPmH"></div></div>';
+      d.onclick = e => { const b = e.target.closest('[data-pm]'); if (b) aksi(b.dataset.pm); };
+    }
+    const tutupDlg = () => { const d = document.getElementById('hsgPmDlg'); if (d) d.remove(); };
+    let KUNCI = '';
+    function aksi(k) {
+      if (k === 'tunggu') { tunggu = true; simpan('hsgPmTunggu', '1'); tutup = KUNCI; simpan('hsgPmTutup', KUNCI); tutupDlg(); }
+      else if (k === 'abaikan') { tunggu = false; simpan('hsgPmTunggu', null); tutup = KUNCI; simpan('hsgPmTutup', KUNCI); tutupDlg(); }
+      else if (k === 'keluar') {
+        tutup = KUNCI; simpan('hsgPmTutup', KUNCI);
+        try { window.close(); } catch (e) {}
+        setTimeout(() => { const h = document.getElementById('hsgPmH'); if (h) h.textContent = 'Aplikasi tidak bisa menutup dirinya sendiri di HP ini. Tekan tombol Beranda atau geser aplikasi dari daftar aplikasi terbuka, lalu buka lagi beberapa menit kemudian.'; }, 400);
+      }
+      else if (k === 'muat') location.reload();
+      else if (k === 'ok') tutupDlg();
+    }
     function gambar() {
-      const d = pilih(), ada = document.getElementById('hsgPm');
-      const kunci = d ? String(d.mulai || '') + '|' + (d.menit || '') : '';
-      if (!d || (tutup && tutup === kunci)) { if (ada) ada.remove(); return; }
-      const el = ada || document.createElement('div'); el.id = 'hsgPm'; el.setAttribute('role', 'status');
-      el.innerHTML = '<b>🔧 Aplikasi sedang dalam pembaruan</b>Mohon maaf atas ketidaknyamanannya. Mohon tunggu ' + esc(sisa(d)) + ', lalu muat ulang. Bila ada yang aneh (misalnya login gagal), coba lagi setelah pembaruan selesai.' +
-        (d.pesan ? '<div>' + esc(d.pesan) + '</div>' : '') +
-        '<div class="jw">Nyuwun pangapunten ingkang kathah 🙏</div><div class="r"><button type="button" class="p" data-pm="muat">Muat ulang</button><button type="button" data-pm="tutup">Tutup</button></div>';
-      if (!ada) (document.body || document.documentElement).appendChild(el);
-      el.onclick = e => { const b = e.target.closest('[data-pm]'); if (!b) return; if (b.dataset.pm === 'muat') location.reload(); else { tutup = kunci; try { sessionStorage.setItem('hsgPmTutup', kunci); } catch (x) {} el.remove(); } };
+      const d = pilih(), bar = document.getElementById('hsgPmBar');
+      if (!d) {
+        if (bar) bar.remove(); document.documentElement.classList.remove('hsgPmOn');
+        const dl = document.getElementById('hsgPmDlg'); if (dl && !tadi) dl.remove();
+        if (tadi) {   // pembaruan baru saja selesai
+          tadi = false; simpan('hsgPmTutup', null);
+          if (tunggu) { simpan('hsgPmTunggu', null); location.reload(); return; }
+          dialog('<b>✅ Pembaruan selesai</b>Terima kasih sudah menunggu. Muat ulang agar memakai versi terbaru.<div class="jw">Matur nuwun 🙏</div>', [['muat', 'Muat ulang', 1], ['ok', 'Nanti']]);
+        }
+        return;
+      }
+      tadi = true; KUNCI = String(d.mulai || '') + '|' + (d.menit || '');
+      const teks = '🔧 Aplikasi sedang dalam pembaruan, mohon tunggu ' + sisa(d) + '. Mohon maaf atas ketidaknyamanannya. Nyuwun pangapunten ingkang kathah 🙏' + (d.pesan ? ' · ' + d.pesan : '') + (tunggu ? ' · Aplikasi akan memuat ulang sendiri setelah selesai.' : '');
+      const el = bar || document.createElement('div'); el.id = 'hsgPmBar'; el.setAttribute('role', 'status'); el.title = 'Ketuk untuk pilihan';
+      const sp = '<span>' + esc(teks) + '</span>'; if (el.innerHTML !== sp) el.innerHTML = sp;
+      el.onclick = () => { tutup = ''; gambar(); };
+      if (!bar) tubuh().appendChild(el);
+      document.documentElement.classList.add('hsgPmOn');
+      if (tutup !== KUNCI && !document.getElementById('hsgPmDlg'))
+        dialog('<b>🔧 Aplikasi sedang dalam pembaruan</b>Mohon maaf atas ketidaknyamanannya. Perkiraan selesai ' + esc(sisa(d)) + '.' + (d.pesan ? '<div>' + esc(d.pesan) + '</div>' : '') +
+          '<div class="jw">Nyuwun pangapunten ingkang kathah 🙏</div><div class="h" style="margin-top:6px">Tunggu: aplikasi memuat ulang sendiri setelah selesai. Abaikan: tetap bekerja, tulisan berjalan di atas tetap tampil.</div>',
+          [['tunggu', 'Tunggu', 1], ['keluar', 'Tutup aplikasi'], ['abaikan', 'Abaikan']]);
     }
     async function muatFile() {
       if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
@@ -7271,7 +7312,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       try { const { F, db } = await X.fb(), s = await F.getDoc(F.doc(db, 'config', 'pemeliharaan')); PM = s.exists() ? s.data() : {}; SRC.fs = PM; } catch (e) {}
     }
     async function cek() { if (document.hidden) return; await Promise.all([muatFile(), muatFs()]); gambar(); }
-    setTimeout(cek, 2500); setInterval(cek, 120000); setInterval(gambar, 30000);
+    // Saat pembaruan berjalan, cek tiap 30 detik; selain itu tiap 2 menit.
+    let n = 0; setTimeout(cek, 2500); setInterval(() => { n++; if (tadi || n % 4 === 0) cek(); else if (tadi) gambar(); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) cek(); });
 
     /* Kartu admin: nyalakan/matikan pemberitahuan untuk semua pengguna. */
@@ -7288,7 +7330,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
         const a = document.getElementById('pmAkt').checked, m = Math.min(600, Math.max(1, Math.round(+document.getElementById('pmMnt').value || 10))), p = (document.getElementById('pmPsn').value || '').trim().slice(0, 200);
         const d = { aktif: a, menit: m, pesan: p, mulai: a ? Date.now() : 0 };
         const o = document.getElementById('pmMsg'); if (o) o.textContent = 'Menyimpan…';
-        try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'pemeliharaan'), d); PM = d; SRC.fs = d; msg = a ? 'Tersimpan. Pemberitahuan tampil ke semua pengguna.' : 'Tersimpan. Pemberitahuan dimatikan.'; tutup = ''; gambar(); }
+        try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'pemeliharaan'), d); PM = d; SRC.fs = d; msg = a ? 'Tersimpan. Pemberitahuan tampil ke semua pengguna.' : 'Tersimpan. Pemberitahuan dimatikan.'; tutup = d.mulai + '|' + d.menit; simpan('hsgPmTutup', tutup); gambar(); }
         catch (er) { msg = 'Gagal: ' + (er.code || er.message); }
         X.refresh ? X.refresh() : null; const o2 = document.getElementById('pmMsg'); if (o2) o2.textContent = msg;
       });
