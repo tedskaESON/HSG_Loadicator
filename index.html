@@ -393,6 +393,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 .cma{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cmn{background:var(--accent-soft);padding:3px 8px;border-radius:6px;margin:4px 0}
 .bt td.hc::before{content:'';position:absolute;top:0;right:0;border-top:8px solid #D32F2F;border-left:8px solid transparent;z-index:2;pointer-events:none}
 .bt td.sel input{outline:2px solid var(--accent);outline-offset:-1px}
+.t3s{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 6px}.t3s select{font:inherit;padding:6px 8px;border-radius:8px}.t3k.bm{background:var(--panel-2);border-color:var(--line)}
 .bt td.sel{background:color-mix(in srgb,var(--accent) 18%,transparent)}#bayGrid.drg,#bayGrid.drg input{user-select:none;-webkit-user-select:none;cursor:cell}
 #toast59{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,620px);background:#13222B;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none}#toast59.bad{background:#B42318}
 #selBar .btn:disabled{opacity:.45}
@@ -1786,7 +1787,7 @@ function checksList0() {
   add(R.trim >= 0 && R.trim <= 3.5 ? 'ok' : 'warn', 'Trim', trimTxt(R.trim));
   const bs = R.cargo.stacks.filter(s => s.ok === false).sort((a, c) => (c.w / c.lim) - (a.w / a.lim)); add(bs.length ? 'bad' : 'ok', 'Beban tumpukan (stack)', bs.length ? `${bs.length} tumpukan melebihi batas (berat satu kolom bay+row lebih besar dari beban merata × luas alas). Terberat: ` + bs.slice(0, 4).map(s => `${String(s.bay).replace(/^BAY\s*/i, 'Bay ')} row ${String(s.row).replace('O', '')} ${s.deck ? 'dek' : 'palka'} ${f(s.w, 1)} t > ${f(s.lim, 1)} t`).join(' · ') + (bs.length > 4 ? ` … (+${bs.length - 4})` : '') : 'Semua tumpukan di bawah batas');
   const tw = (R.tanks.list || []).filter(t => t.warn); add(tw.length ? 'warn' : 'ok', 'Sounding tangki', tw.length ? `${tw.length} tangki di luar tabel sounding` : 'Semua sounding dalam tabel');
-  const sv = S.survey, pct = R.cargo.W ? (V.cargo - R.cargo.W) / R.cargo.W * 100 : 0; add(Math.abs(pct) <= 0.5 ? 'ok' : 'warn', 'Draft survey vs bayplan', `koreksi cargo ${f(pct, 2)} % (toleransi ±0,5 %)`);
+  const sv = S.survey, pct = R.cargo.W ? (V.cargo - R.cargo.W) / R.cargo.W * 100 : 0; if (svBM()) add('info', 'Draft survey vs bayplan', `koreksi cargo ${f(pct, 2)} %: tidak dinilai, kapal sedang kegiatan B/M (sandar)`); else add(Math.abs(pct) <= 0.5 ? 'ok' : 'warn', 'Draft survey vs bayplan', `koreksi cargo ${f(pct, 2)} % (toleransi ±0,5 %) · status ${svStatTxt()}`);
   const n = sg.warn.length; add(n ? 'bad' : 'ok', 'Aturan SIGAP susunan', n ? sg.warn.slice(0, 3).join(' · ') + (n > 3 ? ` … (+${n - 3})` : '') : 'Tidak ada pelanggaran susunan');
   const P2 = sg.P, sd = P2.stockD1 > 0 ? P2.stockD1 - sg.tot.d1 : null, sa = P2.stockA2 > 0 ? P2.stockA2 - sg.tot.a2 : null;
   if (sd != null || sa != null) add((sd != null && sd < 0) || (sa != null && sa < 0) ? 'bad' : 'ok', 'Stok sepatu', `BD-D1 ${sd == null ? '—' : (sd >= 0 ? 'cukup (+' + sd + ')' : 'kurang ' + (-sd))} · BD-A2 ${sa == null ? '—' : (sa >= 0 ? 'cukup (+' + sa + ')' : 'kurang ' + (-sa))}`);
@@ -4002,7 +4003,7 @@ const RK_RULES = [
     ev: (c, x) => { const P = x.sg.P, sd = P.stockD1 > 0 ? P.stockD1 - x.sg.tot.d1 : null, sa = P.stockA2 > 0 ? P.stockA2 - x.sg.tot.a2 : null; return ((sd != null && sd < 0) || (sa != null && sa < 0)) ? { title: 'Stok sepatu kontainer kurang', val: `BD-D1 ${sd == null ? '—' : sd}, BD-A2 ${sa == null ? '—' : sa}`,
       why: 'Jumlah sepatu dovetail (BD-D1) atau twistlock manual (BD-A2) di kapal kurang dari kebutuhan. Stack tanpa pengunci lengkap dapat bergeser atau tumbang.', causes: ['Stok kapal tidak mencukupi untuk jumlah box di dek.'], fixes: [rkFx('Prioritaskan muatan isi, turunkan tier teratas secara simetris, tunda muatan kosong. Jangan memakai cone.', ''), rkFx('Minta tambahan sepatu dari darat sebelum berangkat.', '')] } : null; } },
   { id: 'survey', g: 'Data', name: 'Koreksi cargo: draft survey berbeda dari bayplan', lv: 1, v: 0.5, vl: 'Selisih di atas', vu: '%', go: { tab: 'survey', hint: 'Bandingkan total bayplan (loading realisation) dengan hasil draft survey.' },
-    ev: (c, x) => Math.abs(x.pct) > c.v ? { title: 'Koreksi cargo ' + rkF2(x.pct) + '% (survey − bayplan)', val: `Selisih ${rkF2(x.pct)}% (toleransi ±${rkF2(c.v)}%)`, why: 'Muatan hasil draft survey berbeda dari total bayplan (loading realisation). Salah satunya tidak akurat: berat kontainer (VGM) di bayplan tidak sesuai atau pembacaan draft, densitas dan sounding tangki keliru. Data stabilitas ikut tidak akurat.', causes: ['Pembacaan draft atau densitas air.', 'Sounding tangki, FW dan BBM.', 'Berat kontainer di bayplan (VGM).'], fixes: [rkFx('Ulangi pembacaan draft enam titik dan densitas air.', ''), rkFx('Periksa sounding semua tangki dan VGM kontainer di bayplan.', '')] } : null },
+    ev: (c, x) => !svBM() && Math.abs(x.pct) > c.v ? { title: 'Koreksi cargo ' + rkF2(x.pct) + '% (survey − bayplan)', val: `Selisih ${rkF2(x.pct)}% (toleransi ±${rkF2(c.v)}%)`, why: 'Muatan hasil draft survey berbeda dari total bayplan (loading realisation). Salah satunya tidak akurat: berat kontainer (VGM) di bayplan tidak sesuai atau pembacaan draft, densitas dan sounding tangki keliru. Data stabilitas ikut tidak akurat.', causes: ['Pembacaan draft atau densitas air.', 'Sounding tangki, FW dan BBM.', 'Berat kontainer di bayplan (VGM).'], fixes: [rkFx('Ulangi pembacaan draft enam titik dan densitas air.', ''), rkFx('Periksa sounding semua tangki dan VGM kontainer di bayplan.', '')] } : null },
   { id: 'sounding', g: 'Data', name: 'Sounding tangki di luar tabel', lv: 1, go: GOT2,
     ev: (c, x) => x.tw.length ? { title: x.tw.length + ' sounding di luar tabel', val: x.tw.slice(0, 3).map(t => tShort(t.name)).join(', '), why: 'Sounding melampaui tabel tangki sehingga dianggap penuh. Berat cairan bisa tidak akurat dan menggeser perhitungan stabilitas.', causes: ['Salah ketik angka sounding.'], fixes: [rkFx('Periksa ulang sounding tangki yang bertanda.', '')] } : null }
 ];
@@ -4795,6 +4796,11 @@ renderDocCard = function () {
     try { const a = histGet(); if (a[0] && a[0].id !== id0 && a[0].note === undefined) { a[0].note = a[0].label; a[0].label = hdrTitle(); histPut(a); } } catch (e) {}
   }; }
 
+/* ---- v62: status kegiatan kapal (disimpan di S.survey.stat, ikut berkas .cld) ---- */
+var SV_ST = [['bm', 'Kegiatan B/M (sandar)'], ['siap', 'Persiapan berangkat'], ['layar', 'Berlayar'], ['tiba', 'Tiba']];
+function svStat() { const v = S.survey && S.survey.stat; return ['bm', 'siap', 'layar', 'tiba'].includes(v) ? v : 'siap'; }
+function svBM() { return svStat() === 'bm'; }
+function svStatTxt() { return { bm: 'Kegiatan B/M (sandar)', siap: 'Persiapan berangkat', layar: 'Berlayar', tiba: 'Tiba' }[svStat()]; }
 /* ---- tiga total tonase dan koreksi cargo ---- */
 function t3Data() {
   const bp = R.cargo.W, sv = V.cargo, mf = arN(S.survey.manifest), has = isFinite(mf) && mf > 0;
@@ -4810,6 +4816,7 @@ function t3Skel(id) {
    <div class="t3b"><div class="n">2 · TOTAL MANIFEST (INPUT MANUAL)</div><div class="v"><input data-t3in="${id}" inputmode="decimal" class="cell" placeholder="isi dari berkas manifest" autocomplete="off"></div><div class="s">Diisi Mualim I saat menerima manifest. Kosongkan bila belum ada.</div></div>
    <div class="t3b"><div class="n">3 · TOTAL DRAFT SURVEY</div><div class="v"><span data-t3="sv">—</span><small>t</small></div><div class="s">hasil perhitungan displacement dikurangi konstanta, ballast, FW, BBM</div></div>
   </div>
+  <div class="t3s"><b>Status kegiatan kapal</b><select data-t3st="${id}">${SV_ST.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select><span class="muted" data-t3="stn"></span></div>
   <div class="t3k ok" data-t3="korek"></div><div class="t3c" data-t3="cmp"></div>`;
 }
 function renderTot3() {
@@ -4822,8 +4829,9 @@ function renderTot3() {
     q('bp').textContent = f(d.bp, 1); q('sv').textContent = f(d.sv, 1);
     q('bps').textContent = d.nd ? `dari ${d.nd} tujuan` + (d.un > 0.05 ? ` + ${f(d.un, 1)} t belum ditandai` : '') + ' · ' + Object.keys(d.per).map(k => `${k} ${f(d.per[k], 1)}`).join(' · ') : 'tujuan belum ditandai: total dari seluruh isi bayplan';
     if (document.activeElement !== inp) inp.value = d.has ? String(S.survey.manifest).replace('.', ',') : '';
-    const ok = Math.abs(d.p) <= d.tol, k = q('korek'); k.className = 't3k ' + (ok ? 'ok' : Math.abs(d.p) <= d.tol * 3 ? 'warn' : 'bad');
-    k.innerHTML = `<b>KOREKSI CARGO = survey − bayplan: ${sgn(d.d)}${F(d.d, 1)} t (${sgn(d.p)}${F(d.p, 2)} %)</b><br>` + (ok ? `Sesuai: selisih dalam toleransi ±${f(d.tol, 2)} %.` : d.d > 0 ? `Draft survey lebih berat dari bayplan. Periksa VGM kontainer yang naik, konstanta kapal, sounding ballast, FW dan BBM, serta densitas air.` : `Draft survey lebih ringan dari bayplan. Periksa berat kontainer di bayplan yang terlalu besar, kontainer yang belum naik, serta pembacaan draft dan densitas.`);
+    { const st = el.querySelector('[data-t3st]'); if (st) { if (!st.dataset.b) { st.dataset.b = '1'; st.onchange = e => { S.survey.stat = e.target.value; save(); schedule(); renderTot3(); try { renderHeader(); renderActive(); } catch (x) {} }; } st.value = svStat(); } const sn = q('stn'); if (sn) sn.textContent = svBM() ? 'Peringatan selisih cargo dimatikan selama B/M.' : 'Peringatan selisih cargo aktif.'; }
+    const ok = svBM() || Math.abs(d.p) <= d.tol, k = q('korek'); k.className = 't3k ' + (svBM() ? 'bm' : ok ? 'ok' : Math.abs(d.p) <= d.tol * 3 ? 'warn' : 'bad');
+    k.innerHTML = `<b>KOREKSI CARGO = survey − bayplan: ${sgn(d.d)}${F(d.d, 1)} t (${sgn(d.p)}${F(d.p, 2)} %)</b><br>` + (svBM() ? 'Kapal sedang kegiatan B/M (sandar): selisih hanya informasi, belum dinilai. Peringatan muncul lagi saat status Persiapan berangkat, Berlayar, atau Tiba.' : ok ? `Sesuai: selisih dalam toleransi ±${f(d.tol, 2)} %.` : d.d > 0 ? `Draft survey lebih berat dari bayplan. Periksa VGM kontainer yang naik, konstanta kapal, sounding ballast, FW dan BBM, serta densitas air.` : `Draft survey lebih ringan dari bayplan. Periksa berat kontainer di bayplan yang terlalu besar, kontainer yang belum naik, serta pembacaan draft dan densitas.`);
     q('cmp').innerHTML = d.has ? `<span>Manifest − bayplan: <b>${sgn(d.mf - d.bp)}${F(d.mf - d.bp, 1)} t</b> (${F(d.bp ? (d.mf - d.bp) / d.bp * 100 : 0, 2)} %)</span><span>Manifest − draft survey: <b>${sgn(d.mf - d.sv)}${F(d.mf - d.sv, 1)} t</b> (${F(d.sv ? (d.mf - d.sv) / d.sv * 100 : 0, 2)} %)</span><span class="hnote">Manifest hanya pembanding. Koreksi cargo memakai bayplan dan draft survey.</span>` : '<span class="hnote">Manifest belum diisi, jadi hanya bayplan dan draft survey yang dibandingkan.</span>';
   });
 }
@@ -4831,7 +4839,7 @@ function renderTot3() {
   const a = $('#bpKpi'), ca = a && a.closest('.card'); if (ca && !$('#t3A')) { const d = document.createElement('div'); d.className = 'card'; d.id = 't3A'; ca.insertAdjacentElement('afterend', d); }
   const b = $('#svRes'), cb = b && b.closest('.card'); if (cb && !$('#t3B')) { const d = document.createElement('div'); d.className = 'card'; d.id = 't3B'; cb.insertAdjacentElement('beforebegin', d); }
   const _rs = renderSurvey; renderSurvey = function () { _rs(); renderTot3(); };
-  const _sm = renderSummary; renderSummary = function () { _sm(); try { const d = t3Data(), k = $('#kpis'); if (k) k.insertAdjacentHTML('beforeend', kpi('Koreksi cargo (survey − bayplan)', sg(d.d) + f(d.d, 1), 't', f(d.p, 2) + ' %' + (d.has ? ' · manifest ' + f(d.mf, 1) + ' t' : ''), Math.abs(d.p) <= d.tol ? 'st ok' : 'st warn')); } catch (e) {} };
+  const _sm = renderSummary; renderSummary = function () { _sm(); try { const d = t3Data(), k = $('#kpis'); if (k) k.insertAdjacentHTML('beforeend', kpi('Koreksi cargo (survey − bayplan)', sg(d.d) + f(d.d, 1), 't', f(d.p, 2) + ' %' + (d.has ? ' · manifest ' + f(d.mf, 1) + ' t' : ''), svBM() || Math.abs(d.p) <= d.tol ? 'st ok' : 'st warn')); } catch (e) {} };
   try { renderDocCard(); applyTitle(); renderTot3(); } catch (e) {}
 })();
 
@@ -6346,7 +6354,7 @@ var IH_GONE_CELLS = JSON.parse(document.getElementById('IHGONE').textContent);
 function ihGoneCheck() { try { const L = Object.entries(IH_GONE_CELLS).filter(([c]) => { const v = S.slots[c]; return v != null && v !== ''; }); if (!L.length) return; toast59(`Perhatian: ${L.length} isian ada di posisi I/H yang sudah dihapus (tidak ada row/tier): ${L.slice(0, 4).map(([c, p]) => p + ' = ' + S.slots[c]).join('; ')}${L.length > 4 ? ' …' : ''}. Isian itu tidak dihitung; pindahkan ke posisi yang benar.`, 'bad'); } catch (e) {} }
 { const _as59b = applyState; applyState = function () { const r = _as59b.apply(this, arguments); setTimeout(ihGoneCheck, 400); return r; }; }
 setTimeout(ihGoneCheck, 1500);
-{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 61; return JSON.stringify(o, null, 1); }; }
+{ const _ft59 = fileText; fileText = function (name) { const o = JSON.parse(_ft59(name)); o.appV = 62; return JSON.stringify(o, null, 1); }; }
 
 /* ====== v60: pilihan tampil komentar & keterangan sel: bayplan + laporan (bawaan), hanya bayplan, atau sembunyikan ====== */
 function svView(meta) { /* salinan meta untuk laporan & 3D: komentar dan keterangan bebas dibuang dari sel ber-sv; kode jenis tetap */
