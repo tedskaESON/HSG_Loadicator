@@ -6667,6 +6667,8 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     tiba: '<path d="M5 21V4M5 4h11l-2 3.5 2 3.5H5"/><path d="M14 17h6M17 14v6"/>',
     data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
     setelan: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    akun: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+    admin: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     kapal: '<path d="M3 15h18l-2.5 5h-13z"/><path d="M6 15V9h9v6M15 11h3v4M9 9V5h3v4"/>',
     open: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
     save: '<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
@@ -6681,9 +6683,9 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     ['Muatan', '#FFF0D4', '#B86A00', ['bayplan', 'opsi', 'tipe', 'plug', 'sepatu']],
     ['Kapal & Tangki', '#E2EEF8', '#2A6EA6', ['tangki', 'denah', 'survey', 'stabilitas', 'visual']],
     ['Laporan', '#E1F3E7', '#1C7F47', ['ringkasan', 'teks', 'evaluasi', 'tiba']],
-    ['Sistem', '#ECE9F6', '#5B4BA0', ['data', 'setelan', 'kapal']]
+    ['Sistem', '#ECE9F6', '#5B4BA0', ['data', 'setelan', 'kapal', 'akun', 'admin']]
   ];
-  const KW = { bayplan: 'muat kontainer bay row tier', opsi: 'opsi muat pilihan', tipe: 'jenis kode kontainer', plug: 'reefer rf colokan listrik', sepatu: 'lashing twistlock cone securing', tangki: 'tank sounding fo fw ballast hsd', denah: 'tank plan denah', survey: 'draft survey cargo', stabilitas: 'gz gm kurva stabilitas', visual: '3d gambar', ringkasan: 'risiko alarm level dashboard', teks: 'whatsapp email laporan teks', evaluasi: 'dg checklist evaluasi', tiba: 'eta tiba estimasi', data: 'impor excel berkas riwayat', setelan: 'pengaturan alarm', kapal: 'ship particular data kapal' };
+  const KW = { bayplan: 'muat kontainer bay row tier', opsi: 'opsi muat pilihan', tipe: 'jenis kode kontainer', plug: 'reefer rf colokan listrik', sepatu: 'lashing twistlock cone securing', tangki: 'tank sounding fo fw ballast hsd', denah: 'tank plan denah', survey: 'draft survey cargo', stabilitas: 'gz gm kurva stabilitas', visual: '3d gambar', ringkasan: 'risiko alarm level dashboard', teks: 'whatsapp email laporan teks', evaluasi: 'dg checklist evaluasi', tiba: 'eta tiba estimasi', data: 'impor excel berkas riwayat', setelan: 'pengaturan alarm', kapal: 'ship particular data kapal', akun: 'akun login google langganan pro uji coba', admin: 'admin pengguna langganan' };
   const ic = (k, bg, fg) => `<i style="--sb:${bg};--sc:${fg}"><svg viewBox="0 0 24 24" aria-hidden="true">${P[k] || P.other}</svg></i>`;
   const el = document.createElement('div'); el.id = 'mSheet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Menu');
   el.innerHTML = '<div class="shd"><button type="button" class="sx" aria-label="Tutup">✕</button><div><b>Mau buka apa?</b><small class="ssub"></small></div></div><div class="ssr"><label><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off"><button type="button" class="clr" aria-label="Hapus pencarian" hidden>✕</button></label></div><div class="sbody"></div>';
@@ -6728,6 +6730,255 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
   // Lembar hanya untuk layar sempit; di layar lebar ditutup otomatis.
   const mq = matchMedia('(max-width:640px),(max-height:480px) and (pointer:coarse)');
   (mq.addEventListener ? mq.addEventListener('change', () => { if (!mq.matches) open(false); }) : mq.addListener(() => { if (!mq.matches) open(false); }));
+})();
+</script>
+<style id="lisCss">
+.lisGate{display:none}
+section.view.lisLocked>:not(.lisGate){display:none!important}
+section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;padding:0 16px}
+.card.lisLocked>:not(header):not(.lisGate){display:none!important}
+.card.lisLocked>.lisGate{display:block}
+.lisBox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card .lisBox{border-style:dashed;padding:12px;background:transparent}
+.lisBox h3{margin:0 0 6px;font-size:16px}
+.lisBox p{margin:6px 0;font-size:13px;line-height:1.5}
+.lisBox .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lisTag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:9px;background:#FFF0D4;color:#8A4B00;vertical-align:middle}
+.lisSt{display:inline-block;font-weight:700;padding:2px 10px;border-radius:12px;font-size:13px}
+.lisSt.pro{background:#E1F3E7;color:#1C7F47}.lisSt.uji{background:#E2EEF8;color:#2A6EA6}.lisSt.no{background:#FBE3E0;color:#8E1B12}
+.lisKv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:13px;margin:10px 0}
+.lisKv b{font-weight:600}
+.lisUid{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:#F2F4F3;padding:2px 6px;border-radius:4px}
+.lisAdm table{width:100%;border-collapse:collapse;font-size:12.5px}
+.lisAdm td,.lisAdm th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.lisAdm .btn{padding:4px 8px;font-size:12px}
+.lisMsg{font-size:12.5px;margin-top:8px;min-height:1em}
+.lisBox a.btn,#akunBody a.btn{text-decoration:none;color:inherit}
+</style>
+<script>/* v72 Akun, uji coba 3 bulan, dan langganan PRO (Firebase login Google). Status disalin ke perangkat agar jalan offline. */
+(function () {
+  // Saklar utama: ubah ke false untuk mematikan semua kunci PRO (kembali seperti v71).
+  const LIS_AKTIF = true;
+  const FB_VER = '13.5.0';
+  const FB_CFG = {
+    apiKey: 'AIzaSyDRUPU19yGsu8Ij8TIJrDjScf_aMsfnVSU',
+    authDomain: 'loadicator-hsg.firebaseapp.com',
+    projectId: 'loadicator-hsg',
+    storageBucket: 'loadicator-hsg.firebasestorage.app',
+    messagingSenderId: '534566542412',
+    appId: '1:534566542412:web:f2f414f2f9a4f2396de8e9'
+  };
+  const HARI = 864e5, UJI_HARI = 90, SINKRON_HARI = 30;
+  const HARGA = 'Rp150.000/bulan atau Rp1.500.000/tahun';
+  const KEY = 'hsgLis1';
+  // Menu PRO penuh, kartu PRO sebagian, halaman laporan gratis.
+  const PRO_VIEWS = ['opsi', 'sepatu', 'denah', 'survey', 'teks', 'evaluasi', 'tiba', 'setelan'];
+  const PRO_CARDS = { ringkasan: ['#tCrit', '#gzMini'], stabilitas: ['#gzBig', '#tCrit2', '#tGz'], data: ['#fXls', '#tFixed', '#parFields', '#calcCard'] };
+  const FREE_PAGES = [11, 5, 7];
+  const host = location.hostname || '';
+  // Pratinjau di Claude (artefak): login Google tidak bisa berjalan di sana, jadi kunci tidak dipasang.
+  const PRATINJAU = /claude\.ai$|claudeusercontent\.com$|claude\.site$/.test(host);
+
+  const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const tgl = ms => ms ? new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const store = c => { try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch (e) {} };
+  let C = load(), FB = null, fbErr = '', busy = false, msg = '';
+
+  // Waktu efektif: tidak pernah mundur dari waktu terakhir yang tercatat (menahan jam HP yang dimundurkan).
+  function now() {
+    const n = Date.now(); if (!C) return n;
+    const e = Math.max(n, C.seen || 0, C.srv || 0);
+    if (e > (C.seen || 0) + 60e3) { C.seen = e; store(C); }
+    return e;
+  }
+  function status() {
+    if (!LIS_AKTIF) return { k: 'off', pro: true, t: 'Kunci dimatikan' };
+    if (PRATINJAU) return { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
+    if (!C || !C.uid) return { k: 'belum', pro: false, t: 'Belum masuk' };
+    const e = now(), ujiS = (C.mulai || 0) + UJI_HARI * HARI;
+    if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
+    if (C.admin) return { k: 'admin', pro: true, t: 'Admin' };
+    if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: 'PRO', s: C.pro };
+    if (C.mulai && ujiS > e) return { k: 'uji', pro: true, t: 'Uji coba', s: ujiS, sisa: Math.ceil((ujiS - e) / HARI) };
+    return { k: 'gratis', pro: false, t: 'Gratis', why: C.pro ? 'Langganan PRO berakhir ' + tgl(C.pro) + '.' : 'Masa uji coba berakhir ' + tgl(ujiS) + '.' };
+  }
+  window.hsgLis = { status, pro: () => status().pro };
+
+  /* ---------- Firebase (hanya saat online) ---------- */
+  async function fb() {
+    if (FB) return FB;
+    const b = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+    const [A, U, F] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-auth.js'), import(b + 'firebase-firestore.js')]);
+    const app = A.initializeApp(FB_CFG), auth = U.getAuth(app), db = F.getFirestore(app);
+    FB = { U, F, auth, db };
+    U.onAuthStateChanged(auth, u => { if (u) sync(u).catch(e => { msg = 'Gagal memperbarui status: ' + (e.code || e.message); refresh(); }); });
+    return FB;
+  }
+  async function sync(u) {
+    const { F, db } = FB, ref = F.doc(db, 'users', u.uid), base = { email: u.email || '', nama: u.displayName || '' };
+    let s = await F.getDoc(ref);
+    if (!s.exists()) await F.setDoc(ref, Object.assign({ paket: 'uji', mulai: F.serverTimestamp(), terakhir: F.serverTimestamp() }, base));
+    else await F.updateDoc(ref, Object.assign({ terakhir: F.serverTimestamp() }, base));
+    s = await F.getDoc(ref);
+    const d = s.data() || {}, ms = x => x && x.toMillis ? x.toMillis() : 0;
+    let adm = false; try { adm = (await F.getDoc(F.doc(db, 'admin', u.uid))).exists(); } catch (e) {}
+    const srv = ms(d.terakhir) || Date.now();
+    C = { uid: u.uid, email: d.email || base.email, nama: d.nama || base.nama, mulai: ms(d.mulai), pro: ms(d.proSampai), paket: d.paket || 'uji', admin: adm, srv, seen: srv };
+    store(C); msg = ''; refresh();
+  }
+  async function masuk() {
+    if (busy) return; busy = true; msg = 'Membuka login Google…'; refresh();
+    try {
+      const { U, auth } = await fb(), p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await U.signInWithPopup(auth, p); }
+      catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || '')) { try { sessionStorage.setItem('hsgLisRd', '1'); } catch (x) {} await U.signInWithRedirect(auth, p); } else throw e; }
+    } catch (e) {
+      msg = !navigator.onLine ? 'Tidak ada sinyal. Login hanya bisa saat online.' : /unauthorized-domain/.test(e.code || '') ? 'Alamat ini belum diizinkan di Firebase (Authorized domains).' : /popup-closed|cancelled/.test(e.code || '') ? 'Login dibatalkan.' : 'Login gagal: ' + (e.code || e.message);
+    }
+    busy = false; refresh();
+  }
+  async function keluar() {
+    try { if (FB) await FB.U.signOut(FB.auth); } catch (e) {}
+    C = null; store(null); msg = 'Sudah keluar. Status lisensi di perangkat ini dihapus.'; refresh();
+  }
+  async function perbarui() {
+    msg = 'Memperbarui…'; refresh();
+    try { const { auth } = await fb(); if (auth.currentUser) await sync(auth.currentUser); else msg = 'Belum masuk di perangkat ini. Ketuk Masuk dengan Google.'; }
+    catch (e) { msg = navigator.onLine ? 'Gagal: ' + (e.code || e.message) : 'Tidak ada sinyal.'; }
+    refresh();
+  }
+  // Saat dibuka dengan sinyal dan sudah pernah masuk, perbarui status diam-diam.
+  function autoSync() { let rd = false; try { rd = !!sessionStorage.getItem('hsgLisRd'); sessionStorage.removeItem('hsgLisRd'); } catch (x) {} if (LIS_AKTIF && !PRATINJAU && (C || rd) && navigator.onLine) fb().catch(e => { fbErr = e.message; }); }
+
+  /* ---------- tampilan kunci ---------- */
+  function gateHTML(small) {
+    const s = status();
+    const tombol = s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
+    const ket = s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
+    return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
+  }
+  function gate(el, small) {
+    let g = el.querySelector(':scope>.lisGate');
+    if (!g) { g = document.createElement('div'); g.className = 'lisGate'; if (small) el.appendChild(g); else el.insertBefore(g, el.firstChild); }
+    g.innerHTML = gateHTML(small);
+  }
+  function apply() {
+    const pro = status().pro;
+    document.body.classList.toggle('lisNo', !pro);
+    PRO_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; s.classList.toggle('lisLocked', !pro); if (!pro) gate(s, false); });
+    Object.values(PRO_CARDS).flat().forEach(q => { const e = document.querySelector(q); const c = e && (e.classList.contains('card') ? e : e.closest('.card')); if (!c) return; c.classList.toggle('lisLocked', !pro); if (!pro) gate(c, true); });
+    const nav = document.querySelector('nav.tabs .wrap'), a = nav && nav.querySelector('a[href="#admin"]'), adm = !!(C && C.admin && !PRATINJAU);
+    if (adm && !a && nav) { const x = document.createElement('a'); x.href = '#admin'; x.textContent = 'Admin'; nav.appendChild(x); } else if (!adm && a) a.remove();
+  }
+  // Tanda PRO di menu atas dan lembar menu HP (hanya saat terkunci).
+  (function () {
+    const st = document.createElement('style'), sel = PRO_VIEWS.map(v => `body.lisNo nav.tabs a[href="#${v}"]::after,body.lisNo .si[data-v="${v}"] span::after`).join(',');
+    st.textContent = sel + '{content:" 🔒";font-size:.85em}';
+    document.head.appendChild(st);
+  })();
+
+  /* ---------- laporan: halaman PRO dan stabilitas tanpa GZ/IMO ---------- */
+  if (typeof pageOff === 'function') { const _po = pageOff; pageOff = function (p) { if (!status().pro && !FREE_PAGES.includes(p.id)) return 'PRO'; return _po(p); }; }
+  if (typeof pStab === 'function') {
+    const _ps = pStab;
+    pStab = function () {
+      const h = _ps(); if (status().pro) return h;
+      const d = document.createElement('div'); d.innerHTML = h;
+      d.querySelectorAll('.gzl,svg,div.stt').forEach(e => e.remove());
+      d.querySelectorAll('table').forEach(t => { const x = t.textContent; if (/Criteria check|KN \(m\)/.test(x)) t.remove(); else if (/IMO \/ LOAD LINE CHECK/.test(x)) { let go = false; [...t.rows].forEach(r => { if (/IMO \/ LOAD LINE CHECK/.test(r.textContent)) go = true; if (go) r.remove(); }); } });
+      d.querySelectorAll('h3').forEach(e => { if (/Righting arm curve|KN dan GZ/.test(e.textContent)) e.remove(); });
+      d.insertAdjacentHTML('beforeend', '<p class="muted" style="font-size:9px;margin-top:6px">Kurva GZ dan kriteria IMO (IS Code 2008) tersedia di versi PRO Loadikator.</p>');
+      return d.innerHTML;
+    };
+  }
+
+  /* ---------- menu Akun dan Admin ---------- */
+  function addView(id, label, link) {
+    if (!VIEWS.includes(id)) VIEWS.push(id);
+    const nav = document.querySelector('nav.tabs .wrap');
+    if (link && nav && !nav.querySelector(`[href="#${id}"]`)) { const a = document.createElement('a'); a.href = '#' + id; a.textContent = label; nav.appendChild(a); }
+    if (!document.getElementById('v-' + id)) { const s = document.createElement('section'); s.className = 'view'; s.id = 'v-' + id; s.hidden = true; s.innerHTML = `<div class="wrap" id="${id}Body"></div>`; document.querySelector('main').appendChild(s); }
+  }
+  addView('akun', 'Akun', true);
+  addView('admin', 'Admin', false);
+
+  function renderAkun() {
+    const el = document.getElementById('akunBody'); if (!el) return;
+    const s = status(), cls = s.pro ? (s.k === 'uji' ? 'uji' : 'pro') : 'no';
+    const kv = [];
+    if (C && C.uid) {
+      kv.push(['Akun', esc2(C.nama || '') + (C.email ? ' · ' + esc2(C.email) : '')]);
+      kv.push(['Uji coba', tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + UJI_HARI * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
+      kv.push(['PRO sampai', C.pro ? tgl(C.pro) : '—']);
+      kv.push(['Terakhir diperbarui', tgl(C.srv) + ` (wajib online paling lambat ${SINKRON_HARI} hari sekali)`]);
+      kv.push(['UID', `<span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
+    }
+    const tb = [];
+    if (s.k === 'pratinjau' || s.k === 'off') tb.push('');
+    else if (!C || !C.uid) tb.push('<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>');
+    else { tb.push('<button class="btn pri" data-lis="perbarui">Perbarui status</button>', '<button class="btn" data-lis="keluar">Keluar</button>'); if (C.admin) tb.push('<a class="btn" href="#admin">Halaman admin</a>'); }
+    el.innerHTML = `<div class="card"><header><h2>Akun &amp; langganan</h2><span class="lisSt ${cls}">${esc2(s.t)}</span></header>
+      ${s.k === 'pratinjau' ? '<p class="hnote">Ini pratinjau di Claude. Login dan kunci PRO hanya berjalan di alamat GitHub Pages (tedskaeson.github.io/HSG_Loadicator).</p>' : ''}
+      ${kv.length ? `<div class="lisKv">${kv.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>` : ''}
+      ${s.why ? `<p class="hnote">${esc2(s.why)}</p>` : ''}
+      <div class="row" style="display:flex;flex-wrap:wrap;gap:8px">${tb.join('')}</div>
+      <div class="lisMsg" role="status">${esc2(msg)}</div></div>
+      <div class="card"><header><h3>Cara kerja</h3></header><div class="hnote" style="font-size:13px;line-height:1.6">
+      • Masuk dengan Google sekali saat online. Uji coba gratis ${UJI_HARI} hari (3 bulan) semua fitur dimulai sejak masuk pertama.<br>
+      • Status disimpan di perangkat, jadi aplikasi tetap jalan tanpa sinyal. Buka aplikasi saat online paling lambat ${SINKRON_HARI} hari sekali agar status diperbarui.<br>
+      • Setelah uji coba, fitur bertanda 🔒 butuh PRO (${HARGA}). Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan laporan hal. 11, 5, 7 tetap gratis.<br>
+      • Isian dan berkas .cld sampean tidak hilang saat fitur terkunci.</div></div>`;
+  }
+  let ADM = { rows: null, msg: '' };
+  async function admLoad() {
+    ADM.msg = 'Memuat daftar pengguna…'; renderAdmin();
+    try { const { F, db } = await fb(), q = await F.getDocs(F.collection(db, 'users')); ADM.rows = q.docs.map(d => ({ id: d.id, ...d.data() })); ADM.msg = ''; }
+    catch (e) { ADM.msg = 'Gagal: ' + (e.code || e.message); }
+    renderAdmin();
+  }
+  async function admSet(uid, act) {
+    const r = (ADM.rows || []).find(x => x.id === uid); if (!r) return;
+    const { F, db } = await fb(), cur = r.proSampai && r.proSampai.toMillis ? r.proSampai.toMillis() : 0, d = new Date(Math.max(Date.now(), cur));
+    let upd;
+    if (act === 'bln') { d.setMonth(d.getMonth() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
+    else if (act === 'thn') { d.setFullYear(d.getFullYear() + 1); upd = { paket: 'pro', proSampai: F.Timestamp.fromMillis(d.getTime()) }; }
+    else upd = { paket: 'uji', proSampai: null };
+    ADM.msg = 'Menyimpan…'; renderAdmin();
+    try { await F.updateDoc(F.doc(db, 'users', uid), upd); Object.assign(r, upd); ADM.msg = 'Tersimpan untuk ' + (r.email || uid) + '. Pengguna mendapat status baru saat aplikasinya online.'; }
+    catch (e) { ADM.msg = 'Gagal: ' + (e.code || e.message); }
+    renderAdmin();
+  }
+  function renderAdmin() {
+    const el = document.getElementById('adminBody'); if (!el) return;
+    if (!(C && C.admin) || PRATINJAU) { el.innerHTML = '<div class="card"><p class="hnote">Halaman ini hanya untuk admin.</p></div>'; return; }
+    if (ADM.rows === null && !/Memuat/.test(ADM.msg)) { setTimeout(admLoad, 0); }
+    const ms = x => x && x.toMillis ? x.toMillis() : 0, n = Date.now();
+    const rows = (ADM.rows || []).slice().sort((a, b) => ms(b.terakhir) - ms(a.terakhir)).map(r => {
+      const p = ms(r.proSampai), u = ms(r.mulai) + UJI_HARI * HARI, st = p > n ? `<span class="lisSt pro">PRO s/d ${tgl(p)}</span>` : u > n ? `<span class="lisSt uji">Uji s/d ${tgl(u)}</span>` : '<span class="lisSt no">Gratis</span>';
+      return `<tr><td><b>${esc2(r.nama || '—')}</b><br>${esc2(r.email || '')}</td><td>${st}<br><small>mulai ${tgl(ms(r.mulai))} · online ${tgl(ms(r.terakhir))}</small></td><td><button class="btn" data-adm="bln" data-uid="${esc2(r.id)}">+1 bulan</button> <button class="btn" data-adm="thn" data-uid="${esc2(r.id)}">+1 tahun</button> <button class="btn danger" data-adm="cabut" data-uid="${esc2(r.id)}">Cabut PRO</button></td></tr>`;
+    }).join('');
+    el.innerHTML = `<div class="card lisAdm"><header><h2>Admin langganan</h2><button class="btn" data-adm="muat">Muat ulang</button></header>
+      <p class="hnote">Setelah pembayaran masuk (transfer/QRIS), ketuk +1 bulan atau +1 tahun pada pengguna tersebut. Perpanjangan dihitung dari tanggal PRO terakhir bila masih aktif.</p>
+      <div class="lisMsg">${esc2(ADM.msg)}</div>
+      <div class="scroll"><table><tr><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>${rows || '<tr><td colspan="3" class="hnote">Belum ada data.</td></tr>'}</table></div></div>`;
+  }
+
+  /* ---------- sambungan ke aplikasi ---------- */
+  function refresh() { try { apply(); const a = ACTIVE(); if (a === 'akun') renderAkun(); if (a === 'admin') renderAdmin(); } catch (e) {} }
+  const _ra = renderActive;
+  renderActive = function () { _ra.apply(this, arguments); refresh(); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-lis],[data-adm]'); if (!b) return;
+    const k = b.getAttribute('data-lis'), a = b.getAttribute('data-adm');
+    if (k === 'masuk') masuk(); else if (k === 'keluar') keluar(); else if (k === 'perbarui') perbarui();
+    else if (k === 'uid' && C) { try { navigator.clipboard.writeText(C.uid); msg = 'UID disalin.'; } catch (er) { msg = 'Salin manual: ' + C.uid; } refresh(); }
+    else if (a === 'muat') admLoad(); else if (a) admSet(b.getAttribute('data-uid'), a);
+  });
+  window.addEventListener('online', autoSync);
+  setInterval(() => { if (status().pro === document.body.classList.contains('lisNo')) refresh(); }, 60e3);
+  route();
+  setTimeout(autoSync, 2500);
 })();
 </script>
 </body></html>
