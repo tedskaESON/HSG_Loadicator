@@ -6439,4 +6439,54 @@ function mtCount() { let e20 = 0, e40 = 0; try { for (const sl of R.cargo.slots)
 try { $$('#bayGrid input').forEach(paintCell); renderActive(); } catch (e) {}
 </script>
 
+<style>/* v67 HP: header ringkas + menu ☰ */
+#mNavBtn{display:none}
+@media (max-width:640px),(max-height:480px) and (pointer:coarse){
+header.top>.wrap{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:4px 10px!important;padding-block:6px!important;align-items:center}
+#mNavBtn{display:inline-flex;align-items:center;gap:6px;grid-column:1;grid-row:1;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 13px/1.2 inherit;cursor:pointer;max-width:46vw;white-space:nowrap}
+#mNavBtn .mb{font-size:18px;line-height:1}#mNavBtn .mt{overflow:hidden;text-overflow:ellipsis}
+header.top .brand{grid-column:2;grid-row:1;min-width:0}
+header.top .brand h1{font-size:15px!important;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .brand .sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+header.top #hPol{display:none!important}
+header.top .readout{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 8px!important}
+header.top .ro{min-width:0}header.top .ro .lbl{font-size:9px;letter-spacing:.03em}
+header.top .ro b{font-size:12.5px!important;white-space:nowrap}header.top .ro b small{font-size:9px;margin-left:1px}
+header.top>.wrap>#fileChip,header.top>.wrap>#rkChip,header.top>.wrap>.pill{grid-column:1/-1}
+header.top>.wrap>#rkChip,header.top>.wrap>.pill{display:none}
+#mChips{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+#mChips>*{flex:none;margin:0!important;font-size:11px!important;padding:2px 8px!important}
+header.top:not(.mopen) #fileChip,header.top:not(.mopen) nav.tabs{display:none!important}
+header.top.mopen #fileChip{justify-self:start;max-width:100%}
+header.top.mopen #hPol{display:block!important}
+header.top.mopen nav.tabs{max-height:60vh;overflow-y:auto}
+header.top.mopen nav.tabs .wrap{display:grid!important;grid-template-columns:1fr 1fr;gap:0 6px;overflow:visible}
+header.top.mopen nav.tabs a{padding:11px 10px;border-bottom:1px solid var(--line-2);border-left:3px solid transparent;white-space:normal}
+header.top.mopen nav.tabs a[aria-current="page"]{border-left-color:var(--accent);border-bottom-color:var(--line-2);font-weight:700}
+}
+@media (min-width:600px) and (max-height:480px),(min-width:600px) and (max-width:640px){header.top .readout{grid-template-columns:repeat(8,minmax(0,1fr))}}
+</style>
+<script>/* v67 HP: tombol menu ☰ */
+(function () {
+  const hd = document.querySelector('header.top'), top = hd && hd.querySelector(':scope>.wrap'); if (!top || document.getElementById('mNavBtn')) return;
+  const b = document.createElement('button'); b.id = 'mNavBtn'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'Menu bagian');
+  b.innerHTML = '<span class="mb">☰</span><span class="mt"></span>'; top.insertBefore(b, top.firstChild);
+  const ch = document.createElement('div'); ch.id = 'mChips'; top.appendChild(ch);
+  const mq = matchMedia('(max-width:640px),(max-height:480px) and (pointer:coarse)');
+  const name = () => { const a = hd.querySelector('nav.tabs a[aria-current="page"]'); const t = a ? a.textContent.replace(/online$/, '').trim() : 'Menu', m = b.querySelector('.mt'); if (m.textContent !== t) m.textContent = t; };
+  const set = o => { hd.classList.toggle('mopen', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); const mb = b.querySelector('.mb'), t = o ? '✕' : '☰'; if (mb.textContent !== t) mb.textContent = t; };
+  // Chip level/status/online: di HP dipindah ke satu baris; di layar lebar dikembalikan.
+  const chips = () => { const ids = ['rkChip', 'hStatus', 'netBadge']; ids.forEach(id => { const e = document.getElementById(id); if (!e) return; if (mq.matches) { if (e.parentNode !== ch) ch.appendChild(e); } else if (e.parentNode === ch) top.insertBefore(e, ch); }); const d = mq.matches ? '' : 'none'; if (ch.style.display !== d) ch.style.display = d; };
+  b.addEventListener('click', e => { e.stopPropagation(); set(!hd.classList.contains('mopen')); });
+  hd.querySelector('nav.tabs').addEventListener('click', e => { if (e.target.closest('a')) setTimeout(() => { set(false); name(); }, 0); });
+  document.addEventListener('click', e => { if (hd.classList.contains('mopen') && !hd.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  addEventListener('hashchange', () => setTimeout(name, 0));
+  new MutationObserver(() => { name(); chips(); }).observe(top, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+  (mq.addEventListener ? mq.addEventListener('change', () => { set(false); chips(); }) : mq.addListener(() => { set(false); chips(); }));
+  // Bilah alarm menempel tepat di bawah header walau tinggi header berubah.
+  try { new ResizeObserver(() => { const bar = document.getElementById('alarmBar'); if (bar) bar.style.top = hd.offsetHeight + 'px'; }).observe(hd); } catch (e) {}
+  name(); chips();
+})();
+</script>
 </body></html>
