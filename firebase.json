@@ -10,7 +10,8 @@
       ".firebase/**",
       "**/.*",
       "**/node_modules/**",
-      "bayar/**"
+      "bayar/**",
+      "firestore.rules"
     ],
     "headers": [
       {

@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function masuk() { return request.auth != null; }
+    function admin() { return masuk() && exists(/databases/$(database)/documents/admin/$(request.auth.uid)); }
+
+    match /users/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || admin());
+      allow create: if masuk() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nama', 'paket', 'mulai', 'terakhir', 'panggilan', 'avatar'])
+        && request.resource.data.paket == 'uji'
+        && request.resource.data.mulai == request.time
+        && request.resource.data.terakhir == request.time;
+      allow update: if admin() || (masuk() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'nama', 'terakhir', 'panggilan', 'avatar', 'sandi'])
+        && (!('terakhir' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.terakhir == request.time)
+        && (!('panggilan' in request.resource.data) || (request.resource.data.panggilan is string && request.resource.data.panggilan.size() <= 30))
+        && (!('avatar' in request.resource.data) || (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 60000))
+        && (!('sandi' in request.resource.data) || (request.resource.data.sandi is string && request.resource.data.sandi.size() == 64)));
+      allow delete: if admin();
+    }
+
+    match /admin/{uid} {
+      allow read: if masuk() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /komentar/{id} {
+      allow read: if masuk() && (resource.data.tampil == true || resource.data.uid == request.auth.uid || admin());
+      allow create: if masuk()
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'avatar', 'teks', 'waktu', 'tampil'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tampil == true
+        && request.resource.data.waktu == request.time
+        && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 60000
+        && request.resource.data.teks is string && request.resource.data.teks.size() > 0 && request.resource.data.teks.size() <= 1000;
+      allow update: if admin() || (masuk() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teks', 'diedit'])
+        && request.resource.data.diedit == request.time
+        && request.resource.data.teks is string && request.resource.data.teks.size() > 0 && request.resource.data.teks.size() <= 1000);
+      allow delete: if admin();
+    }
+
+    // v77 Galeri: semua orang boleh melihat; pengguna masuk boleh memposting;
+    // pemilik menghapus postingannya sendiri, admin boleh menghapus semua.
+    match /galeri/{id} {
+      allow read: if true;
+      allow create: if masuk()
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'avatar', 'jenis', 'judul', 'ket', 'mini', 'n', 'ukuran', 'mime', 'kampanye', 'siap', 'waktu'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.waktu == request.time
+        && request.resource.data.siap == false
+        && request.resource.data.jenis in ['foto', 'video']
+        && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 40
+        && request.resource.data.judul is string && request.resource.data.judul.size() <= 80
+        && request.resource.data.ket is string && request.resource.data.ket.size() <= 500
+        && request.resource.data.mini is string && request.resource.data.mini.size() <= 90000
+        && (request.resource.data.kampanye == false || admin());
+      allow update: if admin() || (masuk() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['judul', 'ket', 'siap']));
+      allow delete: if admin() || (masuk() && resource.data.uid == request.auth.uid);
+
+      match /isi/{n} {
+        allow read: if true;
+        allow create: if masuk()
+          && get(/databases/$(database)/documents/galeri/$(id)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 900000;
+        allow delete: if admin() || (masuk() && exists(/databases/$(database)/documents/galeri/$(id))
+          && get(/databases/$(database)/documents/galeri/$(id)).data.uid == request.auth.uid);
+      }
+    }
+
+    match /config/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+  }
+}

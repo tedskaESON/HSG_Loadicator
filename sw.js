@@ -1,5 +1,5 @@
 /* Service worker Loadikator HSG: simpan aplikasi untuk offline, perbarui sendiri saat ada sinyal. */
-const VER = 'hsg-v76';
+const VER = 'hsg-v77';
 const APP = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIB = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
@@ -40,6 +40,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   // Pemberitahuan pembaruan selalu dari jaringan, tidak dari cache.
   if (u.origin === location.origin && u.pathname.endsWith('/pembaruan.json')) return;
+  // Video/foto galeri: langsung dari jaringan (berkas besar, permintaan Range), tidak disimpan di cache.
+  if (u.origin === location.origin && u.pathname.includes('/galeri/')) return;
   // Halaman aplikasi: jaringan dulu (versi terbaru), cadangan dari cache bila tanpa sinyal.
   if (u.origin === location.origin) {
     const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');

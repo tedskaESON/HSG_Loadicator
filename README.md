@@ -2,7 +2,7 @@
 
 Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Segar dalam satu berkas `index.html`.
 
-- Versi: v76 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
+- Versi: v77 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
 - Buka langsung: https://loadicator-hsg.web.app/ (Firebase Hosting). Alamat lama GitHub Pages menampilkan pemberitahuan pindah alamat.
 - Isian pengguna tersimpan di browser masing-masing perangkat. Untuk pindah perangkat, gunakan menu Berkas (Simpan/Buka `.cld`).
 - Tampilan 3D memuat three.js dari CDN. Di GitHub Pages, `sw.js` (service worker) menyimpannya bersama aplikasi saat pertama dibuka dengan internet, sesudah itu jalan tanpa sinyal.
@@ -17,3 +17,6 @@ Terbit otomatis: setiap push ke `main`, GitHub Action `.github/workflows/firebas
 Pembayaran PRO otomatis (v76): folder `bayar/` berisi server kecil (Cloudflare Worker, gratis) yang membuat tagihan Midtrans (QRIS, GoPay, ShopeePay, dll.) dan, setelah Midtrans mengabarkan lunas, menambah `proSampai` pengguna di Firestore (+1 bulan Rp150.000 / +1 tahun Rp1.500.000). Diterbitkan oleh `.github/workflows/bayar-worker.yml`, butuh secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `MIDTRANS_SERVER_KEY`, `FIREBASE_ADMIN_SA`. Panduan lengkap: `bayar/PANDUAN.md`.
 
 Pemberitahuan pembaruan (v76): sebelum memperbarui, ubah `pembaruan.json` menjadi `{"aktif": true, "menit": 10, "pesan": "", "mulai": <waktu sekarang dalam milidetik>}` lalu push; pengguna melihat kotak "Aplikasi sedang dalam pembaruan". Setelah selesai, kembalikan `"aktif": false`. Admin juga bisa menyalakannya dari halaman Admin aplikasi (disimpan di Firestore `config/pemeliharaan`).
+
+
+Beranda, panduan, dan galeri (v77): aplikasi dibuka di halaman Beranda (Ship Particular, ikon menu cepat, galeri, panduan unduh). Video kampanye ada di folder `galeri/` (Firebase Hosting) dan didaftarkan di `KAMPANYE` dalam `index.html`. Postingan pengguna disimpan di Firestore `galeri/{id}` dan potongannya di `galeri/{id}/isi/{n}` (gratis, tanpa Firebase Storage). Aturan server ada di `firestore.rules` (bagian galeri wajib dipasang di Firebase Console > Firestore > Rules).

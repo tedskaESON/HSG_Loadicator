@@ -828,7 +828,7 @@ function recompute() {
   save();
   renderHeader(); renderActive();
 }
-const ACTIVE = () => (location.hash || '#ringkasan').slice(1);
+const ACTIVE = () => (location.hash || '#beranda').slice(1);
 function renderActive() {
   const a = ACTIVE();
   if (a === 'ringkasan') renderSummary();
@@ -1407,7 +1407,7 @@ $('#colorMode').addEventListener('change', e => { V3.mode = e.target.value; upda
 /* ---------- routing ---------- */
 const VIEWS = ['ringkasan', 'bayplan', 'tangki', 'stabilitas', 'visual', 'denah', 'sepatu', 'survey', 'tipe', 'evaluasi', 'setelan', 'data'];
 function route() {
-  let a = ACTIVE(); if (!VIEWS.includes(a)) a = 'ringkasan';
+  let a = ACTIVE(); if (!VIEWS.includes(a)) a = VIEWS.includes('beranda') ? 'beranda' : 'ringkasan';
   VIEWS.forEach(v => { $('#v-' + v).hidden = v !== a; });
   $$('nav.tabs a').forEach(x => x.setAttribute('aria-current', x.getAttribute('href') === '#' + a ? 'page' : 'false'));
   renderActive();
@@ -6694,9 +6694,12 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     copy: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/>',
     install: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/>',
+    beranda: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    galeri: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'
   };
   const G = [
+    ['Beranda', '#DDF0EE', '#0E6B62', ['beranda', 'galeri']],
     ['Muatan', '#FFF0D4', '#B86A00', ['bayplan', 'opsi', 'tipe', 'plug', 'sepatu']],
     ['Kapal & Tangki', '#E2EEF8', '#2A6EA6', ['tangki', 'denah', 'survey', 'stabilitas', 'visual']],
     ['Laporan', '#E1F3E7', '#1C7F47', ['ringkasan', 'teks', 'evaluasi', 'tiba']],
@@ -6711,7 +6714,7 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
   let pushed = false, pending = null;
   function build() {
     const links = [...nav.querySelectorAll('a[href^="#"]')], lab = {}; links.forEach(a => { lab[a.getAttribute('href').slice(1)] = a.textContent.replace(/(butuh )?online$/, '').trim(); });
-    const cur = (location.hash || '#ringkasan').slice(1), used = new Set(); let h = '';
+    const cur = (location.hash || '#beranda').slice(1), used = new Set(); let h = '';
     G.forEach(([t, bg, fg, ks]) => { const it = ks.filter(k => lab[k]); it.forEach(k => used.add(k)); if (it.length) h += `<section><h3>${t}</h3><div class="sg">${it.map(k => `<button type="button" class="si${k === cur ? ' on' : ''}" data-v="${k}" data-k="${(lab[k] + ' ' + (KW[k] || '')).toLowerCase()}">${ic(k, bg, fg)}<span>${lab[k]}</span></button>`).join('')}</div></section>`; });
     const rest = Object.keys(lab).filter(k => !used.has(k)); if (rest.length) h += `<section><h3>Lainnya</h3><div class="sg">${rest.map(k => `<button type="button" class="si${k === cur ? ' on' : ''}" data-v="${k}" data-k="${lab[k].toLowerCase()}">${ic(k, '#EEF1F1', '#4B5563')}<span>${lab[k]}</span></button>`).join('')}</div></section>`;
     const F = [['open', 'Buka berkas', 'buka open cld esn'], ['save', 'Simpan', 'simpan save'], ['as', 'Simpan sebagai', 'simpan sebagai save as nama'], ['hist', 'Riwayat', 'riwayat history versi']];
@@ -7491,6 +7494,334 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   if (ls(PEND)) [6e3, 20e3, 60e3].forEach(t => setTimeout(() => { if (ls(PEND)) cek(true); }, t));
   window.addEventListener('pageshow', e => { if (e.persisted) { B.busy = false; X.refresh(); } });
   X.refresh();
+})();
+</script>
+<style>/* v77 Beranda (Ship Particular), panduan, galeri, bilah bawah HP */
+#v-beranda .wrap,#v-galeri .wrap{max-width:1100px}
+.bhHero{position:relative;border-radius:18px;overflow:hidden;min-height:190px;color:#fff;background:#0E6B62 center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 18px 16px;box-shadow:0 6px 22px rgba(14,107,98,.25)}
+.bhHero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,58,52,.35) 0%,rgba(6,58,52,.6) 40%,rgba(4,40,36,.94) 100%)}
+.bhHero>*{position:relative}
+.bhHero .hi{font-size:13px;opacity:.92}.bhHero .nm{font-size:15px;font-weight:700;color:#BFF3D2;margin-bottom:8px}
+.bhHero h2{margin:0;font-size:26px;letter-spacing:.5px;line-height:1.1}.bhHero .vy{font-size:12.5px;opacity:.9;margin-top:4px}
+.bhHero .ava{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:24px;text-decoration:none;color:#0E6B62;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.bhTag{display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bhTag span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 9px;font-size:11.5px}
+.bhCar{margin:14px 0 4px;position:relative}
+.bhTrack{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px}
+.bhTrack::-webkit-scrollbar{display:none}
+.bhSl{flex:0 0 86%;max-width:520px;scroll-snap-align:center;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#13222B;cursor:pointer;border:0;padding:0;color:#fff;text-align:left}
+.bhSl img{width:100%;height:100%;object-fit:cover;display:block}
+.bhSl .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:13px;font-weight:700}
+.bhSl .cap small{display:block;font-weight:400;opacity:.85;font-size:11px}
+.bhSl .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:24px}
+.bhDots{display:flex;justify-content:center;gap:5px;margin-top:8px}.bhDots i{width:6px;height:6px;border-radius:50%;background:#C9D6D3}.bhDots i.on{background:#0E6B62;width:16px;border-radius:4px}
+.bhIc{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin:14px 0 4px}
+.bhIc a,.bhIc button{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);font:inherit;font-size:12px;background:none;border:0;cursor:pointer;padding:0;text-align:center;line-height:1.2}
+.bhIc i{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--b);color:var(--c)}
+.bhIc svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bhSec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}.bhSec h3{margin:0;font-size:17px}.bhSec a{font-size:13px;color:#0E6B62;text-decoration:none;font-weight:600}
+.bhSp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bhSp div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.bhSp span{display:block;font-size:11px;color:var(--muted)}.bhSp b{display:block;font-size:14px;overflow-wrap:anywhere}
+.bhPd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#E6F4EC,#F4FAF6);border:1px solid #CFE7D8;border-radius:14px;padding:12px 14px;color:#13222B}
+.bhPd .ic{font-size:30px}.bhPd .tx{flex:1;min-width:180px}.bhPd .tx b{display:block;font-size:15px}.bhPd .tx small{color:#4B5B57}
+.bhQ{text-align:center;color:var(--muted);font-style:italic;font-size:13px;margin:22px 10px 8px}
+.glGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.glIt{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#13222B;border:0;padding:0;cursor:pointer;color:#fff}
+.glIt img{width:100%;height:100%;object-fit:cover;display:block}
+.glIt .nb{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.55);border-radius:10px;padding:1px 7px;font-size:10.5px}
+.glIt .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:11.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glIt .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px;text-shadow:0 1px 6px #000}
+.glNo{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:34px;background:#24404E}
+.glChip{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.glChip button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}.glChip button[aria-pressed=true]{background:#0E6B62;color:#fff;border-color:#0E6B62}
+#glView{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.92);display:flex;flex-direction:column;color:#fff}
+#glView[hidden]{display:none}
+#glView .gvh{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
+#glView .gvh b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#glView .gvh button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+#glView .gvb{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px}
+#glView .gvb img,#glView .gvb video{max-width:100%;max-height:100%;object-fit:contain;background:#000}
+#glView .gvf{padding:8px 14px calc(12px + env(safe-area-inset-bottom,0px));font-size:13px;line-height:1.45;max-height:30vh;overflow:auto}
+#glView .gvf small{opacity:.75}
+.glFm label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.glFm input[type=text],.glFm textarea{font:inherit;font-size:14px;color:var(--ink);padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.glFm textarea{min-height:60px}
+.glPv{margin-top:8px;max-height:220px;display:flex;justify-content:center;background:#000;border-radius:8px;overflow:hidden}.glPv img,.glPv video{max-width:100%;max-height:220px}
+.glBar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.glBar i{display:block;height:100%;background:#0E6B62;width:0}
+#bNav{display:none}
+@media (max-width:640px),(max-height:480px) and (pointer:coarse){
+  #bNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--panel,#fff);border-top:1px solid var(--line,#dde);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+  #bNav a,#bNav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font:inherit;font-size:11px;color:var(--muted,#667);text-decoration:none;background:none;border:0;cursor:pointer}
+  #bNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #bNav [aria-current=page]{color:#0E6B62;font-weight:700}
+  body.hasBn main{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  body.hasBn #optBar,body.hasBn #clipBar,body.hasBn #fixBar{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  body.hasBn #pwaBar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  body.hasBn #toast59{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .bhHero h2{font-size:22px}
+}
+@media print{#bNav,#glView{display:none!important}}
+</style>
+<script>/* v77 Beranda bergaya Ship Particular, panduan (unduh), galeri (kampanye, foto kapal, postingan pengguna di Firestore), bilah bawah HP */
+(function () {
+  const L = window.hsgLis || {}, e2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tgl = t => { try { return t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { return ''; } };
+  const user = () => (L.C ? L.C() : null);
+  const HOST = /(^|\.)loadicator-hsg\.(web|firebaseapp)\.app$/.test(location.hostname) || location.hostname === 'localhost' ? '' : 'https://loadicator-hsg.web.app/';
+  /* Video kampanye: berkas di Firebase Hosting (folder galeri/). Tambah entri baru di sini. */
+  const KAMPANYE = [
+    { id: 'k01', jenis: 'video', judul: 'Small Leak, Big Risk, Quick Action', ket: 'Video kampanye keselamatan kru SPIL.', src: 'galeri/kampanye-01.mp4', poster: 'galeri/kampanye-01.jpg', waktu: Date.UTC(2026, 6, 5) },
+    { id: 'k02', jenis: 'video', judul: 'Uji Line Throwing Apparatus (LTA)', ket: 'Video kampanye: percobaan penembakan LTA dan pelajaran dari kegagalan tali.', src: 'galeri/kampanye-02.mp4', poster: 'galeri/kampanye-02.jpg', waktu: Date.UTC(2026, 11, 13) }
+  ];
+  const PT = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    bay: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 15h18M9 4v16M15 4v16"/>',
+    tank: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    gz: '<path d="M3 20h18"/><path d="M4 18c3-9 7-12 9-12s4 3 7 12"/>',
+    survey: '<path d="M12 3v18"/><path d="M8 7h4M8 11h4M8 15h4"/><path d="M4 21c2-1 4-1 8 0s6 1 8 0"/>',
+    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    teks: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    ship: '<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6"/><path d="M10 9V5h4v4"/>',
+    all: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    gal: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h7"/>'
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${PT[k]}</svg>`;
+
+  /* ---------- tampilan: beranda dan galeri ---------- */
+  function addView(id, label, first) {
+    if (!VIEWS.includes(id)) first ? VIEWS.unshift(id) : VIEWS.push(id);
+    const nav = document.querySelector('nav.tabs .wrap');
+    if (nav && !nav.querySelector(`[href="#${id}"]`)) { const a = document.createElement('a'); a.href = '#' + id; a.textContent = label; first ? nav.insertBefore(a, nav.firstChild) : nav.appendChild(a); }
+    if (!document.getElementById('v-' + id)) { const s = document.createElement('section'); s.className = 'view'; s.id = 'v-' + id; s.hidden = true; s.innerHTML = `<div class="wrap" id="${id}Body"></div>`; const m = document.querySelector('main'); first ? m.insertBefore(s, m.firstChild) : m.appendChild(s); }
+  }
+  addView('beranda', 'Beranda', true);
+  addView('galeri', 'Galeri', false);
+
+  const sapa = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; };
+  function spPick() {
+    const want = [['Nama kapal', 'Nama kapal'], ['Nomor IMO', 'IMO'], ['Call sign', 'Call sign'], ['Bendera saat ini', 'Bendera'], ['Operator', 'Operator'], ['Panjang keseluruhan (LOA)', 'LOA'], ['Lebar moulded', 'Lebar'], ['Tinggi (depth)', 'Tinggi (depth)'], ['Draft desain / summer', 'Draft summer'], ['Gross tonnage', 'GT'], ['Net tonnage', 'NT'], ['DWT summer (booklet)', 'DWT summer'], ['Total (GA)', 'Kapasitas'], ['Tahun bangun', 'Tahun bangun'], ['Galangan', 'Galangan'], ['Kelas', 'Kelas']];
+    let rows = []; try { spFacts().forEach(s => s.r.forEach(r => rows.push(r))); } catch (e) { rows = []; }
+    return want.map(([k, l]) => { const r = rows.find(x => x.k === k); if (!r) return null; const v = r.ed ? e2(r.v || '—') : String(r.v || '—'); return [l, v]; }).filter(Boolean);
+  }
+  function shipItems() {
+    let p = []; try { p = spPhotos(); } catch (e) {}
+    return p.map(x => ({ id: 'sp-' + x.k, jenis: 'foto', grup: 'kapal', judul: x.cap, ket: 'Ship Particular KM. Hijau Segar', src: x.src, mini: x.src }));
+  }
+  function kampItems() { return KAMPANYE.map(k => Object.assign({ grup: 'kampanye', mini: HOST + k.poster, url: HOST + k.src, nama: 'Admin' }, k)); }
+  function postItems() { return (G.rows || []).map(r => Object.assign({ grup: r.kampanye ? 'kampanye' : 'posting' }, r)); }
+  function allItems() { return kampItems().concat(postItems().filter(r => r.grup === 'kampanye'), shipItems(), postItems().filter(r => r.grup !== 'kampanye')); }
+
+  function thumb(it, i, cls) {
+    const img = it.mini ? `<img loading="lazy" src="${e2(it.mini)}" alt="">` : `<span class="glNo">${it.jenis === 'video' ? '🎬' : '🖼️'}</span>`;
+    const nb = it.grup === 'kampanye' ? 'Kampanye' : it.grup === 'kapal' ? 'Ship Particular' : (it.nama || 'Pengguna');
+    if (cls === 'sl') return `<button type="button" class="bhSl" data-gl="${i}">${img}${it.jenis === 'video' ? '<span class="play">▶</span>' : ''}<span class="cap">${e2(it.judul || '')}<small>${e2(nb)}</small></span></button>`;
+    return `<button type="button" class="glIt" data-gl="${i}">${img}<span class="nb">${e2(nb)}</span>${it.jenis === 'video' ? '<span class="play">▶</span>' : ''}<span class="cap">${e2(it.judul || '')}</span></button>`;
+  }
+  let LIST = [];
+  function renderBeranda() {
+    const el = document.getElementById('berandaBody'); if (!el) return;
+    if (G.rows === null && !G.busy) setTimeout(() => muat(false), 0);
+    const I = S.info || {}, C = user(), nm = C && (C.panggilan || (C.nama || '').split(' ')[0]) || 'Kru KM. Hijau Segar';
+    const ship = (I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. ');
+    let foto = ''; try { foto = SHIPIMG.foto1; } catch (e) {}
+    LIST = allItems(); const sl = LIST.slice(0, 8);
+    const IC = [['bayplan', 'Bayplan', 'bay', '#FFF0D4', '#B86A00'], ['tangki', 'Tangki', 'tank', '#E2EEF8', '#2A6EA6'], ['stabilitas', 'Stabilitas', 'gz', '#E2EEF8', '#2A6EA6'], ['survey', 'Draft Survey', 'survey', '#E2EEF8', '#2A6EA6'],
+      ['visual', 'Visual 3D', 'cube', '#ECE9F6', '#5B4BA0'], ['teks', 'Teks Laporan', 'teks', '#E1F3E7', '#1C7F47'], ['kapal', 'Ship Particular', 'ship', '#DDF0EE', '#0E6B62'], ['*', 'Semua Menu', 'all', '#E1F3E7', '#1C7F47']]
+      .filter(x => x[0] === '*' || VIEWS.includes(x[0]));
+    el.innerHTML = `<div class="bhHero" style="background-image:url('${foto}')">
+        <a class="ava" href="#akun" aria-label="Akun">${C && window.hsgAva ? window.hsgAva(C.avatar || '🙂', 42) : svg('user')}</a>
+        <div class="hi">${sapa()},</div><div class="nm">${e2(nm)}</div>
+        <h2>${e2(ship)}</h2><div class="vy">${e2(['Voy ' + (I.voy || '—'), I.pol, I.route].filter(Boolean).join(' · '))}</div>
+        <div class="bhTag"><span>IMO ${e2(I.imo || '—')}</span><span>${e2(I.callsign || '—')}</span><span>Container 797 TEU</span></div></div>
+      <div class="bhCar"><div class="bhTrack" id="bhTrack">${sl.map((it, i) => thumb(it, i, 'sl')).join('')}</div><div class="bhDots" id="bhDots">${sl.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
+      <div class="bhIc">${IC.map(([v, t, k, b, c]) => v === '*' ? `<button type="button" data-bh="menu"><i style="--b:${b};--c:${c}">${svg(k)}</i>${t}</button>` : `<a href="#${v}"><i style="--b:${b};--c:${c}">${svg(k)}</i>${t}</a>`).join('')}</div>
+      <div class="bhSec"><h3>Ship Particular</h3><a href="#kapal">Lihat lengkap →</a></div>
+      <div class="bhSp">${spPick().map(([k, v]) => `<div><span>${e2(k)}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="bhSec"><h3>Panduan aplikasi</h3></div>
+      <div class="bhPd"><span class="ic">📘</span><div class="tx"><b>Panduan mengoperasikan Loadikator</b><small>Langkah kerja dari isi data sampai laporan, berkas .cld, galeri, dan akun.</small></div>
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-bh="baca">Baca</button><button class="btn pri" data-bh="unduh">Unduh</button><button class="btn" data-bh="cetak">Cetak / PDF</button></div></div>
+      <div class="bhSec"><h3>Galeri</h3><a href="#galeri">Lihat semua →</a></div>
+      <div class="glGrid">${LIST.slice(0, 6).map((it, i) => thumb(it, i)).join('')}</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn pri" data-gp="1">+ Posting foto/video</button><span class="hnote" style="font-size:12px">${e2(G.msg || '')}</span></div>
+      <p class="bhQ">“Muatan yang benar, kapal yang selamat.”</p>`;
+    const tr = document.getElementById('bhTrack'), dots = document.getElementById('bhDots');
+    if (tr && dots) tr.onscroll = () => { const w = tr.firstElementChild ? tr.firstElementChild.offsetWidth + 10 : 1, k = Math.round(tr.scrollLeft / w); [...dots.children].forEach((d, i) => d.className = i === k ? 'on' : ''); };
+  }
+  let FIL = 'semua';
+  function renderGaleri() {
+    const el = document.getElementById('galeriBody'); if (!el) return;
+    if (G.rows === null && !G.busy) setTimeout(() => muat(false), 0);
+    LIST = allItems(); const C = user();
+    const sh = LIST.map((it, i) => [it, i]).filter(([it]) => FIL === 'semua' || it.grup === FIL);
+    const ch = [['semua', 'Semua'], ['kampanye', 'Kampanye'], ['kapal', 'Ship Particular'], ['posting', 'Postingan']];
+    el.innerHTML = `<div class="card"><header><h2>Galeri</h2><div style="display:flex;gap:6px"><button class="btn" data-gm="1">Muat ulang</button><button class="btn pri" data-gp="1">+ Posting</button></div></header>
+      <div class="glChip">${ch.map(([k, t]) => `<button type="button" data-gf="${k}" aria-pressed="${FIL === k}">${t}</button>`).join('')}</div>
+      <div class="glGrid">${sh.map(([it, i]) => thumb(it, i)).join('') || '<span class="hnote">Belum ada isi.</span>'}</div>
+      <p class="hnote" style="font-size:12px;margin-top:10px">${e2(G.msg || '')} ${C && C.uid ? (C.admin ? 'Sampean admin: bisa menghapus semua postingan.' : 'Postingan sendiri bisa sampean hapus.') : 'Masuk dengan Google untuk memposting.'} Foto dan video tersimpan di server aplikasi; tampil saat ada sinyal.</p></div>`;
+  }
+
+  /* ---------- data galeri (Firestore: galeri/{id} + galeri/{id}/isi/{n}) ---------- */
+  const GKEY = 'hsgGal1', CH = 900000, MAXV = 25 * 1048576;
+  const G = { rows: (() => { try { return JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { return null; } })(), busy: false, msg: '', url: {} };
+  const ms = x => x && x.toMillis ? x.toMillis() : (typeof x === 'number' ? x : 0);
+  async function muat(tampilMsg) {
+    if (!L.fb || G.busy) return; G.busy = true; if (tampilMsg) { G.msg = 'Memuat galeri…'; redraw(); }
+    try {
+      const { F, db } = await L.fb(), q = F.query(F.collection(db, 'galeri'), F.where('siap', '==', true), F.limit(200));
+      const r = await F.getDocs(q);
+      G.rows = r.docs.map(d => { const o = d.data(); return { id: d.id, uid: o.uid, nama: o.nama, avatar: o.avatar, jenis: o.jenis, judul: o.judul, ket: o.ket, mini: o.mini, n: o.n, mime: o.mime, kampanye: !!o.kampanye, waktu: ms(o.waktu) }; }).sort((a, b) => b.waktu - a.waktu);
+      try { localStorage.setItem(GKEY, JSON.stringify(G.rows)); } catch (e) {}
+      G.msg = '';
+    } catch (e) { if (!G.rows) G.rows = []; G.msg = !navigator.onLine ? 'Postingan pengguna butuh sinyal.' : /fetch|import|network/i.test(e.message || '') ? 'Postingan pengguna belum bisa dimuat (tidak tersambung ke server).' : 'Postingan belum bisa dimuat (' + (e.code || e.message || 'galat') + ').'; }
+    G.busy = false; redraw();
+  }
+  function redraw() { const a = ACTIVE(); if (a === 'beranda') renderBeranda(); if (a === 'galeri') renderGaleri(); }
+  async function mediaUrl(it) {
+    if (it.url) return it.url; if (it.src) return it.src; if (G.url[it.id]) return G.url[it.id];
+    const { F, db } = await L.fb(), r = await F.getDocs(F.collection(db, 'galeri', it.id, 'isi'));
+    const b64 = r.docs.map(d => [d.id, d.data().d]).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]).join('');
+    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return (G.url[it.id] = URL.createObjectURL(new Blob([u8], { type: it.mime || (it.jenis === 'video' ? 'video/mp4' : 'image/jpeg') })));
+  }
+
+  /* ---------- penampil ---------- */
+  const V = document.createElement('div'); V.id = 'glView'; V.hidden = true; V.setAttribute('role', 'dialog'); V.setAttribute('aria-modal', 'true'); document.body.appendChild(V);
+  async function lihat(i) {
+    const it = LIST[i]; if (!it) return; const C = user();
+    const boleh = it.grup !== 'kapal' && !it.src && !it.url && C && C.uid && (C.admin || C.uid === it.uid);
+    V.innerHTML = `<div class="gvh"><b>${e2(it.judul || '')}</b>${boleh ? '<button type="button" data-gv="hapus" style="background:#B42318">Hapus</button>' : ''}<button type="button" data-gv="tutup">Tutup ✕</button></div><div class="gvb"><span>Memuat…</span></div>
+      <div class="gvf">${it.ket ? e2(it.ket) + '<br>' : ''}<small>${e2(it.grup === 'kampanye' ? 'Kampanye' : it.grup === 'kapal' ? 'Ship Particular' : (it.nama || 'Pengguna'))}${it.waktu ? ' · ' + tgl(it.waktu) : ''}</small><div class="lisMsg" id="gvMsg"></div></div>`;
+    V.hidden = false; V.dataset.i = i; document.documentElement.style.overflow = 'hidden';
+    try { const u = await mediaUrl(it); if (V.hidden || V.dataset.i != i) return;
+      V.querySelector('.gvb').innerHTML = it.jenis === 'video' ? `<video src="${e2(u)}" controls playsinline autoplay ${it.poster ? `poster="${e2(HOST + it.poster)}"` : ''}></video>` : `<img src="${e2(u)}" alt="">`; }
+    catch (e) { V.querySelector('.gvb').innerHTML = `<span>${navigator.onLine ? 'Gagal memuat (' + e2(e.code || e.message) + ').' : 'Butuh sinyal untuk membuka media ini.'}</span>`; }
+  }
+  function tutup() { const v = V.querySelector('video'); if (v) v.pause(); V.hidden = true; V.innerHTML = ''; document.documentElement.style.overflow = ''; }
+  async function hapus(it) {
+    const m = document.getElementById('gvMsg'), b = V.querySelector('[data-gv="hapus"]');
+    if (b && !b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = 'Yakin hapus? Ketuk lagi'; return; }
+    m.textContent = 'Menghapus…';
+    try { const { F, db } = await L.fb(), r = await F.getDocs(F.collection(db, 'galeri', it.id, 'isi'));
+      for (const d of r.docs) await F.deleteDoc(d.ref); await F.deleteDoc(F.doc(db, 'galeri', it.id));
+      G.rows = (G.rows || []).filter(x => x.id !== it.id); try { localStorage.setItem(GKEY, JSON.stringify(G.rows)); } catch (e) {}
+      tutup(); redraw(); }
+    catch (e) { m.textContent = 'Gagal menghapus: ' + (e.code || e.message); }
+  }
+
+  /* ---------- posting (dengan konfirmasi) ---------- */
+  const b64of = buf => { const u8 = new Uint8Array(buf); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  function gambarKe(src, max, q) { return new Promise((ok, no) => { const im = new Image(); im.onerror = no; im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : no(new Error('kompres')), 'image/jpeg', q); }; im.src = src; }); }
+  function blobUrl(b) { return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
+  function miniVideo(u) { return new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u; let done = false; const fin = x => { if (!done) { done = true; ok(x); } };
+    v.onloadeddata = () => { try { v.currentTime = Math.min(1, (v.duration || 2) / 3); } catch (e) { fin(''); } };
+    v.onseeked = () => { try { const r = Math.min(1, 360 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.7)); } catch (e) { fin(''); } };
+    v.onerror = () => fin(''); setTimeout(() => fin(''), 8000); }); }
+  let P = null;
+  function formPosting() {
+    const C = user();
+    if (!C || !C.uid) { fdlg(`<h3>Posting ke galeri</h3><p class="muted">Masuk dengan akun Google dulu (menu Akun) untuk memposting foto atau video.</p><div class="row" style="gap:8px"><a class="btn pri" href="#akun" onclick="fclose()">Buka Akun</a><button class="btn" onclick="fclose()">Tutup</button></div>`); return; }
+    P = null;
+    const d = fdlg(`<h3>Posting foto/video</h3><div class="glFm">
+      <label>Berkas foto atau video (video maks. 25 MB)<input type="file" id="glF" accept="image/*,video/*"></label>
+      <div class="glPv" id="glPv" hidden></div>
+      <label>Judul<input type="text" id="glJ" maxlength="80" placeholder="mis. Bongkar muat di Makassar"></label>
+      <label>Keterangan (boleh kosong)<textarea id="glK" maxlength="500"></textarea></label>
+      ${C.admin ? '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="glKmp"> Tandai sebagai video/foto kampanye</label>' : ''}
+      <div class="glBar" id="glBar" hidden><i></i></div><div class="lisMsg" id="glMsg"></div>
+      <div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" id="glGo" disabled>Lanjut</button><button class="btn" id="glX">Batal</button></div></div>`);
+    const $d = s => d.querySelector(s), m = $d('#glMsg');
+    $d('#glX').onclick = () => { P && P.busy ? (P.batal = true) : fclose(); };
+    $d('#glF').onchange = async e => {
+      const fl = e.target.files && e.target.files[0]; P = null; $d('#glGo').disabled = true; $d('#glPv').hidden = true; m.textContent = ''; if (!fl) return;
+      const vid = /^video\//.test(fl.type), img = /^image\//.test(fl.type);
+      if (!vid && !img) { m.textContent = 'Pilih berkas foto atau video.'; return; }
+      if (vid && fl.size > MAXV) { m.textContent = 'Video ' + (fl.size / 1048576).toFixed(1) + ' MB, batas 25 MB. Potong atau kecilkan dulu (mis. kirim ke WhatsApp lalu simpan ulang).'; return; }
+      m.textContent = 'Menyiapkan…';
+      try {
+        const u = URL.createObjectURL(fl); let blob = fl, mini = '';
+        if (img) { blob = await gambarKe(u, 1600, 0.82); mini = await blobUrl(await gambarKe(u, 360, 0.7)); }
+        else mini = await miniVideo(u);
+        P = { jenis: vid ? 'video' : 'foto', blob, mini, mime: vid ? (fl.type || 'video/mp4') : 'image/jpeg' };
+        $d('#glPv').innerHTML = vid ? `<video src="${u}" controls playsinline></video>` : `<img src="${u}" alt="">`; $d('#glPv').hidden = false;
+        if (!$d('#glJ').value) $d('#glJ').value = fl.name.replace(/\.[^.]+$/, '').slice(0, 80);
+        m.textContent = (vid ? 'Video ' : 'Foto (dikecilkan) ') + (blob.size / 1048576).toFixed(2) + ' MB.'; $d('#glGo').disabled = false;
+      } catch (er) { m.textContent = 'Berkas tidak bisa dibaca: ' + (er.message || er); }
+    };
+    $d('#glGo').onclick = async () => {
+      if (!P || P.busy) return; const judul = $d('#glJ').value.trim().slice(0, 80) || (P.jenis === 'video' ? 'Video' : 'Foto'), ket = $d('#glK').value.trim().slice(0, 500);
+      if (!P.ok) { P.ok = true; $d('#glGo').textContent = 'Ya, posting sekarang'; m.innerHTML = '<b>Konfirmasi:</b> postingan bisa dilihat semua pengguna aplikasi. Sampean bisa menghapusnya kapan saja; admin juga bisa menghapus. Lanjutkan?'; return; }
+      P.busy = true; $d('#glGo').disabled = true; $d('#glF').disabled = true; $d('#glBar').hidden = false; const bar = $d('#glBar i');
+      let ref = null, F, db;
+      try {
+        ({ F, db } = await L.fb()); m.textContent = 'Mengunggah…';
+        const b64 = b64of(await P.blob.arrayBuffer()), n = Math.ceil(b64.length / CH);
+        ref = await F.addDoc(F.collection(db, 'galeri'), { uid: C.uid, nama: C.panggilan || C.nama || 'Pengguna', avatar: (C.avatar || '🙂').slice(0, 60000), jenis: P.jenis, judul, ket, mini: P.mini && P.mini.length < 90000 ? P.mini : '', n, ukuran: P.blob.size, mime: P.mime, kampanye: !!(C.admin && $d('#glKmp') && $d('#glKmp').checked), siap: false, waktu: F.serverTimestamp() });
+        for (let i = 0; i < n; i++) { if (P.batal) throw new Error('dibatalkan'); await F.setDoc(F.doc(db, 'galeri', ref.id, 'isi', String(i).padStart(3, '0')), { d: b64.slice(i * CH, (i + 1) * CH) }); bar.style.width = Math.round((i + 1) / n * 100) + '%'; }
+        await F.updateDoc(ref, { siap: true });
+        fclose(); G.msg = 'Terposting.'; await muat(false);
+      } catch (er) {
+        m.textContent = 'Gagal memposting: ' + (er.code || er.message) + (er.code === 'permission-denied' ? ' (aturan server galeri belum dipasang).' : '');
+        if (ref) { try { const r = await F.getDocs(F.collection(db, 'galeri', ref.id, 'isi')); for (const x of r.docs) await F.deleteDoc(x.ref); await F.deleteDoc(ref); } catch (e) {} }
+        P.busy = false; P.batal = false; $d('#glGo').disabled = false; $d('#glF').disabled = false;
+      }
+    };
+  }
+
+  /* ---------- panduan ---------- */
+  function panduanHtml() {
+    const I = S.info || {}, sec = (h, b) => `<h2>${h}</h2>${b}`, ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>', ol = a => '<ol>' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
+    const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi aplikasi v77 · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
+    ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicator-hsg.web.app</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
+    ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 3 bulan semua fitur dimulai sejak masuk pertama.', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
+    ${sec('3. Beranda dan navigasi', ul(['<b>Beranda</b> menampilkan data Ship Particular, galeri, ikon menu cepat, dan panduan ini.', 'Di HP: bilah bawah (Beranda, Bayplan, Menu, Galeri, Akun). Tombol <b>Menu</b>/☰ membuka lembar menu lengkap dengan kolom cari.', 'Di PC: menu ada di deretan tab bagian atas.', 'Baris atas selalu menampilkan displacement, GM, draft, trim, list, dan muatan; chip level menunjukkan level alarm saat ini.']))}
+    ${sec('4. Alur kerja satu pelayaran', ol(['<b>Data</b>: isi informasi pelayaran (kapal, voyage, POL, rute, tanggal) atau impor Excel loadikator. Berat tetap (lightship, constant, store) diperiksa di sini.', '<b>Bayplan</b>: ketik berat (ton) per sel. Bay genap = 40\' (semua HC). Kode jenis: 21, HC, RF, FR, OD, DG, TRUK, EKS, KAYU, ISO, FT-MT, FT-EKS, FT-TRUK, FT-SP, OFFICE. Sel 20\' ≤ 2,3 t dan 40\' ≤ 4,2 t dianggap empty; kata FULL membatalkan, EMPTY/MTY memaksa empty.', 'Bayplan di PC: seret atau Shift+klik untuk memilih banyak sel, Ctrl+klik menambah area, Ctrl+C/X/V, Delete, Ctrl+Z/Ctrl+Y (riwayat 80 langkah). Tujuan (POD) diberi warna dan direkap di tabel Muatan per tujuan.', '<b>Tangki</b>: isi sounding (m) per tangki dan BJ. FPT No.1 dihitung sebagai air tawar.', '<b>Stabilitas &amp; GZ</b>: periksa GM, kurva GZ, dan kriteria IMO.', '<b>Draft Survey</b>: isi draft baca (haluan, tengah, buritan, port dan stbd). Koreksi cargo = Loading Realization dibanding hasil survey.', '<b>Visual 3D</b>: periksa susunan kontainer, draft, dan load line secara visual.', '<b>Sepatu &amp; Lashing</b>: jumlah BD-D1, BD-A2, long bar per bay sesuai Circular SIGAP.', '<b>Ringkasan</b> dan <b>Evaluasi</b>: papan risiko, temuan alarm, dan tindak lanjut kru.']))}
+    ${sec('5. Berkas .cld, riwayat, dan pindah perangkat', ul(['Menu Berkas: <b>Simpan</b> / <b>Simpan sebagai</b> menghasilkan berkas .cld berisi SEMUA isian dan setelan.', '<b>Buka berkas</b> untuk melanjutkan di perangkat lain; label ikut judul di dalam berkas.', '<b>Riwayat</b> menyimpan sampai 12 versi terakhir di perangkat.', 'Kirim berkas .cld lewat WhatsApp/Drive/email untuk dibuka rekan atau kantor.']))}
+    ${sec('6. Alarm dan level risiko', ul(['Level 0 sampai 5 berwarna (hijau sampai hitam-merah). Pop-up muncul lagi setiap 5 menit bila diabaikan.', 'Contoh tidak bisa dimuat (level 4): 20\' di atas 40\', landasan 40\' tidak rata, kontainer melayang, FT berisi atau RF full di palka.', 'List berbahaya bila lebih dari 5,0° dan lashing belum selesai. DG: hindari in hold dan Bay 29/31/33.', 'Ambang alarm diatur di menu <b>Setelan</b>.']))}
+    ${sec('7. Laporan', ul(['Unduh/cetak laporan A4 (portrait atau landscape) dari menu Data/Ringkasan; judul dokumen bisa diedit.', '<b>Teks Laporan</b>: teks siap salin untuk WhatsApp dan email, angka selalu ikut isian terbaru.', 'Ship Particular dan dokumen kapal (General Particulars, GA, Trim Table) ada di menu <b>Ship Particular</b>.']))}
+    ${sec('8. Galeri', ul(['Galeri di Beranda berisi video kampanye, foto Ship Particular, dan postingan pengguna.', 'Ketuk <b>+ Posting</b>, pilih foto atau video (maks. 25 MB), isi judul, lalu konfirmasi <b>Ya, posting sekarang</b>. Perlu masuk Google dan sinyal.', 'Pengguna bisa menghapus postingannya sendiri (buka postingan &gt; Hapus). Admin bisa menghapus semua postingan.', 'Foto dikecilkan otomatis sebelum diunggah. Video yang besar sebaiknya dipotong dulu.']))}
+    ${sec('9. Bantuan', ul(['Menu <b>Komentar</b> untuk saran, pertanyaan, atau pengaduan.', 'Saat ada pembaruan aplikasi muncul tulisan berjalan di atas; aplikasi terpasang memperbarui sendiri saat ada sinyal.', 'Simpan berkas .cld secara berkala sebagai cadangan.']))}`;
+    return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panduan Loadikator KM. Hijau Segar</title><style>
+body{font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#13222B;max-width:820px;margin:0 auto;padding:18px}
+header{background:linear-gradient(135deg,#0E6B62,#1C7F47);color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:16px}header h1{margin:4px 0;font-size:24px}header p,header small{margin:0;opacity:.9}
+h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4px;margin:20px 0 8px;break-after:avoid}li{margin:3px 0}ul,ol{padding-left:22px}
+@media print{body{padding:0;font-size:12.5px}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2{font-size:14.5px}}</style></head><body>${body}</body></html>`;
+  }
+  function panduan(act) {
+    const h = panduanHtml();
+    if (act === 'unduh') { writeFile('Panduan-Loadikator-HSG.html', h).then(r => { if (r !== 'ok' && r !== 'declined') fallbackDlg('Panduan-Loadikator-HSG.html', h); }); return; }
+    if (act === 'cetak') { const w = window.open('', '_blank'); if (w) { w.document.write(h); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400); return; } }
+    const d = fdlg(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Panduan</b><span><button class="btn pri" data-bh="unduh">Unduh</button> <button class="btn" onclick="fclose()">Tutup</button></span></div><iframe title="Panduan" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff"></iframe>`, true);
+    d.querySelector('iframe').srcdoc = h;
+  }
+  window.hsgPanduan = panduan;
+
+  /* ---------- bilah bawah HP ---------- */
+  const bn = document.createElement('nav'); bn.id = 'bNav'; bn.setAttribute('aria-label', 'Navigasi bawah');
+  bn.innerHTML = [['beranda', 'Beranda', 'home'], ['bayplan', 'Bayplan', 'bay'], ['*', 'Menu', 'menu'], ['galeri', 'Galeri', 'gal'], ['akun', 'Akun', 'user']].map(([v, t, k]) => v === '*' ? `<button type="button" data-bh="menu">${svg(k)}<span>${t}</span></button>` : `<a href="#${v}" data-v="${v}">${svg(k)}<span>${t}</span></a>`).join('');
+  document.body.appendChild(bn); document.body.classList.add('hasBn');
+  const bnCur = () => { const a = ACTIVE(); bn.querySelectorAll('a').forEach(x => x.setAttribute('aria-current', x.dataset.v === a ? 'page' : 'false')); };
+
+  /* ---------- peristiwa ---------- */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-gl],[data-gp],[data-gf],[data-gm],[data-gv],[data-bh]'); if (!t) return;
+    if (t.hasAttribute('data-gl')) { lihat(+t.dataset.gl); return; }
+    if (t.hasAttribute('data-gp')) { formPosting(); return; }
+    if (t.hasAttribute('data-gf')) { FIL = t.dataset.gf; renderGaleri(); return; }
+    if (t.hasAttribute('data-gm')) { muat(true); return; }
+    if (t.hasAttribute('data-gv')) { if (t.dataset.gv === 'tutup') tutup(); else hapus(LIST[+V.dataset.i]); return; }
+    const k = t.dataset.bh;
+    if (k === 'menu') { if (window.hsgSheet && matchMedia('(max-width:640px),(max-height:480px) and (pointer:coarse)').matches) window.hsgSheet(true); else { const n = document.querySelector('nav.tabs'); n && n.scrollIntoView({ behavior: 'smooth' }); const mb = document.getElementById('mNavBtn'); if (mb && getComputedStyle(mb).display !== 'none') mb.click(); } }
+    else if (k === 'baca' || k === 'unduh' || k === 'cetak') panduan(k);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !V.hidden) tutup(); });
+  addEventListener('popstate', () => { if (!V.hidden) tutup(); });
+  if (L.views) { L.views.beranda = renderBeranda; L.views.galeri = renderGaleri; }
+  (L.hooks || []).push(() => setTimeout(() => { if (G.rows === null || !G.rows.length) muat(false); redraw(); }, 0));
+  addEventListener('hashchange', () => { bnCur(); redraw(); });
+  if (!location.hash) { try { history.replaceState(null, '', location.pathname + location.search + '#beranda'); } catch (e) {} }
+  route(); bnCur(); redraw();
 })();
 </script>
 </body></html>
