@@ -258,7 +258,13 @@ body.rptmode{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #mkBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}#mkBar .chip{border:2px solid var(--dc);background:var(--panel);color:var(--ink);padding:4px 10px;border-radius:14px;font-size:12px}#mkBar .chip.on{background:var(--dc);color:#fff}
 #mkBar input{width:130px}#destSum table{font-size:12px}
 </style></head><body>
-<title>Loadicator HSG-FleetB#PT.Spil</title><meta name=theme-color content="#0E6B62"><script>/*PWA*/(function(){try{var L=location,h=L.hostname,ok=("serviceWorker" in navigator)&&(L.protocol=="https:"||h=="localhost"||h=="127.0.0.1")&&window.self===window.top&&!/claude|anthropic/.test(h);if(!ok)return;[["manifest","manifest.json"],["apple-touch-icon","icons/apple-touch-icon.png"]].forEach(function(a){var l=document.createElement("link");l.rel=a[0];l.href=a[1];document.head.appendChild(l)});[["apple-mobile-web-app-capable","yes"],["mobile-web-app-capable","yes"],["apple-mobile-web-app-title","Loadikator HSG"]].forEach(function(a){var m=document.createElement("meta");m.name=a[0];m.content=a[1];document.head.appendChild(m)});window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}catch(e){}})();</script>
+<title>Loadicator HSG-FleetB#PT.Spil</title><meta name=theme-color content="#0E6B62"><script>try{window.__hsgAwal=Object.keys(localStorage)}catch(e){}
+/* v81 terima isian dari alamat lama (#hsgpindah=...), sebelum aplikasi berjalan agar tidak tertimpa. */
+(function(){try{var m=/[#&]hsgpindah=([A-Za-z0-9_-]+)/.exec(location.hash);if(!m||!/(^|\.)loadicatorhsg\.com$/.test(location.hostname))return;
+if(window.stop)window.stop();document.documentElement.innerHTML='<body style="font:600 15px system-ui,sans-serif;padding:24px;color:#0E6B62">Memindahkan isian dari alamat lama…</body>';
+var s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+var go=function(t){try{var D=JSON.parse(t),aw=window.__hsgAwal||[];for(var k in D)if(/^hsg/.test(k)&&aw.indexOf(k)<0&&typeof D[k]=='string')localStorage.setItem(k,D[k]);}catch(e){}location.replace(location.pathname+location.search);};
+if(typeof DecompressionStream=='function')new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(go,function(){go('{}')});else go('{}');}catch(e){}})();</script><script>/*PWA*/(function(){try{var L=location,h=L.hostname,ok=("serviceWorker" in navigator)&&(L.protocol=="https:"||h=="localhost"||h=="127.0.0.1")&&window.self===window.top&&!/claude|anthropic/.test(h);if(!ok)return;[["manifest","manifest.json"],["apple-touch-icon","icons/apple-touch-icon.png"]].forEach(function(a){var l=document.createElement("link");l.rel=a[0];l.href=a[1];document.head.appendChild(l)});[["apple-mobile-web-app-capable","yes"],["mobile-web-app-capable","yes"],["apple-mobile-web-app-title","Loadikator HSG"]].forEach(function(a){var m=document.createElement("meta");m.name=a[0];m.content=a[1];document.head.appendChild(m)});window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}catch(e){}})();</script>
 <meta name="claude:search" content="Kalkulator muat dan stabilitas kapal KM. Hijau Segar dengan tombol cetak laporan keberangkatan 5 halaman (A4 lanskap). Mirip loadicator / stability booklet. Model 3D kapal dengan cerobong SPIL dan tangki, kebutuhan sepatu dan lashing SIGAP, denah tangki. Bisa impor file bayplan planner, tempel dari Excel, dan menandai tujuan muatan per sel dengan warna.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6967,7 +6973,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     else { tb.push('<button class="btn pri" data-lis="perbarui">Perbarui status</button>', '<button class="btn" data-lis="ganti">Ganti akun</button>', '<button class="btn" data-lis="keluar">Keluar</button>'); if (C.admin) tb.push('<a class="btn" href="#admin">Halaman admin</a>'); }
     const X = window.hsgLis;
     el.innerHTML = `<div class="card"><header><h2>Akun &amp; langganan</h2><span class="lisSt ${cls}">${esc2(s.t)}</span></header>${X.akunTop ? X.akunTop() : ''}
-      ${s.k === 'pratinjau' ? '<p class="hnote">Ini pratinjau di Claude. Login dan kunci PRO hanya berjalan di alamat aplikasi (loadicator-hsg.web.app).</p>' : ''}
+      ${s.k === 'pratinjau' ? '<p class="hnote">Ini pratinjau di Claude. Login dan kunci PRO hanya berjalan di alamat aplikasi (loadicatorhsg.com).</p>' : ''}
       ${kv.length ? `<div class="lisKv">${kv.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>` : ''}
       ${s.why ? `<p class="hnote">${esc2(s.why)}</p>` : ''}
       <div class="row" style="display:flex;flex-wrap:wrap;gap:8px">${tb.join('')}</div>
@@ -7352,19 +7358,32 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   } catch (e) {}
 })();
 </script>
-<script>/* v76b pindah alamat: github.io langsung dialihkan ke loadicator-hsg.web.app */
+<script>/* v81 pindah alamat ke domain sendiri loadicatorhsg.com: alamat lama (github.io, web.app) dialihkan otomatis beserta isian di perangkat */
 (function () {
   try {
-    if (!/github\.io$/.test(location.hostname) || window.self !== window.top) return;
-    const BARU = 'https://loadicator-hsg.web.app/';
-    // Alihkan hanya bila alamat baru bisa dijangkau (tanpa sinyal, versi lama tetap bisa dipakai).
-    fetch(BARU + 'manifest.json', { mode: 'cors', cache: 'no-store' }).then(r => {
+    const h = location.hostname, DOM = 'loadicatorhsg.com', BARU = 'https://' + DOM + '/';
+    if (window.self !== window.top) return;
+    const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+    const unb64 = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+    const pipa = async (u8, S) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(S)).arrayBuffer());
+    const bar = t => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#0E6B62;color:#fff;font:600 14px/32px system-ui,sans-serif;text-align:center'; (document.body || document.documentElement).appendChild(d); return d; };
+
+    if (h === 'www.' + DOM) { location.replace(BARU + location.search + location.hash); return; }
+    const lama = /github\.io$/.test(h) || /^loadicator-hsg\.(web\.app|firebaseapp\.com)$/.test(h);
+    if (!lama || /[?&]tetap=1/.test(location.search)) return;
+    // Alihkan hanya bila domain baru sudah hidup dengan SSL (tanpa sinyal, alamat lama tetap bisa dipakai).
+    fetch(BARU + 'manifest.json', { mode: 'cors', cache: 'no-store' }).then(async r => {
       if (!r.ok) return;
-      const t = document.createElement('div');
-      t.textContent = 'Pindah ke alamat baru: loadicator-hsg.web.app …';
-      t.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#0E6B62;color:#fff;font:600 14px/32px system-ui,sans-serif;text-align:center';
-      (document.body || document.documentElement).appendChild(t);
-      setTimeout(() => location.replace(BARU + location.hash), 600);
+      bar('Pindah ke alamat baru: ' + DOM + ' …');
+      let frag = '';
+      try {
+        const D = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^hsg/.test(k)) D[k] = localStorage.getItem(k); }
+        if (Object.keys(D).length && typeof CompressionStream === 'function') {
+          const t = b64(await pipa(new TextEncoder().encode(JSON.stringify(D)), new CompressionStream('gzip')));
+          if (t.length < 1500000) frag = '#hsgpindah=' + t;
+        }
+      } catch (e) {}
+      setTimeout(() => location.replace(BARU + frag), 500);
     }).catch(() => {});
   } catch (e) {}
 })();
@@ -7462,7 +7481,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const belum = !C || !C.uid || s.k === 'pratinjau';
     const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
     const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'th' ? ' unggul' : ''}">${PAKET[p].tag ? `<span class="byrTag">${PAKET[p].tag}</span>` : ''}<b>${PAKET[p].t}</b>${PAKET[p].bl > 1 ? `<s class="byrS">${rp(PAKET.b1.h * PAKET[p].bl)}</s>` : ''}<span class="hrg">${rp(PAKET[p].h)}</span>${PAKET[p].bl > 1 ? `<span class="byrH">Hemat ${rp(PAKET.b1.h * PAKET[p].bl - PAKET[p].h)}</span>` : ''}<small>${PAKET[p].s}${PAKET[p].bl > 1 ? ' · ' + rp(Math.round(PAKET[p].h / PAKET[p].bl)) + '/bulan' : ''}</small>${tb(p)}</div>`).join('');
-    const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicator-hsg.web.app.'
+    const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicatorhsg.com.'
       : belum ? 'Masuk dengan Google dulu untuk berlangganan.'
       : !siap() ? 'Pembayaran otomatis belum dibuka. Untuk sementara hubungi CS di bawah, admin akan mengaktifkan PRO.'
       : 'Bayar dengan QRIS (GoPay, OVO, DANA, ShopeePay, LinkAja, m-banking) atau metode lain yang tampil. PRO aktif otomatis setelah lunas, biasanya dalam hitungan detik. Bila PRO masih aktif, masa baru ditambahkan setelah tanggal berakhir. Tidak ada potong saldo otomatis: perpanjang sendiri, pengingat muncul 7 hari sebelum berakhir.';
@@ -7662,7 +7681,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const L = window.hsgLis || {}, e2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tgl = t => { try { return t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { return ''; } };
   const user = () => (L.C ? L.C() : null);
-  const HOST = /(^|\.)loadicator-hsg\.(web|firebaseapp)\.app$/.test(location.hostname) || location.hostname === 'localhost' ? '' : 'https://loadicator-hsg.web.app/';
+  const HOST = /(^|\.)loadicator-hsg\.(web\.app|firebaseapp\.com)$|(^|\.)loadicatorhsg\.com$/.test(location.hostname) || location.hostname === 'localhost' ? '' : 'https://loadicatorhsg.com/';
   /* Video kampanye: berkas di Firebase Hosting (folder galeri/). Tambah entri baru di sini. */
   const KAMPANYE = [
     { id: 'k01', jenis: 'video', judul: 'Small Leak, Big Risk, Quick Action', ket: 'Video kampanye keselamatan kru SPIL.', src: 'galeri/kampanye-01.mp4', poster: 'galeri/kampanye-01.jpg', waktu: Date.UTC(2026, 6, 5) },
@@ -7869,7 +7888,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   function panduanHtml() {
     const I = S.info || {}, sec = (h, b) => `<h2>${h}</h2>${b}`, ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>', ol = a => '<ol>' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
     const body = `<header><small>Vessel Loadicator Inteligence Project 2026-2027</small><h1>Panduan Mengoperasikan Loadikator</h1><p>${e2((I.ship || 'KM. HIJAU SEGAR').replace(/^MV\.?\s*/i, 'KM. '))} (SPIL) · versi ringkas (offline); panduan lengkap bergambar: Beranda &gt; Unduh PDF · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
-    ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicator-hsg.web.app</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
+    ${sec('1. Membuka dan memasang aplikasi', ul(['Buka <b>https://loadicatorhsg.com</b> di Chrome (Android/PC) atau Safari (iPhone).', 'Pasang di HP: tombol <b>Pasang aplikasi</b>, atau menu ⋮ &gt; <i>Instal aplikasi</i>. Di iPhone: Bagikan &gt; <i>Tambah ke Layar Utama</i>.', 'Setelah dibuka sekali dengan sinyal, aplikasi jalan tanpa sinyal. Tampilan 3D perlu sinyal saat pertama kali dibuka.', 'Isian tersimpan di browser perangkat masing-masing. Untuk pindah perangkat pakai berkas <b>.cld</b> (bab 5).']))}
     ${sec('2. Akun dan langganan', ul(['Menu <b>Akun</b>: masuk dengan Google sekali saat online. Uji coba gratis 14 hari semua fitur dimulai sejak masuk pertama (sekali per perangkat).', 'Status disimpan di perangkat; buka aplikasi saat online sesekali agar status diperbarui.', 'Fitur bertanda 🔒 butuh PRO setelah uji coba. Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan sebagian laporan tetap gratis.', 'Ubah ikon wajah dan nama panggilan lewat tombol profil di Akun.']))}
     ${sec('3. Beranda dan navigasi', ul(['<b>Beranda</b> menampilkan data Ship Particular, galeri, ikon menu cepat, dan panduan ini.', 'Di HP: bilah bawah (Beranda, Bayplan, Menu, Galeri, Akun). Tombol <b>Menu</b>/☰ membuka lembar menu lengkap dengan kolom cari.', 'Di PC: menu ada di deretan tab bagian atas.', 'Baris atas selalu menampilkan displacement, GM, draft, trim, list, dan muatan; chip level menunjukkan level alarm saat ini.']))}
     ${sec('4. Alur kerja satu pelayaran', ol(['<b>Data</b>: isi informasi pelayaran (kapal, voyage, POL, rute, tanggal) atau impor Excel loadikator. Berat tetap (lightship, constant, store) diperiksa di sini.', '<b>Bayplan</b>: ketik berat (ton) per sel. Bay genap = 40\' (semua HC). Kode jenis: 21, HC, RF, FR, OD, DG, TRUK, EKS, KAYU, ISO, FT-MT, FT-EKS, FT-TRUK, FT-SP, OFFICE. Sel 20\' ≤ 2,3 t dan 40\' ≤ 4,2 t dianggap empty; kata FULL membatalkan, EMPTY/MTY memaksa empty.', 'Bayplan di PC: seret atau Shift+klik untuk memilih banyak sel, Ctrl+klik menambah area, Ctrl+C/X/V, Delete, Ctrl+Z/Ctrl+Y (riwayat 80 langkah). Tujuan (POD) diberi warna dan direkap di tabel Muatan per tujuan.', '<b>Tangki</b>: isi sounding (m) per tangki dan BJ. FPT No.1 dihitung sebagai air tawar.', '<b>Stabilitas &amp; GZ</b>: periksa GM, kurva GZ, dan kriteria IMO.', '<b>Draft Survey</b>: isi draft baca (haluan, tengah, buritan, port dan stbd). Koreksi cargo = Loading Realization dibanding hasil survey.', '<b>Visual 3D</b>: periksa susunan kontainer, draft, dan load line secara visual.', '<b>Sepatu &amp; Lashing</b>: jumlah BD-D1, BD-A2, long bar per bay sesuai Circular SIGAP.', '<b>Ringkasan</b> dan <b>Evaluasi</b>: papan risiko, temuan alarm, dan tindak lanjut kru.']))}

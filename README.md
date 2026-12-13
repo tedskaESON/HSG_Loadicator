@@ -3,7 +3,7 @@
 Aplikasi loadicator (stabilitas, bayplan, alarm, dan laporan) untuk KM. Hijau Segar dalam satu berkas `index.html`.
 
 - Versi: v80 (14 Des 2026), PWA: bisa dipasang di HP/PC dan jalan offline
-- Buka langsung: https://loadicator-hsg.web.app/ (Firebase Hosting). Alamat lama GitHub Pages menampilkan pemberitahuan pindah alamat.
+- Buka langsung: https://loadicatorhsg.com/ (Firebase Hosting, domain sendiri). Alamat lama (github.io, loadicator-hsg.web.app) otomatis dialihkan ke sana beserta isian di perangkat, setelah domain baru hidup dengan SSL.
 - Isian pengguna tersimpan di browser masing-masing perangkat. Untuk pindah perangkat, gunakan menu Berkas (Simpan/Buka `.cld`).
 - Tampilan 3D memuat three.js dari CDN. Di GitHub Pages, `sw.js` (service worker) menyimpannya bersama aplikasi saat pertama dibuka dengan internet, sesudah itu jalan tanpa sinyal.
 - Pasang di HP: buka alamat di atas lewat Chrome (Android) lalu tombol "Pasang aplikasi" atau menu ⋮ > Instal aplikasi; di iPhone lewat Safari > Bagikan > Tambah ke Layar Utama. Bila tautan terbuka di dalam WhatsApp, ketuk "Buka di Chrome" atau "Salin tautan" pada bilah bawah. Di HP, tombol ☰ membuka lembar menu (cari menu, kategori, ikon) termasuk Berkas, Salin tautan, dan Bagikan (tetap ada setelah terpasang).
