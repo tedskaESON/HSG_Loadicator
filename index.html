@@ -6891,7 +6891,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   function gateHTML(small) {
     const s = status();
     const tombol = s.k === 'buatsandi' || s.k === 'sandi' ? '<button class="btn pri" data-sandi="1">' + (s.k === 'sandi' ? 'Masukkan kata sandi' : 'Buat kata sandi PRO') + '</button>' : s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
-    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + ' Berlangganan PRO: <b>' + HARGA + '</b>. ' + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
+    const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 3 bulan</b> semua fitur.' : (s.why || '') + (window.hsgLis.play ? ' ' : ' Berlangganan PRO: <b>' + HARGA + '</b>. ') + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
     return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
   }
   function gate(el, small) {
@@ -7282,7 +7282,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   let CFG = ls(KEY) || {};
   const B = { msg: '', busy: false, adm: '' };
-  const siap = () => !!(CFG.aktif && /^https:\/\/[^\s]+$/.test(CFG.url || ''));
+  // Aplikasi versi Google Play (TWA): kebijakan Play melarang pembayaran barang digital di luar Play Billing,
+  // jadi tombol bayar dan harga disembunyikan; langganan dibeli di versi web, akun yang sama otomatis PRO.
+  const PLAY = (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('hsgPlay', '1'); return !!sessionStorage.getItem('hsgPlay'); } catch (e) { return false; } })();
+  X.play = PLAY;
+  const siap = () => !PLAY && !!(CFG.aktif && /^https:\/\/[^\s]+$/.test(CFG.url || ''));
   const srv = () => String(CFG.url || '').replace(/\/+$/, '');
 
   async function muat() {
@@ -7331,11 +7335,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   })();
 
   /* ---------- tampilan ---------- */
-  X.ketBayar = () => siap() ? 'Bayar di menu Akun (QRIS: GoPay, OVO, DANA, ShopeePay, m-banking), PRO aktif otomatis.' : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
+  X.ketBayar = () => PLAY ? 'Status PRO mengikuti akun Google sampean.' : siap() ? 'Bayar di menu Akun (QRIS: GoPay, OVO, DANA, ShopeePay, m-banking), PRO aktif otomatis.' : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.';
   function kartu() {
     const s = X.status(), C = X.C(), o = ls(PEND), n = Date.now();
     const ing = C && C.pro > n && C.pro < Date.UTC(2900, 0, 1) && C.pro - n < 7 * HARI ? `<div class="byrIng">⏰ PRO berakhir ${X.tgl(C.pro)} (${Math.max(1, Math.ceil((C.pro - n) / HARI))} hari lagi). Perpanjang sekarang, masa aktif ditambahkan setelah tanggal itu.</div>` : '';
-    if (C && C.pro > Date.UTC(2900, 0, 1)) return '';
+    if (PLAY || (C && C.pro > Date.UTC(2900, 0, 1))) return '';
     const belum = !C || !C.uid || s.k === 'pratinjau';
     const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
     const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'tahun' ? ' unggul' : ''}"><b>${PAKET[p].t}</b><span class="hrg">${rp(PAKET[p].h)}</span><small>${PAKET[p].s}${PAKET[p].hemat ? ' · ' + PAKET[p].hemat : ''}</small>${tb(p)}</div>`).join('');
