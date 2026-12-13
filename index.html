@@ -7376,6 +7376,9 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
 .byrK b{font-size:15px}
 .byrK .hrg{font-size:22px;font-weight:800}
 .byrK small{color:#667085}
+.byrK s.byrS{color:#8A9593;font-size:14px}
+.byrK .byrH{align-self:flex-start;font-size:12px;font-weight:800;background:#E1F3E7;color:#1C7F47;border-radius:8px;padding:2px 8px}
+.byrK .byrTag{align-self:flex-start;font-size:10.5px;font-weight:800;letter-spacing:.04em;background:#F5B301;color:#3B2A00;border-radius:8px;padding:2px 8px}
 .byrK .btn{margin-top:auto;justify-content:center;text-align:center}
 .byrIng{background:#FFF6E0;border:1px solid #F0D48A;border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0}
 .byrF{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:13px}
@@ -7388,10 +7391,10 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const X = window.hsgLis; if (!X) return;
   const KEY = 'hsgByr1', PEND = 'hsgByrOrder', HARI = 864e5, esc2 = X.esc2;
   const PAKET = {
-    b1: { h: 120000, t: '30 hari', s: 'PRO 30 hari' },
-    b3: { h: 300000, t: '3 bulan', s: 'PRO 3 bulan', hemat: 'Hemat Rp60.000' },
-    b6: { h: 500000, t: '6 bulan', s: 'PRO 6 bulan', hemat: 'Hemat Rp220.000' },
-    th: { h: 900000, t: '1 tahun', s: 'PRO 1 tahun', hemat: 'Paling hemat: Rp75.000/bulan, hemat Rp540.000' }
+    b1: { h: 120000, t: '30 hari', s: 'PRO 30 hari', bl: 1 },
+    b3: { h: 300000, t: '3 bulan', s: 'PRO 3 bulan', bl: 3 },
+    b6: { h: 500000, t: '6 bulan', s: 'PRO 6 bulan', bl: 6 },
+    th: { h: 900000, t: '1 tahun', s: 'PRO 1 tahun', bl: 12, tag: 'RECOMMENDED · PALING HEMAT' }
   };
   const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -7458,7 +7461,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (PLAY || (C && C.pro > Date.UTC(2900, 0, 1))) return '';
     const belum = !C || !C.uid || s.k === 'pratinjau';
     const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
-    const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'th' ? ' unggul' : ''}"><b>${PAKET[p].t}</b><span class="hrg">${rp(PAKET[p].h)}</span><small>${PAKET[p].s}${PAKET[p].hemat ? ' · ' + PAKET[p].hemat : ''}</small>${tb(p)}</div>`).join('');
+    const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'th' ? ' unggul' : ''}">${PAKET[p].tag ? `<span class="byrTag">${PAKET[p].tag}</span>` : ''}<b>${PAKET[p].t}</b>${PAKET[p].bl > 1 ? `<s class="byrS">${rp(PAKET.b1.h * PAKET[p].bl)}</s>` : ''}<span class="hrg">${rp(PAKET[p].h)}</span>${PAKET[p].bl > 1 ? `<span class="byrH">Hemat ${rp(PAKET.b1.h * PAKET[p].bl - PAKET[p].h)}</span>` : ''}<small>${PAKET[p].s}${PAKET[p].bl > 1 ? ' · ' + rp(Math.round(PAKET[p].h / PAKET[p].bl)) + '/bulan' : ''}</small>${tb(p)}</div>`).join('');
     const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicator-hsg.web.app.'
       : belum ? 'Masuk dengan Google dulu untuk berlangganan.'
       : !siap() ? 'Pembayaran otomatis belum dibuka. Untuk sementara hubungi CS di bawah, admin akan mengaktifkan PRO.'
@@ -8011,6 +8014,8 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
 #proPromo .op input{width:22px;height:22px;accent-color:#0E6B62;flex:0 0 auto}
 #proPromo .op .t{font-size:15px;line-height:1.35}
 #proPromo .op s{color:#8A9593;margin-right:4px}
+#proPromo .op .sv{display:inline-block;font-size:11.5px;font-weight:800;background:#E1F3E7;color:#1C7F47;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+#proPromo .op small{color:#5D6B68}
 #proPromo .op .hm{display:inline-block;font-size:11px;font-weight:800;background:#F5B301;color:#3B2A00;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 #proPromo .go{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:30px;background:#0E6B62;color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(14,107,98,.3);animation:proPulse 2.4s ease-in-out infinite}
 @keyframes proPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
@@ -8030,7 +8035,7 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   const X = window.hsgLis; if (!X) return;
   const esc2 = X.esc2, HARI = 864e5;
   const PK = [
-    ['th', '1 tahun', 900000, 12, 'PALING HEMAT'],
+    ['th', '1 tahun', 900000, 12, 'RECOMMENDED · PALING HEMAT'],
     ['b6', '6 bulan', 500000, 6, ''],
     ['b3', '3 bulan', 300000, 3, ''],
     ['b1', '30 hari', 120000, 1, '']
@@ -8047,7 +8052,7 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
     const s = X.status(), th = PK[0], hemat = Math.round((1 - th[2] / (PK[3][2] * 12)) * 100);
     const judul = s.k === 'gratis' ? 'Buka lagi semua fitur PRO' : s.k === 'uji' ? `Uji coba sisa ${s.sisa || 0} hari` : 'Coba gratis 14 hari';
     const sub = s.k === 'belum' ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket tahunan hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
-    const op = PK.map(([k, t, h, bl, tag]) => { const normal = PK[3][2] * bl; return `<label><input type="radio" name="proPk" value="${k}"${k === pilih ? ' checked' : ''}><span class="t"><b>${t}:</b> ${normal > h ? `<s>${rp(normal)}</s>` : ''}<b>${rp(h)}</b>${bl > 1 ? ` (${rp(h / bl)}/bln)` : ''}${tag ? `<span class="hm">${tag}</span>` : ''}</span></label>`; }).join('');
+    const op = PK.map(([k, t, h, bl, tag]) => { const normal = PK[3][2] * bl; return `<label><input type="radio" name="proPk" value="${k}"${k === pilih ? ' checked' : ''}><span class="t">${tag ? `<span class="hm" style="margin:0 0 3px">${tag}</span><br>` : ''}<b>${t}:</b> ${normal > h ? `<s>${rp(normal)}</s>` : ''}<b>${rp(h)}</b>${normal > h ? `<span class="sv">Hemat ${rp(normal - h)}</span>` : ''}${bl > 1 ? `<br><small>${rp(h / bl)}/bulan</small>` : ''}</span></label>`; }).join('');
     return `<div class="ph"><div class="img" style="background-image:url('${gambar()}')"></div>
         <div class="wave b">${WAVE('#ffffff')}</div><div class="wave">${WAVE('#ffffff')}</div>
         <div class="big"><span class="tg">LOADIKATOR</span><h2><span>PRO</span> ⚓</h2></div>
