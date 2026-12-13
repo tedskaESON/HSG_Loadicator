@@ -6793,7 +6793,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   // v79: uji coba 14 hari, sekali per perangkat. Pengguna yang mulai sebelum aturan ini tetap 90 hari.
   const UJI_LAMA = Date.UTC(2026, 11, 13, 22, 0), UJI_LAMA_HARI = 90;
   const ujiHari = (mulai, paket) => paket === 'tanpauji' ? 0 : (mulai && mulai < UJI_LAMA ? UJI_LAMA_HARI : UJI_HARI);
-  const HARGA = 'Rp120.000/30 hari, Rp300.000/3 bulan, Rp500.000/6 bulan, atau Rp1.000.000/tahun';
+  const HARGA = 'Rp120.000/30 hari, Rp300.000/3 bulan, Rp500.000/6 bulan, atau Rp900.000/tahun';
   function devId() { let d = ''; try { d = localStorage.getItem('hsgDev') || ''; if (!/^[a-z0-9]{20}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); localStorage.setItem('hsgDev', d); } } catch (e) {} return d; }
   const KEY = 'hsgLis1';
   // Menu PRO penuh, kartu PRO sebagian, halaman laporan gratis.
@@ -7391,7 +7391,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     b1: { h: 120000, t: '30 hari', s: 'PRO 30 hari' },
     b3: { h: 300000, t: '3 bulan', s: 'PRO 3 bulan', hemat: 'Hemat Rp60.000' },
     b6: { h: 500000, t: '6 bulan', s: 'PRO 6 bulan', hemat: 'Hemat Rp220.000' },
-    th: { h: 1000000, t: '1 tahun', s: 'PRO 1 tahun', hemat: 'Hemat Rp440.000' }
+    th: { h: 900000, t: '1 tahun', s: 'PRO 1 tahun', hemat: 'Paling hemat: Rp75.000/bulan, hemat Rp540.000' }
   };
   const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -8030,7 +8030,7 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   const X = window.hsgLis; if (!X) return;
   const esc2 = X.esc2, HARI = 864e5;
   const PK = [
-    ['th', '1 tahun', 1000000, 12, 'PILIHAN TERBAIK'],
+    ['th', '1 tahun', 900000, 12, 'PALING HEMAT'],
     ['b6', '6 bulan', 500000, 6, ''],
     ['b3', '3 bulan', 300000, 3, ''],
     ['b1', '30 hari', 120000, 1, '']
@@ -8046,7 +8046,7 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   function promoHTML() {
     const s = X.status(), th = PK[0], hemat = Math.round((1 - th[2] / (PK[3][2] * 12)) * 100);
     const judul = s.k === 'gratis' ? 'Buka lagi semua fitur PRO' : s.k === 'uji' ? `Uji coba sisa ${s.sisa || 0} hari` : 'Coba gratis 14 hari';
-    const sub = s.k === 'belum' ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket 6 bulan dan 1 tahun hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
+    const sub = s.k === 'belum' ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket tahunan hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
     const op = PK.map(([k, t, h, bl, tag]) => { const normal = PK[3][2] * bl; return `<label><input type="radio" name="proPk" value="${k}"${k === pilih ? ' checked' : ''}><span class="t"><b>${t}:</b> ${normal > h ? `<s>${rp(normal)}</s>` : ''}<b>${rp(h)}</b>${bl > 1 ? ` (${rp(h / bl)}/bln)` : ''}${tag ? `<span class="hm">${tag}</span>` : ''}</span></label>`; }).join('');
     return `<div class="ph"><div class="img" style="background-image:url('${gambar()}')"></div>
         <div class="wave b">${WAVE('#ffffff')}</div><div class="wave">${WAVE('#ffffff')}</div>

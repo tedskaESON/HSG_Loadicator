@@ -19,7 +19,7 @@ export const PAKET = {
   b1: { kode: 'M', h: 120000, nama: 'Loadikator PRO 30 hari', hari: 30 },
   b3: { kode: 'Q', h: 300000, nama: 'Loadikator PRO 3 bulan', bulan: 3 },
   b6: { kode: 'S', h: 500000, nama: 'Loadikator PRO 6 bulan', bulan: 6 },
-  th: { kode: 'Y', h: 1000000, nama: 'Loadikator PRO 1 tahun', bulan: 12 },
+  th: { kode: 'Y', h: 900000, nama: 'Loadikator PRO 1 tahun', bulan: 12 },
   bulan: { kode: 'B', h: 150000, nama: 'Loadikator PRO 1 bulan', bulan: 1, lama: true },
   tahun: { kode: 'T', h: 1500000, nama: 'Loadikator PRO 1 tahun', bulan: 12, lama: true }
 };

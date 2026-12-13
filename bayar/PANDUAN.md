@@ -1,6 +1,6 @@
 # Panduan: pembayaran PRO otomatis Loadikator (v76)
 
-Alurnya: pengguna memilih paket di menu Akun (**Rp120.000/30 hari**, **Rp300.000/3 bulan**, **Rp500.000/6 bulan**, **Rp1.000.000/1 tahun**), lalu membayar di halaman Midtrans (QRIS bisa dipindai GoPay, OVO, DANA, ShopeePay, LinkAja, dan m-banking). Setelah lunas, Midtrans mengabari server kecil (Cloudflare Worker). Server memeriksa ulang ke Midtrans, lalu menambah masa PRO pengguna di Firestore: +30 hari, +3 bulan, +6 bulan, atau +1 tahun dari tanggal PRO terakhir. Mas Eson tidak perlu mengaktifkan manual.
+Alurnya: pengguna memilih paket di menu Akun (**Rp120.000/30 hari**, **Rp300.000/3 bulan**, **Rp500.000/6 bulan**, **Rp900.000/1 tahun**), lalu membayar di halaman Midtrans (QRIS bisa dipindai GoPay, OVO, DANA, ShopeePay, LinkAja, dan m-banking). Setelah lunas, Midtrans mengabari server kecil (Cloudflare Worker). Server memeriksa ulang ke Midtrans, lalu menambah masa PRO pengguna di Firestore: +30 hari, +3 bulan, +6 bulan, atau +1 tahun dari tanggal PRO terakhir. Mas Eson tidak perlu mengaktifkan manual.
 
 Firebase tetap di paket gratis Spark, karena server berjalan di Cloudflare Workers (gratis 100.000 permintaan per hari).
 
@@ -15,7 +15,7 @@ Ada empat langkah yang hanya bisa Mas Eson lakukan sendiri, karena butuh identit
 3. Tunggu verifikasi Midtrans (biasanya beberapa hari kerja). Pastikan **QRIS** dan **GoPay** aktif di menu metode pembayaran.
 4. Sambil menunggu, akun **Sandbox** (mode uji) sudah bisa dipakai untuk mencoba tanpa uang sungguhan.
 
-Biaya Midtrans: QRIS 0,7% per transaksi berhasil (Rp840 untuk Rp120.000, Rp7.000 untuk Rp1.000.000). Tidak ada biaya bulanan. Biaya dipotong dari dana yang Mas Eson terima, harga ke pengguna tetap.
+Biaya Midtrans: QRIS 0,7% per transaksi berhasil (Rp840 untuk Rp120.000, Rp6.300 untuk Rp900.000). Tidak ada biaya bulanan. Biaya dipotong dari dana yang Mas Eson terima, harga ke pengguna tetap.
 
 Ambil kunci: Dashboard Midtrans > **Settings > Access Keys** > salin **Server Key**.
 - Server Key sandbox diawali `SB-Mid-server-` (untuk uji coba).
