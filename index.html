@@ -7610,6 +7610,34 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   body.hasBn #toast59{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .bhHero h2{font-size:22px}
 }
+@media (min-width:641px) and (not ((max-height:480px) and (pointer:coarse))){
+  nav.tabs{border-top:0;background:linear-gradient(180deg,var(--panel),rgba(14,107,98,.04))}
+  nav.tabs .wrap{flex-wrap:wrap;gap:6px;padding:8px 16px 10px;overflow:visible}
+  nav.tabs a{border:1px solid transparent;border-radius:999px;padding:6px 14px;font-size:13.5px;transition:background .15s,color .15s}
+  nav.tabs a:hover{background:#E6F4EC;color:#0E6B62}
+  nav.tabs a[aria-current="page"]{background:#0E6B62;color:#fff;border-color:#0E6B62;box-shadow:0 2px 8px rgba(14,107,98,.3)}
+  nav.tabs a[aria-current="page"]::after{filter:brightness(1.1)}
+  main .card{border-radius:14px;box-shadow:0 2px 12px rgba(16,40,50,.06)}
+  #v-beranda .wrap{max-width:1180px}
+  .bhTop{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-top:6px}
+  .bhTop .bhHero{min-height:330px;padding:26px 28px}
+  .bhTop .bhHero h2{font-size:34px}.bhTop .bhHero .nm{font-size:17px}.bhTop .bhHero .vy{font-size:14px}
+  .bhTop .bhCar{margin:0;display:flex;flex-direction:column;min-width:0}
+  .bhTop .bhSl{flex:0 0 100%;max-width:none;aspect-ratio:auto;height:330px}.bhTop .bhSl img{height:100%}
+  .bhIc{grid-template-columns:repeat(8,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 10px;margin-top:16px;box-shadow:0 2px 12px rgba(16,40,50,.06)}
+  .bhIc a,.bhIc button{font-size:13px;border-radius:12px;padding:6px 0;transition:background .15s,transform .15s}
+  .bhIc a:hover,.bhIc button:hover{background:#F1F8F4;transform:translateY(-2px)}
+  .bhIc i{width:56px;height:56px}.bhIc svg{width:27px;height:27px}
+  .bhSec{margin:26px 2px 10px}.bhSec h3{font-size:20px}
+  .bhSp{grid-template-columns:repeat(4,1fr);gap:10px}.bhSp div{padding:10px 14px;box-shadow:0 1px 6px rgba(16,40,50,.04)}.bhSp b{font-size:15px}
+  .bhPd{padding:18px 22px}.bhPd .ic{font-size:40px}
+  #v-beranda .glGrid{grid-template-columns:repeat(6,1fr)}
+  .glGrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .glIt{transition:transform .15s,box-shadow .15s}.glIt:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+  .bhSl{transition:box-shadow .15s}.bhSl:hover{box-shadow:0 8px 22px rgba(0,0,0,.2)}
+  #glView .gvb{padding:10px 40px}
+}
+@media (min-width:641px) and (max-width:900px){.bhTop{grid-template-columns:1fr}.bhIc{grid-template-columns:repeat(4,1fr)}.bhSp{grid-template-columns:repeat(2,1fr)}#v-beranda .glGrid{grid-template-columns:repeat(3,1fr)}}
 @media print{#bNav,#glView{display:none!important}}
 </style>
 <script>/* v77 Beranda bergaya Ship Particular, panduan (unduh), galeri (kampanye, foto kapal, postingan pengguna di Firestore), bilah bawah HP */
@@ -7681,12 +7709,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const IC = [['bayplan', 'Bayplan', 'bay', '#FFF0D4', '#B86A00'], ['tangki', 'Tangki', 'tank', '#E2EEF8', '#2A6EA6'], ['stabilitas', 'Stabilitas', 'gz', '#E2EEF8', '#2A6EA6'], ['survey', 'Draft Survey', 'survey', '#E2EEF8', '#2A6EA6'],
       ['visual', 'Visual 3D', 'cube', '#ECE9F6', '#5B4BA0'], ['teks', 'Teks Laporan', 'teks', '#E1F3E7', '#1C7F47'], ['kapal', 'Ship Particular', 'ship', '#DDF0EE', '#0E6B62'], ['*', 'Semua Menu', 'all', '#E1F3E7', '#1C7F47']]
       .filter(x => x[0] === '*' || VIEWS.includes(x[0]));
-    el.innerHTML = `<div class="bhHero" style="background-image:url('${foto}')">
+    el.innerHTML = `<div class="bhTop"><div class="bhHero" style="background-image:url('${foto}')">
         <a class="ava" href="#akun" aria-label="Akun">${C && window.hsgAva ? window.hsgAva(C.avatar || '🙂', 42) : svg('user')}</a>
         <div class="hi">${sapa()},</div><div class="nm">${e2(nm)}</div>
         <h2>${e2(ship)}</h2><div class="vy">${e2(['Voy ' + (I.voy || '—'), I.pol, I.route].filter(Boolean).join(' · '))}</div>
         <div class="bhTag"><span>IMO ${e2(I.imo || '—')}</span><span>${e2(I.callsign || '—')}</span><span>Container 797 TEU</span></div></div>
-      <div class="bhCar"><div class="bhTrack" id="bhTrack">${sl.map((it, i) => thumb(it, i, 'sl')).join('')}</div><div class="bhDots" id="bhDots">${sl.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
+      <div class="bhCar"><div class="bhTrack" id="bhTrack">${sl.map((it, i) => thumb(it, i, 'sl')).join('')}</div><div class="bhDots" id="bhDots">${sl.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div></div>
       <div class="bhIc">${IC.map(([v, t, k, b, c]) => v === '*' ? `<button type="button" data-bh="menu"><i style="--b:${b};--c:${c}">${svg(k)}</i>${t}</button>` : `<a href="#${v}"><i style="--b:${b};--c:${c}">${svg(k)}</i>${t}</a>`).join('')}</div>
       <div class="bhSec"><h3>Ship Particular</h3><a href="#kapal">Lihat lengkap →</a></div>
       <div class="bhSp">${spPick().map(([k, v]) => `<div><span>${e2(k)}</span><b>${v}</b></div>`).join('')}</div>
