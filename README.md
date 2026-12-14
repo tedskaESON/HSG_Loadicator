@@ -20,3 +20,8 @@ Pemberitahuan pembaruan (v76): sebelum memperbarui, ubah `pembaruan.json` menjad
 
 
 Beranda, panduan, dan galeri (v77): aplikasi dibuka di halaman Beranda (Ship Particular, ikon menu cepat, galeri, panduan unduh). Video kampanye ada di folder `galeri/` (Firebase Hosting) dan didaftarkan di `KAMPANYE` dalam `index.html`. Postingan pengguna disimpan di Firestore `galeri/{id}` dan potongannya di `galeri/{id}/isi/{n}` (gratis, tanpa Firebase Storage). Aturan server ada di `firestore.rules` (bagian galeri wajib dipasang di Firebase Console > Firestore > Rules).
+
+## APK Android (TWA)
+- Folder `android/`: pembungkus Trusted Web Activity yang membuka https://loadicatorhsg.com (paket `com.loadicatorhsg.app`, Android 7.0+).
+- GitHub Action "Bangun APK Android" membangun APK/AAB **tanpa tanda tangan** ke rilis `apk-terbaru`; tanda tangan dibuat di luar repo (kunci tidak boleh masuk repo publik).
+- `.well-known/assetlinks.json` (sidik jari SHA-256 kunci rilis) terbit lewat Firebase Hosting agar bilah alamat hilang. Bila nanti lewat Play Store (Play App Signing), tambahkan sidik jari kunci Play ke berkas itu.
