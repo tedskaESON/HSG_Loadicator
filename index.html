@@ -7421,7 +7421,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const B = { msg: '', busy: false, adm: '' };
   // Aplikasi versi Google Play (TWA): kebijakan Play melarang pembayaran barang digital di luar Play Billing,
   // jadi tombol bayar dan harga disembunyikan; langganan dibeli di versi web, akun yang sama otomatis PRO.
-  const PLAY = (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('hsgPlay', '1'); return !!sessionStorage.getItem('hsgPlay'); } catch (e) { return false; } })();
+  // v83: hanya APK dari Play Store (alamat awal berisi ?play=1) yang dianggap versi Play. APK yang dibagikan lewat WhatsApp tetap menampilkan PRO, harga, dan bayar.
+  const PLAY = (() => { try { sessionStorage.removeItem('hsgPlay'); if (/^android-app:\/\//.test(document.referrer) && /[?&]play=1\b/.test(location.search)) sessionStorage.setItem('hsgPlay2', '1'); return !!sessionStorage.getItem('hsgPlay2'); } catch (e) { return false; } })();
   X.play = PLAY;
   X.bayar = p => bayar(p); X.bayarSiap = () => siap();
   const siap = () => !PLAY && !!(CFG.aktif && /^https:\/\/[^\s]+$/.test(CFG.url || ''));
