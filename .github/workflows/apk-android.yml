@@ -2,9 +2,8 @@
 # Hasil: APK dan AAB TANPA tanda tangan, dilampirkan ke rilis "apk-terbaru".
 # Tanda tangan dilakukan di luar repo (kunci tidak boleh ada di repo publik).
 name: Bangun APK Android
+# Hanya dijalankan manual (tab Actions > Bangun APK Android > Run workflow), agar tidak ada email gagal di setiap push.
 on:
-  push:
-    paths: ['android/**', '.github/workflows/apk-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
