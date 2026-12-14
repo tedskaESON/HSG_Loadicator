@@ -6645,6 +6645,68 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
   } catch (e) {}
 })();
 </script>
+<style>/* v84 pasang aplikasi sesuai perangkat (kanan atas, hanya di browser) */
+#dlApp{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 6px;font-size:12px;line-height:1.2;color:var(--ink);flex-basis:100%;order:-1}
+#dlApp .dlh{font-weight:700;color:#0F3B2A;white-space:nowrap}
+#dlApp .dlh small{font-weight:600;color:#5D6B68;font-size:11px;margin-left:3px}
+#dlApp a{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:999px;padding:3px 10px;text-decoration:none;font-weight:600;white-space:nowrap}
+#dlApp a:hover{border-color:#0E6B62;color:#0E6B62}
+#dlApp a.rek{background:#0E6B62;border-color:#0E6B62;color:#fff}
+#dlApp a.rek:hover{background:#0B5A52;color:#fff}
+#dlApp a b{font-family:var(--f-mono,monospace);font-weight:700}
+#dlApp .dlx{border:0;background:transparent;color:#5D6B68;font-size:14px;line-height:1;padding:2px 4px;cursor:pointer}
+@media (min-width:1280px){header.top>.wrap{position:relative}#dlApp{position:absolute;top:5px;right:max(16px,env(safe-area-inset-right,0px));flex-basis:auto}header.top>.wrap>#fileChip{margin-top:22px}header.top>.wrap>#rkChip,header.top>.wrap>.pill{margin-top:22px}}
+@media (max-width:640px),(max-height:480px) and (pointer:coarse){#dlApp{display:none!important}}
+#mChips a.dlm{background:#0E6B62;color:#fff;border-radius:999px;text-decoration:none;font-weight:700}
+@media print{#dlApp,#mChips a.dlm{display:none!important}}
+</style>
+<script>/* v84 pasang aplikasi sesuai perangkat: browser komputer menampilkan .apk (Android), .exe (Windows), .AppImage/.deb (Linux),
+   yang cocok dengan perangkat disorot. Tidak tampil di artefak, aplikasi terpasang (PWA), APK (TWA), atau aplikasi desktop (Electron). */
+(function () {
+  try {
+    const L = location, h = L.hostname, ua = navigator.userAgent || '';
+    const web = (L.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1') && window.self === window.top && !/claude|anthropic/.test(h);
+    if (!web) return;
+    const ss = (k, v) => { try { if (v) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
+    if (/^android-app:\/\//.test(document.referrer)) ss('hsgTwa', '1');
+    const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
+    // Aplikasi desktop (Electron) membuang kata Electron dari user-agent, tetapi versi Chrome-nya tetap lengkap (mis. 130.0.6723.191);
+    // Chrome/Edge/Chromium biasa sejak v110 menulis versi ringkas 1xx.0.0.0.
+    const electron = /Electron\//.test(ua) || (/Chrome\/\d+\.\d+\.[1-9]\d*\.\d+/.test(ua) && !/Android|Mobile|Edg\/|OPR\/|SamsungBrowser|YaBrowser|Vivaldi/i.test(ua));
+    if (standalone || ss('hsgTwa') || electron) return;
+    const KEY = 'hsgDlHide';
+    try { if (Date.now() < +(localStorage.getItem(KEY) || 0)) return; } catch (e) {}
+    const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') + ' ' + ua;
+    const touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    const os = /Android/i.test(ua) ? 'android' : (/iPhone|iPad|iPod/i.test(ua) || touchMac) ? 'ios' : /CrOS/.test(ua) ? 'cros' : /Win/i.test(plat) ? 'win' : /Mac/i.test(plat) ? 'mac' : /Linux|X11|BSD/i.test(plat) ? 'linux' : '';
+    const REL = 'https://github.com/tedskaESON/HSG_Loadicator/releases/download/desktop-terbaru/';
+    const F = {
+      apk: { u: L.origin + '/unduh/LoadikatorHSG.apk', n: 'LoadikatorHSG.apk', t: 'Android', s: '.apk', os: 'android', tip: 'Setelah terunduh, buka berkasnya di HP Android. Bila diminta, izinkan "Pasang aplikasi tidak dikenal" untuk browser/Files.' },
+      exe: { u: REL + 'Loadikator-HSG-Setup-1.0.0-windows-x64.exe', t: 'Windows', s: '.exe', os: 'win', tip: 'Jalankan pemasang .exe. Bila SmartScreen muncul: klik "Info selengkapnya" lalu "Tetap jalankan".' },
+      aimg: { u: REL + 'Loadikator-HSG-1.0.0-linux-x86_64.AppImage', t: 'Linux', s: '.AppImage', os: 'linux', tip: 'AppImage: klik kanan > Properti > izinkan dijalankan, atau di terminal: chmod +x Loadikator-HSG-*.AppImage lalu jalankan.' },
+      deb: { u: REL + 'Loadikator-HSG-1.0.0-linux-amd64.deb', t: '', s: '.deb', os: 'linux', tip: 'Debian/Ubuntu/Mint: sudo apt install ./Loadikator-HSG-1.0.0-linux-amd64.deb' }
+    };
+    const NAMA = { android: 'Android', win: 'Windows', linux: 'Linux', mac: 'macOS', cros: 'Chromebook', ios: 'iPhone/iPad' };
+    const toast = t => { let e = document.getElementById('pwaToast'); if (!e) { e = document.createElement('div'); e.id = 'pwaToast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 9000); };
+    const link = (k, cls) => { const f = F[k], a = document.createElement('a'); a.href = f.u; a.rel = 'noopener'; if (f.n) a.setAttribute('download', f.n); a.title = f.tip; if (cls) a.className = cls; a.innerHTML = (f.t ? f.t + ' ' : '') + '<b>' + f.s + '</b>'; a.addEventListener('click', () => toast('Mengunduh ' + f.s + '. ' + f.tip)); return a; };
+    const top = document.querySelector('header.top>.wrap');
+    if (!top || document.getElementById('dlApp')) return;
+    // HP Android (browser): satu chip "Aplikasi Android" di baris chip header.
+    if (os === 'android') { const ch = document.getElementById('mChips'); if (ch) { const a = link('apk', 'dlm'); a.innerHTML = '⬇ Aplikasi Android <b>.apk</b>'; ch.insertBefore(a, ch.firstChild); } }
+    if (os === 'ios') return; // belum ada aplikasi iOS; pemasangan PWA lewat Safari (bilah v69)
+    // Komputer: kotak kanan atas, di atas chip status/kriteria.
+    const d = document.createElement('div'); d.id = 'dlApp'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Pasang aplikasi');
+    const rek = os === 'android' || os === 'win' || os === 'linux';
+    d.innerHTML = '<span class="dlh">⬇ Pasang aplikasi' + (NAMA[os] ? '<small>' + (rek ? 'disarankan untuk ' : 'terdeteksi ') + NAMA[os] + '</small>' : '') + '</span>';
+    ['apk', 'exe', 'aimg', 'deb'].forEach(k => d.appendChild(link(k, F[k].os === os ? 'rek' : '')));
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'dlx'; x.textContent = '✕'; x.title = 'Sembunyikan 30 hari'; x.setAttribute('aria-label', 'Sembunyikan');
+    x.onclick = () => { d.remove(); try { localStorage.setItem(KEY, String(Date.now() + 30 * 864e5)); } catch (e) {} };
+    d.appendChild(x);
+    const ref = document.getElementById('fileChip');
+    top.insertBefore(d, ref || null);
+  } catch (e) {}
+})();
+</script>
 <style>/* v71 HP: lembar menu bergaya aplikasi */
 #mSheet{position:fixed;inset:0;z-index:90;background:#fff;color:#13222B;display:flex;flex-direction:column;font-family:inherit}
 #mSheet[hidden]{display:none!important}
