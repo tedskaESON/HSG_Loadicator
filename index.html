@@ -6681,7 +6681,7 @@ header.top.mopen #mShare{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
     const os = /Android/i.test(ua) ? 'android' : (/iPhone|iPad|iPod/i.test(ua) || touchMac) ? 'ios' : /CrOS/.test(ua) ? 'cros' : /Win/i.test(plat) ? 'win' : /Mac/i.test(plat) ? 'mac' : /Linux|X11|BSD/i.test(plat) ? 'linux' : '';
     const REL = 'https://github.com/tedskaESON/HSG_Loadicator/releases/download/desktop-terbaru/';
     const F = {
-      apk: { u: L.origin + '/unduh/LoadikatorHSG.apk', n: 'LoadikatorHSG.apk', t: 'Android', s: '.apk', os: 'android', tip: 'Setelah terunduh, buka berkasnya di HP Android. Bila diminta, izinkan "Pasang aplikasi tidak dikenal" untuk browser/Files.' },
+      apk: { u: 'https://github.com/tedskaESON/HSG_Loadicator/raw/main/unduh/LoadikatorHSG.apk', /* Firebase Spark menolak berkas .apk, jadi diunduh dari GitHub */ n: 'LoadikatorHSG.apk', t: 'Android', s: '.apk', os: 'android', tip: 'Setelah terunduh, buka berkasnya di HP Android. Bila diminta, izinkan "Pasang aplikasi tidak dikenal" untuk browser/Files.' },
       exe: { u: REL + 'Loadikator-HSG-Setup-1.0.0-windows-x64.exe', t: 'Windows', s: '.exe', os: 'win', tip: 'Jalankan pemasang .exe. Bila SmartScreen muncul: klik "Info selengkapnya" lalu "Tetap jalankan".' },
       aimg: { u: REL + 'Loadikator-HSG-1.0.0-linux-x86_64.AppImage', t: 'Linux', s: '.AppImage', os: 'linux', tip: 'AppImage: klik kanan > Properti > izinkan dijalankan, atau di terminal: chmod +x Loadikator-HSG-*.AppImage lalu jalankan.' },
       deb: { u: REL + 'Loadikator-HSG-1.0.0-linux-amd64.deb', t: '', s: '.deb', os: 'linux', tip: 'Debian/Ubuntu/Mint: sudo apt install ./Loadikator-HSG-1.0.0-linux-amd64.deb' }

@@ -13,7 +13,8 @@
       "firestore.rules",
       ".gitignore",
       "android/**",
-      "desktop/**"
+      "desktop/**",
+      "unduh/**"
     ],
     "headers": [
       {
