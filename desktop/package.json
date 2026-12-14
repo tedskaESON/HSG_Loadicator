@@ -1,0 +1,84 @@
+{
+  "name": "loadikator-hsg",
+  "productName": "Loadikator HSG",
+  "version": "1.0.0",
+  "description": "Loadikator KM. Hijau Segar (SPIL) untuk komputer",
+  "author": "Loadikator HSG",
+  "homepage": "https://loadicatorhsg.com",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:linux": "electron-builder --linux --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.loadicatorhsg.desktop",
+    "productName": "Loadikator HSG",
+    "copyright": "Loadikator HSG",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "artifactName": "Loadikator-HSG-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Loadikator HSG",
+      "artifactName": "Loadikator-HSG-Setup-${version}-windows-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "Loadikator-HSG-${version}-windows-x64-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "maintainer": "Loadikator HSG <noreply@loadicatorhsg.com>",
+      "synopsis": "Loadikator KM. Hijau Segar"
+    },
+    "publish": null
+  }
+}

@@ -12,7 +12,8 @@
       "bayar/**",
       "firestore.rules",
       ".gitignore",
-      "android/**"
+      "android/**",
+      "desktop/**"
     ],
     "headers": [
       {

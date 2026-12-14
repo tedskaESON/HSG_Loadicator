@@ -1,0 +1,43 @@
+# Bangun aplikasi desktop (Electron) yang membuka Loadikator HSG: Windows .exe dan Linux AppImage/.deb.
+# Hasil dilampirkan ke rilis "desktop-terbaru" (tautan unduh tetap).
+name: Bangun aplikasi desktop
+# Hanya dijalankan manual (tab Actions > Bangun aplikasi desktop > Run workflow), agar tidak ada email gagal di setiap push.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, cmd: 'dist:win', pola: 'desktop/dist/*.exe' }
+          - { os: ubuntu-latest, cmd: 'dist:linux', pola: 'desktop/dist/*.AppImage desktop/dist/*.deb' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Pasang
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Bangun
+        working-directory: desktop
+        run: npm run ${{ matrix.cmd }}
+      - name: Kumpulkan
+        shell: bash
+        run: mkdir out && cp ${{ matrix.pola }} out/ && ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'desktop-${{ matrix.os }}', path: out/* }
+  rilis:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Lampirkan ke rilis desktop-terbaru
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          ls -la out
+          gh release delete desktop-terbaru -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create desktop-terbaru out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Loadikator HSG untuk komputer (Windows dan Linux)" --notes "Aplikasi desktop yang membuka https://loadicatorhsg.com. Windows: Setup .exe (pasang) atau portable .exe (langsung jalan); belum bertanda tangan digital, bila muncul SmartScreen klik Info selengkapnya > Tetap jalankan. Linux: AppImage (chmod +x lalu jalankan) atau .deb (sudo apt install ./berkas.deb)."
