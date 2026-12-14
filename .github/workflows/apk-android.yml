@@ -1,0 +1,32 @@
+# Bangun APK Android (TWA) yang membuka https://loadicatorhsg.com.
+# Hasil: APK dan AAB TANPA tanda tangan, dilampirkan ke rilis "apk-terbaru".
+# Tanda tangan dilakukan di luar repo (kunci tidak boleh ada di repo publik).
+name: Bangun APK Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/apk-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Bangun
+        run: gradle -p android assembleRelease bundleRelease --no-daemon
+      - name: Kumpulkan
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/*.apk out/loadikator-hsg-unsigned.apk
+          cp android/app/build/outputs/bundle/release/*.aab out/loadikator-hsg-unsigned.aab
+          ls -la out
+      - name: Lampirkan ke rilis apk-terbaru
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          gh release delete apk-terbaru --yes --cleanup-tag || true
+          gh release create apk-terbaru out/* --target "$GITHUB_SHA" --prerelease --title "APK Android (belum ditandatangani)" --notes "Dibangun otomatis dari $GITHUB_SHA. Bukan untuk dipasang langsung."

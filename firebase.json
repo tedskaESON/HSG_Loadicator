@@ -8,10 +8,11 @@
       ".git/**",
       ".github/**",
       ".firebase/**",
-      "**/.*",
       "**/node_modules/**",
       "bayar/**",
-      "firestore.rules"
+      "firestore.rules",
+      ".gitignore",
+      "android/**"
     ],
     "headers": [
       {
@@ -60,6 +61,23 @@
           {
             "key": "Cache-Control",
             "value": "no-store"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
           }
         ]
       }

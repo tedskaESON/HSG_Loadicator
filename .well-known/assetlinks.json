@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.loadicatorhsg.app",
+      "sha256_cert_fingerprints": [
+        "A7:E4:3D:64:DD:B5:D9:03:E1:5C:8A:98:49:F0:3C:D4:99:2A:71:47:62:5C:EE:E9:EA:88:4E:23:3E:F5:CD:18"
+      ]
+    }
+  }
+]

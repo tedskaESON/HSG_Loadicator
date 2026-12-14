@@ -1,0 +1,17 @@
+// Pembungkus Android (Trusted Web Activity) untuk https://loadicatorhsg.com
+// APK dibangun tanpa tanda tangan oleh GitHub Action, lalu ditandatangani di luar repo (kunci tidak disimpan di repo publik).
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.loadicatorhsg.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.loadicatorhsg.app'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
