@@ -8658,4 +8658,42 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   { const _cp = closePop; closePop = function () { POP.det = false; return _cp.apply(this, arguments); }; }
 })();
 </script>
+<style id="v91rt">#rtDlg{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#rtDlg .k{background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:14px;padding:16px;max-width:420px;width:100%;font:14px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#rtDlg b.t{display:block;font-size:16px;margin-bottom:6px}#rtDlg .r{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#rtDlg button{border:1px solid #B88600;background:#fff;color:#3A2A00;border-radius:10px;padding:9px 10px;font:700 14px system-ui,sans-serif;cursor:pointer;text-align:left}
+#rtDlg button small{display:block;font-weight:400;font-size:12px;color:#6A5200}#rtDlg .p{background:#0E6B62;border-color:#0E6B62;color:#fff}#rtDlg .p small{color:#DFF3EF}#rtDlg .d{border-color:#B3261E;color:#B3261E}</style>
+<script>/* v91: mengganti / menghapus asal atau tujuan di Muatan per tujuan yang sudah dipakai sel bayplan: tanya dulu (tindis sesuai inputan sekarang, atau hapus rute lama di sel) */
+(function () {
+  let pass = false;
+  const used = n => Object.values(S.meta || {}).filter(m => m && m.d === n).length;
+  function dlg(html, btns, done) {
+    let d = $('#rtDlg'); if (d) d.remove(); d = document.createElement('div'); d.id = 'rtDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="k">${html}<div class="r">${btns.map(b => `<button data-v="${b[0]}" class="${b[3] || ''}">${b[1]}${b[2] ? `<small>${b[2]}</small>` : ''}</button>`).join('')}</div></div>`;
+    document.body.appendChild(d); try { beep(); } catch (e) {}
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; d.remove(); done(b.dataset.v); };
+  }
+  function clearRoute(n) { snapUndo('hapus rute ' + n); let c = 0; for (const k of Object.keys(S.meta)) { const m = S.meta[k]; if (m && m.d === n) { delete m.d; if (!Object.keys(m).length) delete S.meta[k]; c++; } } try { $$('#bayGrid input').forEach(paintCell); renderDestSum(); } catch (e) {} return c; }
+  document.addEventListener('change', e => {
+    const t = e.target; if (pass || !t.matches || !t.matches('#tPod input[data-pod][data-k="name"], #tPod input[data-pod][data-k="org"]')) return;
+    if ($('#rtDlg')) { e.stopImmediatePropagation(); return; }
+    ensureMeta(); const p = S.pod[+t.dataset.pod]; if (!p || !p.name) return; const k = t.dataset.k, old = k === 'name' ? p.name : String(p.org || ''), nv = k === 'name' ? t.value.trim().toUpperCase() : t.value.trim();
+    if (nv === old) return; const n = used(p.name); if (!n) return;
+    e.stopImmediatePropagation(); try { t.blur(); } catch (er) {}
+    const oldR = rtLbl(p.name), go = () => { pass = true; try { t.dispatchEvent(new Event('change', { bubbles: true })); } finally { pass = false; } };
+    const cancel = () => { t.value = old; try { renderPod(); } catch (er) {} toast59('Perubahan dibatalkan.', ''); };
+    if (k === 'name' && nv && S.pod.some(q => q !== p && q.name === nv)) return go();
+    const nm = k === 'name' ? nv : p.name, newR = nv || k === 'org' ? (() => { const so = p.org, sn = p.name; if (k === 'org') p.org = nv; else p.name = nv; const r = rtLbl(nm); p.org = so; p.name = sn; return r; })() : '';
+    const head = `<b class="t">⚠ Rute ${esc(oldR)} sudah dipakai ${n} sel</b>${k === 'name' ? 'Tujuan' : 'Asal'} <b style="display:inline">${esc(old || '(kosong)')}</b> diganti menjadi <b style="display:inline">${esc(nv || '(dihapus)')}</b>. Data rute pada sel yang sudah terinput mau diapakan?`;
+    const B = [];
+    if (newR) B.push(['tindis', `Tindis / ubah sesuai inputan sekarang (${esc(oldR)} → ${esc(newR)})`, `${n} sel ikut berganti rute; warna tetap.`, 'p']);
+    B.push(['hapus', 'Hapus data rute sebelumnya pada sel terinput', `Rute dilepas dari ${n} sel; tonase, tanda khusus, dan keterangan tetap.`, 'd'], ['batal', 'Batal', '', '']);
+    dlg(head, B, v => {
+      if (v === 'batal') return cancel();
+      if (v === 'hapus') { const c = clearRoute(p.name); go(); save(); toast59(`Rute ${oldR} dihapus dari ${c} sel. Ctrl+Z untuk urungkan.`, 'ok'); return; }
+      go(); try { $$('#bayGrid input').forEach(paintCell); renderDestSum(); } catch (er) {} toast59(`${n} sel ditindis ke rute ${newR}.`, 'ok');
+    });
+  }, true);
+})();
+</script>
 </body></html>
