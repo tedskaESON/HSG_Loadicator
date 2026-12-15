@@ -6541,32 +6541,8 @@ function addExtras97(THREE, g) {
     for (const e of [-1, 1]) { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, 0.4), blk); fl.position.set(e * 0.72, -1.6, 0); fl.rotation.z = e * -0.35; a.add(fl); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 8), blk); tip.position.set(e * 0.55, -1.0, 0); tip.rotation.z = e * 0.35; a.add(tip); }
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), blk); ring.position.y = 0.1; a.add(ring);
     const hp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.4, 16), M(0x2a2f33)); hp.rotation.x = Math.PI / 2; hp.position.set(x, 10.2, sd * (hw + 0.05)); AN.add(hp); }
-  /* hatch cover / ponton (v103): tebal ±0,8 m, hijau tua (Interbond green), marking Bay di sisi samping dan tepi atas (tegak dilihat operator crane kanan/kiri),
-     marking Palka di atas tengah (tegak dilihat dari atas, haluan di atas), socket dovetail twistlock kuning; Bay 31 & 33 tanpa ponton: marking di lantai dek */
-  try { const by = {}; for (const s of R.cargo.slots) { if (!s.deck) continue; const n = parseInt(String(s.bay).replace(/\D/g, ''), 10); if (!(n % 2)) continue; const o = by[n] = by[n] || { x: s.lcg, y: 1e9 }; o.y = Math.min(o.y, s.vcg - 1.295); }
-    const T = 0.8, hm = new THREE.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6 }), cm = new THREE.MeshStandardMaterial({ color: 0x5f6f73, transparent: true, opacity: 0.35, depthWrite: false });
-    const seam = boxMerge(THREE), lab = (t, w, h, fs) => textPlane(THREE, [[t, fs || 0.82]], w, h), tops = {};
-    for (const n in by) { const o = by[n], nn = +n, bn = 'BAY ' + String(nn).padStart(2, '0');
-      if (nn >= 31) { const p = lab(bn, 5.2, 1.5); p.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); p.position.set(o.x, D + 0.04, 0); HC.add(p); continue; }
-      const top = o.y - 0.02, x0 = o.x - 3.05, x1 = o.x + 3.05; tops[nn] = top;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, T, 17.0), hm); m.position.set(o.x, top - T / 2, 0); HC.add(m);
-      for (const z of [-4.25, 0, 4.25]) seam.box(o.x, top + 0.005, z, 6.0, 0.02, 0.06);
-      seam.box(o.x, top - T / 2, 8.505, 6.1, T * 0.9, 0.01); seam.box(o.x, top - T / 2, -8.505, 6.1, T * 0.9, 0.01);
-      if (top - T > D + 3.05) { const c = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, top - T - (D + 3.0), 16.6), cm); c.position.set(o.x, (top - T + D + 3.0) / 2, 0); HC.add(c); }
-      for (const sd of [1, -1]) { const p1 = lab(bn, 3.4, 0.6); p1.position.set(o.x, top - T / 2, sd * 8.52); p1.rotation.y = sd > 0 ? 0 : Math.PI; HC.add(p1);
-        const p2 = lab(bn, 3.2, 0.85); p2.rotation.set(-Math.PI / 2, 0, sd > 0 ? 0 : Math.PI); p2.position.set(o.x, top + 0.015, sd * 7.7); HC.add(p2); } }
-    for (const [a, b, nm] of [[1, 3, 'PALKA 1'], [7, 9, 'PALKA 2-A'], [11, 13, 'PALKA 2-B'], [17, 19, 'PALKA 3-A'], [21, 23, 'PALKA 3-B'], [27, 29, 'PALKA 4']]) {
-      const xa = by[a] && tops[a] != null ? by[a].x : null, xb = by[b] && tops[b] != null ? by[b].x : null; if (xa == null && xb == null) continue;
-      const x = xa != null && xb != null ? (xa + xb) / 2 : (xa ?? xb), y = Math.max(tops[a] ?? -1e9, tops[b] ?? -1e9) + 0.02;
-      const p = lab(nm, 8.0, 1.7); p.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); p.position.set(x, y, 0); HC.add(p); }
-    HC.add(seam.mesh(new THREE.MeshBasicMaterial({ color: 0x1c2a22 })));
-    /* socket dovetail (dudukan twistlock) di tiap sudut kontainer tier dasar on deck */
-    const bot = {}; for (const s of R.cargo.slots) { if (!s.deck) continue; const k = s.bay + '|' + s.row; if (!bot[k] || s.vcg < bot[k].vcg) bot[k] = s; }
-    const yk = boxMerge(THREE), sk = boxMerge(THREE);
-    for (const k in bot) { const s = bot[k], y = s.vcg - 1.295; for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const x = s.lcg + ex * 2.87, z = s.tcg + ez * 1.1;
-      yk.box(x, y - 0.035, z, 0.34, 0.07, 0.24); sk.box(x, y - 0.03, z, 0.2, 0.075, 0.07); } }
-    HC.add(yk.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }))); HC.add(sk.mesh(new THREE.MeshBasicMaterial({ color: 0x15181c })));
-  } catch (e) { console.warn('v103 hatch', e); }
+  /* hatch cover / ponton, coaming, stanchion: v104 (hatch104) */
+  try { hatch104(THREE, HC, g); } catch (e) { console.warn('v104 hatch', e); }
   /* gangway / accommodation ladder: di bawah Tier 82 Bay 31-33 Row 07 & 08, kedua sisi */
   { const gw = boxMerge(THREE), x0 = 10.6, x1 = 21.8, y0 = D + 0.85, y1 = D + 1.65;
     for (const sd of [1, -1]) { const z = sd * 9.25; gw.box((x0 + x1) / 2, y0, z, x1 - x0, 0.14, 0.08); gw.box((x0 + x1) / 2, y1, z, x1 - x0, 0.14, 0.08);
@@ -10079,5 +10055,93 @@ function ui103() {
   if (G.visible) emit98(sm, 5, dt, p => { p.life = 4 + Math.random() * 1.5; p.s0 = 0.5; p.s1 = 3.5; p.op = 0.45; p.s.material.color.setHex(0xd9dcdf); p.s.position.copy(G.userData.mouth); p.v.set(1.6 + Math.random() * 0.6, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4); });
   stepPuffs98(sm, dt); }; requestAnimationFrame(st); })();
 try { ui103(); if (V3.inited) { gen103Build(); lash103Build(); } } catch (e) { console.warn('v103 init', e); }
+</script>
+<script>
+/* ====== v104: hatch coaming + stanchion, marking kuning bertepi hitam, ponton hidrolik lipat buka/tutup per palka ====== */
+var PALKA104 = [{ k: '1', a: 1, b: 3, f: 'A' }, { k: '2-A', a: 7, b: 9, f: 'A' }, { k: '2-B', a: 11, b: 13, f: 'B' }, { k: '3-A', a: 17, b: 19, f: 'A' }, { k: '3-B', a: 21, b: 23, f: 'B' }, { k: '4', a: 27, b: 29, f: 'B' }];
+var PON104 = {}; /* kunci palka -> true bila diminta terbuka */
+function yText104(THREE, t, w, h) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(32, Math.round(512 * h / w)); const g = c.getContext('2d');
+  g.font = `900 ${Math.round(c.height * 0.7)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = c.height * 0.13; g.strokeStyle = '#000'; g.strokeText(t, c.width / 2, c.height / 2, c.width - 24); g.fillStyle = '#FFD21F'; g.fillText(t, c.width / 2, c.height / 2, c.width - 24);
+  const tx = new THREE.CanvasTexture(c); tx.anisotropy = 4;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+}
+function hatch104(THREE, HC, g) {
+  const D = HULL.D, T = 0.8, HW = 8.5, CZ = 8.35;
+  /* coaming lama (kotak transparan) diganti coaming baru */
+  for (const o of [...g.children]) if (o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.height === 3.0 && o.geometry.parameters.depth === 16.6) g.remove(o);
+  const by = {}; for (const s of R.cargo.slots) { if (!s.deck) continue; const n = parseInt(String(s.bay).replace(/\D/g, ''), 10); if (!(n % 2)) continue; const o = by[n] = by[n] || { x: s.lcg, y: 1e9 }; o.y = Math.min(o.y, s.vcg - 1.295); }
+  const bot = {}; for (const s of R.cargo.slots) { if (!s.deck) continue; const k = s.bay + '|' + s.row; if (!bot[k] || s.vcg < bot[k].vcg) bot[k] = s; }
+  const hm = new THREE.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6 }), blk = new THREE.MeshStandardMaterial({ color: 0x15181F, roughness: 0.6 });
+  const yel = new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }), dark = new THREE.MeshBasicMaterial({ color: 0x15181c }), seamM = new THREE.MeshBasicMaterial({ color: 0x1c2a22 });
+  const CO = new THREE.Group(); CO.userData.lay = 'coam'; g.add(CO); const cm = boxMerge(THREE), st = boxMerge(THREE), sy = boxMerge(THREE), sk = boxMerge(THREE);
+  const bn = n => 'BAY ' + String(n).padStart(2, '0');
+  /* Bay 31 & 33: tanpa ponton, marking di lantai dek + socket statis */
+  for (const n of [31, 33]) if (by[n]) { const p = yText104(THREE, bn(n), 5.2, 1.4); p.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); p.position.set(by[n].x, D + 0.04, 0); HC.add(p); }
+  const sock = (bm1, bm2, x, y, z) => { bm1.box(x, y - 0.035, z, 0.34, 0.07, 0.24); bm2.box(x, y - 0.03, z, 0.2, 0.075, 0.07); };
+  const corners = (n, fn) => { for (const k in bot) { const s = bot[k]; if (parseInt(String(s.bay).replace(/\D/g, ''), 10) !== n) continue; const y = s.vcg - 1.295;
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) fn(s, s.lcg + ex * 2.87, y, s.tcg + ez * 1.1, ex, ez); } };
+  for (const n of [31, 33]) corners(n, (s, x, y, z) => sock(sy, sk, x, y, z));
+  V3.pal104 = {};
+  for (const P of PALKA104) {
+    const A = by[P.a], B = by[P.b]; if (!A || !B) continue;
+    const xF = Math.max(A.x, B.x) + 3.05, xA = Math.min(A.x, B.x) - 3.05, top = Math.max(A.y, B.y) - 0.02, yb = top - T, L = (xF - xA) / 2;
+    /* --- hatch coaming: dinding dari main deck sampai bawah ponton, stiffener, flens atas, sekat ujung --- */
+    const h = yb - D, ym = D + h / 2;
+    for (const sd of [1, -1]) { cm.box((xF + xA) / 2, ym, sd * CZ, xF - xA, h, 0.25); cm.box((xF + xA) / 2, yb - 0.08, sd * (CZ + 0.25), xF - xA, 0.16, 0.6); cm.box((xF + xA) / 2, D + h * 0.5, sd * (CZ + 0.2), xF - xA, 0.12, 0.35);
+      for (let x = xA + 0.7; x < xF - 0.3; x += 1.4) cm.box(x, ym, sd * (CZ + 0.2), 0.12, h, 0.35);
+      const lb = yText104(THREE, 'PALKA ' + P.k, 5.6, 1.1); lb.position.set((xF + xA) / 2, D + h * 0.72, sd * (CZ + 0.4)); lb.rotation.y = sd > 0 ? 0 : Math.PI; CO.add(lb); }
+    for (const x of [xF, xA]) { cm.box(x, ym, 0, 0.25, h, 2 * CZ + 0.25); cm.box(x, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.8); for (let z = -CZ + 0.9; z < CZ; z += 1.5) cm.box(x + (x === xF ? 0.2 : -0.2), ym, z, 0.35, h, 0.12); }
+    /* --- stanchion hitam di ujung palka: dari lambung (topside) ke dudukan sepatu row 07/08 --- */
+    for (const rw of ['O7', 'O8']) { const s = Object.values(bot).find(q => q.row === rw && parseInt(String(q.bay).replace(/\D/g, ''), 10) === P.a) || Object.values(bot).find(q => q.row === rw && parseInt(String(q.bay).replace(/\D/g, ''), 10) === P.b); if (!s) continue;
+      const sd = Math.sign(s.tcg), zo = s.tcg + sd * 1.0, ys = s.vcg - 1.295;
+      for (const x of [xF - 0.2, xA + 0.2]) { const hb = Math.max(1, hullSecHW(x, D)); const z = sd * Math.min(Math.abs(zo), hb - 0.3), hh = ys - D;
+        st.box(x, D + hh / 2, z, 0.45, hh, 0.45); st.box(x, ys - 0.06, z - sd * 0.15, 0.7, 0.12, 0.9); /* kolom + pelat atas */
+        st.box(x, D + hh * 0.55, (z + sd * CZ) / 2, 0.18, 0.18, Math.abs(z - sd * CZ)); /* palang ke coaming */
+        sock(sy, sk, x + (x > (xF + xA) / 2 ? -0.17 : 0.17), ys, s.tcg + sd * 1.1); } }
+    /* --- ponton: 2 panel per palka, dipasang pada engsel agar bisa dilipat --- */
+    const s = P.f === 'A' ? 1 : -1, xh = P.f === 'A' ? xF : xA, n1 = P.f === 'A' ? Math.min(P.a, P.b) : Math.max(P.a, P.b), n2 = n1 === P.a ? P.b : P.a;
+    const p1 = new THREE.Group(), p2 = new THREE.Group(); p1.position.set(xh, top, 0); p2.position.set(xh - s * L, top, 0); HC.add(p1); HC.add(p2);
+    const panel = (grp, n, x0w, jx) => { const ox = x0w; const pc = (by[n].x) - ox, sm = boxMerge(THREE), ys = boxMerge(THREE), ks = boxMerge(THREE);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(L - 0.04, T, 2 * HW), hm); m.position.set(-s * L / 2, -T / 2, 0); grp.add(m);
+      for (const z of [-4.25, 0, 4.25]) sm.box(-s * L / 2, 0.005, z, L - 0.1, 0.02, 0.06); sm.box(-s * L / 2, -T / 2, HW + 0.005, L - 0.04, T * 0.9, 0.01); sm.box(-s * L / 2, -T / 2, -HW - 0.005, L - 0.04, T * 0.9, 0.01);
+      for (const sd of [1, -1]) { const a = yText104(THREE, bn(n), 3.4, 0.6); a.position.set(pc, -T / 2, sd * (HW + 0.02)); a.rotation.y = sd > 0 ? 0 : Math.PI; grp.add(a);
+        const b = yText104(THREE, bn(n), 3.2, 0.85); b.rotation.set(-Math.PI / 2, 0, sd > 0 ? 0 : Math.PI); b.position.set(pc, 0.015, sd * 7.7); grp.add(b); }
+      /* braket ponton menjorok (gantung siku) di ujung sambungan untuk kaki row 07/08 */
+      const xj = jx === 0 ? -s * 0.25 : jx + s * 0.25;
+      for (const sd of [1, -1]) { const ow = boxMerge(THREE); ow.box(xj, -0.25, sd * (HW + 0.9), 0.5, 0.5, 1.8);
+        grp.add(ow.mesh(hm)); const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(1.8, 0); sh.lineTo(0, -1.6); sh.lineTo(0, 0);
+        const wg = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }), hm); wg.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; wg.position.set(xj + (sd > 0 ? 0.15 : -0.15), -0.5, sd * HW); grp.add(wg); }
+      corners(n, (q, x, y, z, ex) => { const lx = x - ox; if (Math.abs(z) > HW + 0.2 && Math.abs(lx - jx) > 0.8) return; sock(ys, ks, lx, 0, z); });
+      grp.add(sm.mesh(seamM)); grp.add(ys.mesh(yel)); grp.add(ks.mesh(dark));
+      return pc; };
+    const c1 = panel(p1, n1, xh, -s * L); panel(p2, n2, xh - s * L, 0);
+    const pl = yText104(THREE, 'PALKA ' + P.k, 8.0, 1.7); pl.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); pl.position.set(-s * L / 2, 0.02, 0); p1.add(pl);
+    const prev = V3.pal104 && V3.pal104[P.k]; V3.pal104[P.k] = { P, p1, p2, xh, top, L, s, f: 0, bays: [P.a, P.b] };
+  }
+  CO.add(cm.mesh(hm)); CO.add(st.mesh(blk)); CO.add(sy.mesh(yel)); CO.add(sk.mesh(dark));
+}
+function pal104Free(P) { try { return !R.cargo.slots.some(s => s.deck && (s.w > 0 || s.isX) && [P.a, P.b].includes(parseInt(String(s.bay).replace(/\D/g, ''), 10))); } catch (e) { return false; } }
+function pal104Pose(o) { const th = o.f * Math.PI / 2, s = o.s; o.p1.rotation.z = -s * th; o.p2.position.set(o.xh - s * o.L * Math.cos(th), o.top + o.L * Math.sin(th), 0); o.p2.rotation.z = s * th; }
+function ui104() {
+  const tg = document.querySelector('[data-lay="hatch"]'); if (tg && !document.querySelector('[data-lay="coam"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="coam" aria-pressed="true">Hatch coaming &amp; stanchion</button>');
+    document.querySelector('[data-lay="coam"]').addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.coam = V3.lay.coam === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
+  if (!$('#pon104')) { const ref = $('#s98Row'); if (!ref) return;
+    ref.insertAdjacentHTML('beforebegin', `<div class="row v3row" id="pon104"><span class="v3cap">Buka ponton</span>${PALKA104.map(P => `<button class="btn" data-pon="${P.k}" aria-pressed="false" title="Ponton lipat hidrolik ${P.f === 'A' ? 'ke depan' : 'ke belakang'} (Bay ${String(P.a).padStart(2, '0')}–${String(P.b).padStart(2, '0')})">Palka ${P.k} ${P.f === 'A' ? '⇡' : '⇣'}</button>`).join('')}<span class="muted" id="pon104i" style="font-size:12px"></span></div>`);
+    $('#pon104').addEventListener('click', e => { const b = e.target.closest('[data-pon]'); if (!b) return; const k = b.dataset.pon, P = PALKA104.find(q => q.k === k);
+      if (!PON104[k] && !pal104Free(P)) { $('#pon104i').textContent = `Palka ${k} tidak bisa dibuka: masih ada muatan on deck di Bay ${String(P.a).padStart(2, '0')}/${String(P.b).padStart(2, '0')} pada Bayplan.`; return; }
+      PON104[k] = !PON104[k]; $('#pon104i').textContent = ''; sync104(); setTimeout(uiCapture, 0); }); }
+}
+function sync104() {
+  for (const P of PALKA104) { if (PON104[P.k] && !pal104Free(P)) { PON104[P.k] = false; const i = $('#pon104i'); if (i) i.textContent = `Palka ${P.k} ditutup otomatis karena ada muatan on deck di atasnya.`; }
+    const b = document.querySelector(`[data-pon="${P.k}"]`); if (b) { b.setAttribute('aria-pressed', String(!!PON104[P.k])); b.disabled = false; b.style.opacity = pal104Free(P) || PON104[P.k] ? '' : '.55'; } }
+}
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { ui104(); sync104(); } catch (e) { console.warn('v104', e); } }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.pon = Object.assign({}, PON104); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const p = S.ui && S.ui.v3 && S.ui.v3.pon; if (p) { for (const k in PON104) delete PON104[k]; Object.assign(PON104, p); } ui104(); sync104(); } catch (e) {} }; }
+(function () { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  const M = V3.pal104; if (!M) return; for (const k in M) { const o = M[k], tgt = PON104[k] ? 1 : 0; if (o.f === tgt && o.posed) continue; o.f += Math.sign(tgt - o.f) * Math.min(Math.abs(tgt - o.f), dt / 6); o.posed = true; pal104Pose(o); } }; requestAnimationFrame(st); })();
+try { ui104(); sync104(); } catch (e) {}
 </script>
 </body></html>
