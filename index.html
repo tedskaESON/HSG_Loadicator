@@ -2893,18 +2893,18 @@ function svg3dBay(b, ev) {
   const kindOf = c => { const m = S.meta[c.cell] || {}, v = S.slots[c.cell], has = typeof v === 'number' && v > 0, sl = SL[c.cell], is40 = !!(has && sl && sl.size === 40), ct0 = cType(m.t, m.c), ct = is40 ? Object.assign({}, ct0, { hc: true }) : ct0, x = v === 'X';
     if (ev) return is40 ? { m, v, has, ct, is40, x: false, gh: false } : { m, v, has: false, ct, is40: false, x: false, gh: false };
     return is40 || x ? { m, v, has: false, ct, is40: false, x: false, gh: true } : { m, v, has, ct, is40, x, gh: false }; };
-  const deckLv = Math.max(4, ...bm.cells.filter(c => c.deck).map(c => c.lv + 1)), hasHold = bm.cells.some(c => !c.deck), holdLv = hasHold ? 4 : 0, baseH = hasHold ? 0 : 16;
+  const deckLv = Math.max(1, ...bm.cells.filter(c => c.deck && (kindOf(c).has || kindOf(c).x || kindOf(c).gh)).map(c => c.lv + 1)), hasHold = bm.cells.some(c => !c.deck), holdLv = hasHold ? 4 : 0, baseH = hasHold ? 0 : 16;
   const lvH = (deck, n) => Array.from({ length: n }, (_, k) => bm.cells.some(c => !!c.deck === deck && c.lv === k && kindOf(c).has && kindOf(c).ct.hc) ? HH : HS);
   const dH = lvH(true, deckLv), hH = lvH(false, holdLv), cum = a => { const r = [0]; a.forEach(x => r.push(r[r.length - 1] + x)); return r; }, dC = cum(dH), hC = cum(hH);
-  const yT = 40, yDB = yT + dC[deckLv], yHB = yDB + hatch + hC[holdLv] + baseH, VW = padL + 8 * W + DX + 6, VH = yHB + 40, baseHold = yHB - baseH;
+  const yT = 42, yDB = yT + dC[deckLv], yHB = yDB + hatch + hC[holdLv] + baseH, VW = padL + 8 * W + DX + 6, baseHold = yHB - baseH; let VH = yHB + 40;
   const xc = n => padL + (n + 7) * W / 2 + W / 2, yBot = (deck, lv) => deck ? yDB - dC[lv] : baseHold - hC[lv], yMid = (deck, lv) => yBot(deck, lv) - (deck ? dH[lv] : hH[lv]) / 2;
   const nb = new Set(S.sigap && S.sigap.noBase ? S.sigap.noBase : SG_DEF.noBase), NEU = '#7FA9D3';
   const dk = h => { const n = parseInt(String(h).replace('#', ''), 16); if (!(n >= 0)) return '#2B4A63'; const r = (n >> 16) & 255, g = (n >> 8) & 255, bb = n & 255; return `rgb(${r * .55 | 0},${g * .55 | 0},${bb * .55 | 0})`; };
   const pr = !ev && LC.PAIRS.find(q => q.includes(bm.name)), evNum = pr ? String((+bnum(pr[0]) + +bnum(pr[1])) / 2).padStart(2, '0') : '', n40x = pr ? bm.cells.filter(c => is40c(c)).length : 0;
-  let s = `<svg viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="BAY ${bm.num}">`, w = 0, n = 0; const tags = {};
+  let s = `<svg viewBox="0 0 ${VW} @@VH@@" width="100%" role="img" aria-label="BAY ${bm.num}">`, w = 0, n = 0; const tags = {};
   for (const c of bm.cells) { const v = S.slots[c.cell]; if (kindOf(c).has) { w += v; n++; const m = S.meta[c.cell]; if (m && m.t) { const k = String(m.t).replace(DOORPH, ' ').toUpperCase().trim().split(/\s+/)[0]; if (k) tags[k] = (tags[k] || 0) + 1; } } }
-  s += `<rect x="0" y="0" width="${VW}" height="16" fill="#0E6B62"/><text x="5" y="12" font-size="11.5" font-weight="700" fill="#fff">BAY ${bm.num}</text>${ev ? `<text x="${VW / 2 + 6}" y="12" font-size="7.4" text-anchor="middle" fill="#FFE08A" font-weight="700">KONTAINER 40' · BAY ${ev.a.name.replace(/\D/g, '')}–${ev.b.name.replace(/\D/g, '')}</text>` : n40x ? `<text x="${VW / 2 + 12}" y="12" font-size="6.6" text-anchor="middle" fill="#FFE08A">${n40x} × 40' → BAY ${evNum}</text>` : ''}<text x="${VW - 5}" y="12" font-size="8.5" text-anchor="end" fill="#fff">${n} box · ${f(w, 1)} t</text>`;
-  for (const c of bm.cells.filter(c => c.deck && c.lv === 0)) s += `<text x="${xc(c.n) + 5}" y="${yT - 17}" font-size="6.5" text-anchor="middle" fill="#6B7C84">${rowNo(c.row)}</text>`;
+  s += `<rect x="0" y="0" width="${VW}" height="19" fill="#0E6B62"/><text x="5" y="14.5" font-size="14" font-weight="700" fill="#fff">BAY ${bm.num}</text>${ev ? `<text x="64" y="14" font-size="8.6" fill="#FFE08A" font-weight="700">40' · BAY ${ev.a.name.replace(/\D/g, '')}–${ev.b.name.replace(/\D/g, '')}</text>` : n40x ? `<text x="64" y="14" font-size="8.2" fill="#FFE08A" font-weight="700">${n40x}×40' → BAY ${evNum}</text>` : ''}<text x="${VW - 5}" y="14" font-size="10.5" font-weight="700" text-anchor="end" fill="#fff">${n} box · ${f(w, 1)} t</text>`;
+  for (const c of bm.cells.filter(c => c.deck && c.lv === 0)) s += `<text x="${xc(c.n) + 5}" y="${yT - 15}" font-size="8.4" font-weight="700" text-anchor="middle" fill="#33464F">${rowNo(c.row)}</text>`;
   if (hasHold) {
     const rows = new Map(); for (const c of bm.cells) if (!c.deck) { const r = rows.get(c.n); if (!r || c.lv < r.lv) rows.set(c.n, c); }
     const seen = new Set(), floor = [], dx = 10, dy = -7;
@@ -2913,15 +2913,17 @@ function svg3dBay(b, ev) {
         if (tk) { const [no, nm] = tkShort(tk.name), cy = y0 + hh / 2; s += `<text x="${x0 + W / 2}" y="${cy - 1}" font-size="7" font-weight="700" text-anchor="middle" fill="#fff">${no ? '#' + no : ''}</text><text x="${x0 + W / 2}" y="${cy + 6.5}" font-size="5.2" text-anchor="middle" fill="#fff">${esc(nm)}</text>`; } s += '</g>'; }
       else if (tk) { const [no, nm] = tkShort(tk.name), key = no + nm; if (!seen.has(key)) { seen.add(key); floor.push((no ? '#' + no + ' ' : '') + nm); } } }
     s += `<rect x="${padL}" y="${baseHold}" width="${8 * W}" height="3" fill="#6F8794"/>`;
-    s += floor.length ? `<text x="${padL}" y="${yHB + 22}" font-size="5.6" fill="#44606E">Dasar palka: ${esc(floor.slice(0, 5).join(' · '))}${floor.length > 5 ? ' …' : ''}</text>` : '';
-    for (const [nn] of rows) s += `<text x="${xc(nn)}" y="${yHB + 11}" font-size="6.5" text-anchor="middle" fill="#6B7C84">${rowNo(rows.get(nn).row)}</text>`;
-  } else s += `<rect x="${padL}" y="${yDB + hatch}" width="${8 * W}" height="${baseH}" fill="#4A5560"/><text x="${padL + 4 * W}" y="${yDB + hatch + 11}" font-size="7" text-anchor="middle" fill="#fff">KAMAR MESIN / CASING</text>`;
-  for (let k = 0; k < deckLv; k++) s += `<text x="${padL - 4}" y="${yMid(true, k) + 2}" font-size="6.5" text-anchor="end" fill="#6B7C84">${82 + 2 * k}</text>`;
-  for (let k = 0; k < holdLv; k++) s += `<text x="${padL - 4}" y="${yMid(false, k) + 2}" font-size="6.5" text-anchor="end" fill="#6B7C84">0${2 + 2 * k}</text>`;
+    s += floor.length ? `<text x="${padL}" y="${yHB + 22}" font-size="7.2" fill="#2E4652">Dasar palka: ${esc(floor.slice(0, 5).join(' · '))}${floor.length > 5 ? ' …' : ''}</text>` : '';
+    VH = yHB + (floor.length ? 25 : 15);
+    for (const [nn] of rows) s += `<text x="${xc(nn)}" y="${yHB + 11}" font-size="8.4" font-weight="700" text-anchor="middle" fill="#33464F">${rowNo(rows.get(nn).row)}</text>`;
+  } else { VH = yHB + 6; s += `<rect x="${padL}" y="${yDB + hatch}" width="${8 * W}" height="${baseH}" fill="#4A5560"/><text x="${padL + 4 * W}" y="${yDB + hatch + 11}" font-size="7" text-anchor="middle" fill="#fff">KAMAR MESIN / CASING</text>`; }
+  for (let k = 0; k < deckLv; k++) s += `<text x="${padL - 3}" y="${yMid(true, k) + 3}" font-size="8.4" font-weight="700" text-anchor="end" fill="#33464F">${82 + 2 * k}</text>`;
+  for (let k = 0; k < holdLv; k++) s += `<text x="${padL - 3}" y="${yMid(false, k) + 3}" font-size="8.4" font-weight="700" text-anchor="end" fill="#33464F">0${2 + 2 * k}</text>`;
   s += `<polygon points="${padL},${yDB} ${padL + 10},${yDB - 7} ${padL + 8 * W + 10},${yDB - 7} ${padL + 8 * W},${yDB}" fill="#B8BDC1" opacity=".7"/><rect x="${padL}" y="${yDB}" width="${8 * W}" height="${hatch}" fill="#6E767C"/>`;
   // kumpulkan sel; lapis belakang (sisi, atas, dinding belakang) digambar dulu, lapis depan (muka + angka) terakhir
   const order = bm.cells.slice().sort((a, c) => (a.deck - c.deck) || a.lv - c.lv || a.n - c.n), back = [], front = [], KW = /^(HC|HQ|RF|REEFER|FR|FLAT|OD|OPEN|DG|21|40|TRUK|TRUCK|EKS|EXC|KAYU|LOG|ISO|ISOTANK|ISO-TANK|OFFICE|OFC|FT|FT-[A-Z0-9]+|FTMT\d?)$/i;
   for (const c of order) {
+    if (c.deck && c.lv >= deckLv) continue;
     const K = kindOf(c), { m, v, has, ct, is40, x } = K, x0 = xc(c.n) - W / 2, dc = m.d ? dcol(m.d) : null, bl = BLOCKED[bm.num] && BLOCKED[bm.num][c.row] && c.deck && c.lv === 0;
     const h = ct.hc && has ? HH : HS, yb = yBot(c.deck, c.lv), y0 = yb - h;
     if (bl) { const gen = BLOCKED[bm.num][c.row] === 'GENSET'; front.push(gen ? `<rect x="${x0 + 3}" y="${yb - HS * .7}" width="${W - 6}" height="${HS * .7}" fill="#2F7FB8" stroke="#13222B" stroke-width=".7"/><text x="${x0 + W / 2}" y="${yb - HS * .28}" font-size="5.2" text-anchor="middle" font-weight="700" fill="#fff">GENSET</text>` : `<rect x="${x0 + W / 2 - 6}" y="${yb - 9}" width="12" height="9" fill="#5B6870" stroke="#13222B" stroke-width=".6"/><text x="${x0 + W / 2}" y="${yb - 12}" font-size="4.6" text-anchor="middle" fill="#13222B">MANHOLE</text>`); continue; }
@@ -2973,19 +2975,19 @@ function svg3dBay(b, ev) {
     // sudut (corner casting)
     g += [[x0, y0], [x0 + W, y0], [x0, y0 + h], [x0 + W, y0 + h]].map(([a, bq]) => `<rect x="${a - 1.3}" y="${bq - 1.3}" width="2.6" height="2.6" fill="${ed}"/>`).join('');
     const nx = x0 + W / 2 + (ct.rf && !doorF ? W * .17 : fr && !ct.ftmt ? 3.5 : 0), ny = fr && !ct.ftmt ? y0 + 9 : y0 + h / 2 + 3.2;
-    g += `<text x="${nx}" y="${ny}" font-size="${ct.rf && !doorF ? 8.4 : fr ? 8.6 : 9.6}" font-weight="800" text-anchor="middle" fill="#0B1620" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">${f(v, 1)}</text>`;
+    g += `<text x="${nx}" y="${ny}" font-size="${ct.rf && !doorF ? 9.4 : fr ? 9.6 : 10.8}" font-weight="800" text-anchor="middle" fill="#0B1620" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">${f(v, 1)}</text>`;
     const badge = is40 ? "40'" : '';
     if (badge) g += `<text x="${x0 + 2}" y="${y0 + 5.6}" font-size="4.8" font-weight="800" fill="${ed}" stroke="#fff" stroke-width="1.1" paint-order="stroke">${badge}</text>`;
     const free = String(m.t || '').replace(DOORPH, ' ').trim().split(/\s+/).filter(t => t && !KW.test(t) && !SPEC[t.toUpperCase()])[0]; if (free && !ct.rf) g += `<text x="${x0 + 2}" y="${y0 + h - 1.8}" font-size="5" fill="#5A3B00" font-weight="800" stroke="#fff" stroke-width="1.1" paint-order="stroke">${esc(free.slice(0, 6))}</text>`;
     if (has) { const kk = pillCodes(m.t, is40); if (kk.length) { const lab = kk.slice(0, 2).join('+'), pw = Math.min(W - (is40 ? 11 : 4), lab.length * 3.9 + 4), px = x0 + W - pw - 1.5, sc0 = SPEC[kk[0]]; g += `<rect x="${px.toFixed(1)}" y="${(y0 + 1.1).toFixed(1)}" width="${pw.toFixed(1)}" height="7.2" rx="1.4" fill="${sc0[0]}" stroke="#fff" stroke-width=".6"/><rect x="${(px + 1).toFixed(1)}" y="${(y0 + 7.8).toFixed(1)}" width="${(pw - 2).toFixed(1)}" height="1.3" fill="${sc0[1]}"/><text x="${(px + pw / 2).toFixed(1)}" y="${(y0 + 6.2).toFixed(1)}" font-size="5.6" font-weight="800" text-anchor="middle" fill="#fff" textLength="${(pw - 3).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(lab)}</text>`; } }
-    if (has && m.d) { const pc = pCode(m.d); if (pc) g += `<text x="${x0 + W - 1.8}" y="${y0 + h - 1.8}" font-size="4.8" text-anchor="end" font-weight="800" fill="#10202B" stroke="#fff" stroke-width="1.1" paint-order="stroke">${esc(pc)}</text>`; }
+    if (has && m.d) { const pc = pCode(m.d); if (pc) g += `<text x="${x0 + W - 1.5}" y="${y0 + h - 1.6}" font-size="5.8" text-anchor="end" font-weight="800" fill="#10202B" stroke="#fff" stroke-width="1.1" paint-order="stroke">${esc(pc)}</text>`; }
     if (m.c && has && !ct.rf) g += `<circle cx="${x0 + W - 2.5}" cy="${y0 + 3}" r="2.6" fill="#FFC107" stroke="#5b4300" stroke-width=".5"/>`;
     front.push(g);
   }
   s += back.join('') + front.join('');
   const tg = Object.entries(tags).sort((a, c) => c[1] - a[1]).slice(0, 5).map(([k, v]) => k + (v > 1 ? '×' + v : '')).join(' · ');
-  if (tg) s += `<text x="${padL}" y="${VH - 4}" font-size="6.2" fill="#5A3B00" font-weight="700">Jenis: ${esc(tg)}</text>`;
-  return `<div class="bx3">${s}</svg></div>`;
+  if (tg) { VH += 11; s += `<text x="${padL}" y="${VH - 3}" font-size="8" fill="#5A3B00" font-weight="700">Jenis: ${esc(tg)}</text>`; }
+  return `<div class="bx3">${s.replace('@@VH@@', VH)}</svg></div>`;
 }
 function legend3D() {
   const dl = (S.dests || []).map(d => `<span><i style="background:${d.c};opacity:.6"></i>Tujuan ${esc(d.n)} · <b>${esc(pCode(d.n))}</b></span>`).join('') + Object.entries(specPresent()).sort((p, q) => SPEC_ORDER.indexOf(p[0]) - SPEC_ORDER.indexOf(q[0])).map(([k, q]) => `<span><b style="background:${SPEC[k][0]};color:#fff;padding:0 3px;border-radius:2px;border-bottom:2px solid ${SPEC[k][1]}">${esc(k)}</b> ${esc(SPEC_NM[k] || k)} ×${q.n}</span>`).join('');
@@ -2993,7 +2995,7 @@ function legend3D() {
 }
 function infoStrip() {
   const E = expCfg(), lines = t => String(t || '').split('\n').filter(x => x.trim()).map(x => `<div>${esc(x)}</div>`).join('');
-  return `<div class="strip"><div class="cb crane">CRANE NO. 1<small>BAY 05</small></div><div class="cb crane">CROSS DECK<small>BAY 15</small></div><div class="cb crane">CRANE NO. 2<small>BAY 25</small></div><div class="cgm"><span>GM</span><b>${f(R.GM, 2)}</b><span>M</span></div><div class="cdr"><h4>ESTIMASI DRAFT BERANGKAT</h4><div><span>F</span><b>${f(R.dF, 2)} M</b></div><div><span>M</span><b>${f(R.dM, 2)} M</b></div><div><span>A</span><b>${f(R.dA, 2)} M</b></div><div class="tr"><span>TRIM</span><b>${f(Math.abs(R.trim), 1)} M</b></div></div><div class="cclin"><h4>CLINOMETER</h4><b>${f(Math.abs(R.listDeg || 0), 2)} °</b><span>List ${(R.listDeg || 0) >= 0 ? 'STBD' : 'PORT'}</span></div><div class="cn2"><div class="ccat">CATATAN :</div><div class="cnote">${lines(E.n1)}${lines(E.n2)}</div></div></div>`;
+  return `<div class="strip"><div class="ccr"><div><b>CRANE 1</b><span>BAY 05</span></div><div><b>CROSS DECK</b><span>BAY 15</span></div><div><b>CRANE 2</b><span>BAY 25</span></div></div><div class="cgm"><span>GM</span><b>${f(R.GM, 2)}</b><span>M</span></div><div class="cdr"><h4>ESTIMASI DRAFT BERANGKAT</h4><div><span>F</span><b>${f(R.dF, 2)} M</b></div><div><span>M</span><b>${f(R.dM, 2)} M</b></div><div><span>A</span><b>${f(R.dA, 2)} M</b></div><div class="tr"><span>TRIM</span><b>${f(Math.abs(R.trim), 1)} M</b></div></div><div class="cclin"><h4>CLINOMETER</h4><b>${f(Math.abs(R.listDeg || 0), 2)} °</b><span>List ${(R.listDeg || 0) >= 0 ? 'STBD' : 'PORT'}</span></div><div class="cn2"><div class="ccat">CATATAN :</div><div class="cnote">${lines(E.n1)}${lines(E.n2)}</div></div></div>`;
 }
 function destRecap() { ensureMeta(); return destSumHtml('dt dc'); }
 function destTable() {
@@ -3007,15 +3009,17 @@ function sigBox() { const I = S.info; return `<div class="sg2"><div>Dibuat oleh,
 function pBay3D(o) {
   const Bm = {}; DATA.bays.forEach(b => { Bm[bnum(b.name)] = b; });
   const cards = []; for (const pr of LC.PAIRS) { const A = Bm[bnum(pr[0])], B = Bm[bnum(pr[1])]; if (A) cards.push(() => svg3dBay(A)); if (A && B) cards.push(() => svg3dBay(null, { a: A, b: B })); if (B) cards.push(() => svg3dBay(B)); }
-  const per = 12, cols = o === 'p' ? 3 : 4, pgs = [];
+  const per = o === 'p' ? 12 : 15, cols = o === 'p' ? 3 : 5, pgs = [];
   for (let i = 0; i < cards.length; i += per) pgs.push(cards.slice(i, i + per));
   const grid = (cs, extra) => `<div class="b3g" style="grid-template-columns:repeat(${cols},1fr)">${cs.map(fn => fn()).join('')}${extra || ''}</div>`;
-  return pgs.map((cs, i) => { const last = i === pgs.length - 1; const ext = last ? `<div class="b3x" style="grid-column:span ${Math.max(1, cols - (cs.length % cols || cols) || cols)}">${destTable()}${sigBox()}</div>` : '';
+  return pgs.map((cs, i) => { const last = i === pgs.length - 1;
+    if (last && o !== 'p' && cs.length <= 9) return (i === 0 ? infoStrip() : '') + `<div class="b3L"><div class="b3g" style="grid-template-columns:repeat(3,1fr)">${cs.map(fn => fn()).join('')}</div><div class="b3x">${destTable()}${sigBox()}</div></div>` + legend3D();
+    const ext = last ? `<div class="b3x" style="grid-column:span ${Math.max(1, cols - (cs.length % cols || cols) || cols)}">${destTable()}${sigBox()}</div>` : '';
     return (i === 0 ? infoStrip() : '') + grid(cs, ext) + (last ? legend3D() : ''); });
 }
 /* tabel presisi: kolom per setengah row, garis hanya di posisi yang ada */
 function bayTabBlock(b) {
-  ensureMeta(); const bm = bayModel(b), tiers = [...new Set(bm.cells.map(c => c.tier))].sort((a, c) => c - a); let w = 0, n = 0, prev = null, body = '';
+  ensureMeta(); const bm = bayModel(b), ldd = c => { const v = S.slots[c.cell]; return (typeof v === 'number' && v > 0) || v === 'X'; }, dk0 = bm.cells.filter(c => c.deck), dTop = dk0.some(ldd) ? Math.max(...dk0.filter(ldd).map(c => c.tier)) : Math.min(...dk0.map(c => c.tier).concat([1e9])), tiers = [...new Set(bm.cells.filter(c => !c.deck || c.tier <= dTop).map(c => c.tier))].sort((a, c) => c - a); let w = 0, n = 0, prev = null, body = '';
   for (const t of tiers) { const cs = bm.cells.filter(c => c.tier === t).sort((a, c) => a.n - c.n), deck = cs[0].deck; let row = `<tr${prev === true && !deck ? ' class="sp"' : ''}><th>${t}</th>`; prev = deck; let col = -7 - 1;
     for (const c of cs) { const gap = (c.n - 1) - col; if (gap > 0) row += `<td colspan="${gap}" class="g"></td>`; const v = S.slots[c.cell], m = S.meta[c.cell] || {}, has = typeof v === 'number' && v > 0; let cls = has ? 'ld' : v === 'X' ? 'x ld' : 'ex', st = '';
       if (has) { w += v; n++; } if (m.d && (has || v === 'X')) st = `background:${dcol(m.d)}${has && isMtCell(c.cell) ? '22' : '66'};`; if (has && isMtCell(c.cell)) cls += ' mt'; if (/DG/i.test(m.t || '') && has) cls += ' dg'; if (m.c && has) cls += ' cm';
@@ -3026,7 +3030,7 @@ function bayTabBlock(b) {
   const firstHold = body.indexOf('<tr class="sp">'); let out = body; if (firstHold >= 0) out = body.slice(0, firstHold) + lab(false) + body.slice(firstHold); const dl = lab(true);
   return `<div class="bx"><div class="bt">BAY ${bm.num}<span>${n} box · ${f(w, 1)} t</span></div><table class="bm bp">${dl}${out}</table></div>`;
 }
-function pBayTab(extra) { const Bm = {}; DATA.bays.forEach(b => { Bm[bnum(b.name)] = b; }); return `<div class="bg4" style="grid-template-columns:repeat(${CUR_O === 'p' ? 3 : 4},1fr)">${BAYORD.filter(k => Bm[k]).map(k => bayTabBlock(Bm[k])).join('')}${extra ? `<div class="b3x" style="grid-column:span 2">${extra}</div>` : ''}</div><div class="lgd"><span><i class="ld"></i>terisi (garis tebal)</span><span><i class="ex"></i>posisi ada, kosong</span><span><i class="x"></i>40' (bagian kedua)</span><span><i class="dg"></i>DG</span><span><i class="cm"></i>komentar</span><span>Deck dan palka digambar sesuai posisi melintang (TCG): posisi row dek rapat tanpa celah, hanya di tempat yang memuat.</span></div>`; }
+function pBayTab(extra) { const Bm = {}; DATA.bays.forEach(b => { Bm[bnum(b.name)] = b; }); if (extra && CUR_O !== 'p') return `<div class="b3L tb"><div class="bg4" style="grid-template-columns:repeat(3,1fr)">${BAYORD.filter(k => Bm[k]).map(k => bayTabBlock(Bm[k])).join('')}</div><div class="b3x">${extra}</div></div>` + pBayTab('').replace(/^[\s\S]*?(<div class="lgd">)/, '$1'); return `<div class="bg4" style="grid-template-columns:repeat(${CUR_O === 'p' ? 3 : 4},1fr)">${BAYORD.filter(k => Bm[k]).map(k => bayTabBlock(Bm[k])).join('')}${extra ? `<div class="b3x" style="grid-column:span 2">${extra}</div>` : ''}</div><div class="lgd"><span><i class="ld"></i>terisi (garis tebal)</span><span><i class="ex"></i>posisi ada, kosong</span><span><i class="x"></i>40' (bagian kedua)</span><span><i class="dg"></i>DG</span><span><i class="cm"></i>komentar</span><span>Deck dan palka digambar sesuai posisi melintang (TCG): posisi row dek rapat tanpa celah, hanya di tempat yang memuat.</span></div>`; }
 /* side profile kapal tampak samping */
 function pSideShip(o) {
   const C = R.cargo, agg = {}; for (const sl of C.slots) { if (!(sl.w > 0)) continue; const k = bnum(sl.bay) + (sl.deck ? 'D' : 'H') + sl.tier; const a = agg[k] || (agg[k] = { n: 0, w: 0, dd: {} }); a.n++; a.w += sl.w; const dn = (S.meta && S.meta[sl.cell] && S.meta[sl.cell].d) || ''; a.dd[dn] = (a.dd[dn] || 0) + sl.w; }
@@ -8486,6 +8490,62 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   addEventListener('resize', sched); addEventListener('hashchange', () => setTimeout(sched, 60));
   const ksCek = () => { try { const t = q('#podRec table.rec'); if (t && !t.dataset.ks && typeof R !== 'undefined' && R) renderPod(); } catch (e) {} };
   setTimeout(() => { ksCek(); sched(); }, 0); setTimeout(() => { ksCek(); sched(); }, 800); addEventListener('hashchange', () => setTimeout(ksCek, 80));
+})();
+</script>
+<style id="v90bp">/* v90 laporan Bay Plan (3D dan tabel): lebih lebar, huruf lebih besar, catatan kontras */
+#rpt .strip{grid-template-columns:118px 92px 150px 96px 1fr!important;gap:5px!important;margin-bottom:6px!important}
+#rpt .strip .cb.crane{display:none}
+#rpt .ccr{display:flex;flex-direction:column;gap:2px}
+#rpt .ccr>div{flex:1;display:flex;justify-content:space-between;align-items:center;gap:4px;background:#26323A;color:#fff;padding:1px 6px;border-radius:2px;font:700 9.5px/1.15 Arial}
+#rpt .ccr span{font-weight:400;font-size:9px;color:#DDE6EA}
+#rpt .strip .cdr h4,#rpt .strip .cclin h4{font-size:9px!important}
+#rpt .strip .cdr div{font-size:13px!important}
+#rpt .strip .cclin span{font-size:10px!important}
+#rpt .strip .ccat{background:#0E6B62!important;color:#fff!important;font:700 10px Arial!important;padding:2px 6px!important;letter-spacing:.3px}
+#rpt .strip .cnote{background:#fff!important;color:#0B1620!important;border:1.5px solid #0E6B62;border-top:0;font:600 10.5px/1.3 Arial!important;padding:3px 7px!important;columns:2 260px;column-gap:14px}
+#rpt .strip .cnote div{margin:0 0 2px!important;break-inside:avoid;padding-left:10px;text-indent:-10px}
+#rpt .strip .cnote div::before{content:"• ";color:#0E6B62;font-weight:700}
+#rpt .b3g{gap:5px!important}
+#rpt .b3L{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px;align-items:start}
+#rpt .b3L>.b3x{align-self:stretch}
+#rpt .b3L.tb{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#rpt .b3x,#rpt .bg4 .b3x{font-size:10px!important;padding:5px!important}
+#rpt .b3x table.dt,#rpt .b3x table.dt td{font-size:10px!important}
+#rpt .b3x .dt th{font-size:9px!important}
+#rpt .b3x h3,#rpt .b3x h4{font-size:11.5px!important}
+#rpt .b3x .sg2{font-size:10.5px!important}
+#rpt .lgd{font-size:10px!important;color:#24343C!important;gap:3px 12px!important}
+#rpt .bg4{gap:5px!important}
+#rpt .bg4 .bt{font:700 12.5px Arial!important;padding:2px 6px!important}
+#rpt .bg4 .bt span{font-size:10.5px!important;font-weight:700!important}
+#rpt .bg4 .bm th{font-size:9.5px!important;padding:1px 0!important}
+#rpt .bg4 .bm td{font-size:10.5px!important;height:15px!important;font-weight:700;color:#0B1620}
+#rpt .bg4 .bm tr.rl td{font-size:9px!important;height:12px!important;font-weight:700;color:#33464F}
+#rpt .bg4 .bm td.x{font-size:9px!important}
+</style>
+<script>/* v90: laporan Bay Plan 3D dan tabel presisi. Jumlah kolom dipilih otomatis (diukur) agar halaman terisi penuh
+   dan huruf sebesar mungkin; tabel presisi juga diperlebar sampai sejajar tepi kepala halaman. */
+(() => {
+  if (typeof fitPages !== 'function') return;
+  const base = fitPages;
+  const fitGrid = bx => {
+    const g = bx.querySelector('.b3g, .bg4'); if (!g) return;
+    const bd = bx.parentElement, cs = getComputedStyle(bd), aw = bd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = bd.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const inner = bx.firstElementChild, nw0 = +bx.dataset.nw, tab = g.classList.contains('bg4'), x = g.querySelector('.b3x'), nCard = [...g.children].filter(e => e !== x).length;
+    inner.style.transform = ''; inner.style.width = nw0 + 'px'; const gw = g.offsetWidth || nw0, minW = tab ? 205 : 165, cands = []; for (let c = 1; c <= 7; c++) if ((gw - 5 * (c - 1)) / c >= minW || c === 1) cands.push(c);
+    const apply = (c, nw) => { g.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`; if (x) { const r = nCard % c, fr = c - r; x.style.gridColumn = 'span ' + (r === 0 ? c : fr >= 2 ? fr : c); } inner.style.transform = ''; inner.style.marginLeft = '0'; inner.style.width = nw + 'px'; return inner.scrollHeight; };
+    let best = null;
+    for (const c of cands) {
+      let nw = nw0, h = apply(c, nw);
+      if (tab && aw / nw > ah / h) { nw = Math.min(nw0 * 1.7, Math.max(nw0, aw * h / ah)); h = apply(c, nw); }
+      const sc = Math.min(aw / nw, ah / h, 1.6), fill = (nw * sc) * (h * sc) / (aw * ah);
+      const score = sc * (0.6 + 0.4 * fill);
+      if (!best || score > best.score + 1e-4) best = { c, nw, sc, score };
+    }
+    apply(best.c, best.nw); const sc = best.sc;
+    inner.style.transform = 'scale(' + sc + ')'; inner.style.marginLeft = Math.max(0, (aw - best.nw * sc) / 2) + 'px'; bx.dataset.sc = sc.toFixed(3); bx.dataset.cols = best.c;
+  };
+  fitPages = function () { const r = base.apply(this, arguments); try { document.querySelectorAll('#rpt .fitbox').forEach(fitGrid); } catch (e) {} return r; };
 })();
 </script>
 </body></html>
