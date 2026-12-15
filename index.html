@@ -1346,9 +1346,10 @@ function hullBot(x) { // [setengah lebar dasar, tinggi dasar, tinggi bilga]
 }
 function buildHull(THREE) {
   const D = HULL.D, xs = []; for (let x = -5; x <= 128.01; x += x < 0 || x > 118 || x < 24 ? 1 : 4) xs.push(Math.min(x, 128));
+  const rise = x => typeof deckRise110 === 'function' ? deckRise110(x) : (x > 110 ? 2.6 : 0); if (typeof stepX110 === 'function') { const xs0 = stepX110(); xs.push(xs0 - 0.02, xs0); xs.sort((a, b) => a - b); } /* v110: geladak Bay 01-03 naik 1 kontainer */
   const K = 9, pos = [], col = [], idx = [];
   const cBelow = new THREE.Color('#8E2F22'), cAbove = new THREE.Color('#141B27'), cBoot = new THREE.Color('#d9dfdd');
-  const ring = x => { const hb = hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]]; for (let k = 0; k <= K; k++) { const y = yb + (D - yb) * k / K; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb), y]); } pts.push([hb, D + (x > 110 ? 2.6 : 0)]); return pts; };
+  const ring = x => { const hb = hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]]; for (let k = 0; k <= K; k++) { const y = yb + (D - yb) * k / K; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb), y]); } pts.push([hb, D + rise(x)]); return pts; };
   const rings = xs.map(ring); const n = rings[0].length;
   for (let i = 0; i < xs.length; i++) for (const side of [1, -1]) for (const [z, y] of rings[i]) { pos.push(xs[i], y, z * side); const c = y < 6.6 ? cBelow : cAbove; col.push(c.r, c.g, c.b); }
   const vi = (i, side, k) => (i * 2 + (side > 0 ? 0 : 1)) * n + k;
@@ -1358,7 +1359,7 @@ function buildHull(THREE) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   // deck
   const dp = [], di = [];
-  xs.forEach(x => { const yy = D + (x > 110 ? 2.6 : 0); dp.push(x, yy, hullHB(x), x, yy, -hullHB(x)); });
+  xs.forEach(x => { const yy = D + rise(x); dp.push(x, yy, hullHB(x), x, yy, -hullHB(x)); });
   for (let i = 0; i < xs.length - 1; i++) { const a = i * 2; di.push(a, a + 2, a + 3, a, a + 3, a + 1); }
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); dg.setIndex(di); dg.computeVertexNormals();
   return { hull: g, deck: dg };
@@ -5344,7 +5345,7 @@ function addBow(THREE, g) {
   const C = crMats(THREE), D = HULL.D, add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
   const B = (w, h, d, mat, x, y, z) => add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), x, y, z);
   const Cy = (r0, r1, h, mat, x, y, z) => add(new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 12), mat), x, y, z);
-  let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) { }
+  let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; /* v110: tiang depan 2,8 m di depan ujung Bay 01 */ } catch (e) { }
   xf = Math.min(xf, HULL.stem - 3.2);
   /* tiang lampu haluan (depan Bay 01): tiang putih, lampu tiang putih, lampu samping merah (port) dan hijau (stbd) */
   const mh = 13.3; /* v97: GA tampak samping, lebih tinggi dari 3 tier O/D Bay 01 */ Cy(0.13, 0.2, mh, C.w, xf, D + mh / 2, 0); B(0.9, 0.12, 0.12, C.w, xf, D + mh - 1.4, 0);
@@ -6596,7 +6597,7 @@ function addExtras97(THREE, g) {
     GW.add(gw.mesh(new THREE.MeshStandardMaterial({ color: 0xc9ced1, roughness: 0.4, metalness: 0.4 }))); }
   /* pagar main deck Bay 01-29 sampai haluan (menyambung pagar forecastle) */
   { const rl = boxMerge(THREE);
-    for (const sd of [1, -1]) { const pts = []; for (let x = 24.4; x <= 110.01; x += 2.4) pts.push([x, sd * Math.max(1, hullSecHW(x, D) - 0.15)]); railLine(rl, pts, D, 2.4); }
+    const xs0 = typeof stepX110 === 'function' ? stepX110() : 110; for (const sd of [1, -1]) { const pts = [], pf = []; for (let x = 24.4; x <= 110.01; x += 2.4) (x < xs0 - 0.3 ? pts : pf).push([x, sd * Math.max(1, hullSecHW(x, D) - 0.15)]); if (pf.length) pf.unshift([xs0 + 0.15, sd * Math.max(1, hullSecHW(xs0, D) - 0.15)]); railLine(rl, pts, D, 2.4); if (pf.length > 1) railLine(rl, pf, D + 2.6, 2.4); }
     RL.add(rl.mesh(new THREE.MeshStandardMaterial({ color: 0xE8E8E8, roughness: 0.5 }))); }
 }
 { const _bc97 = buildCranes; buildCranes = function (THREE, g) { _bc97.apply(this, arguments); try { addExtras97(THREE, g); } catch (e) { console.warn('v97 extras', e); } }; }
@@ -9631,12 +9632,11 @@ function sea98Build() {
   if (S98.mode === 'sandar' && s.keys.quay !== kq) { s.keys.quay = kq; s.keys.crn = '';
     if (s.quay) s.G.remove(s.quay); const sp = lineSpec98(sdQ); s.quay = quay98(THREE, sdQ, sp.map(q => q.b)); s.G.add(s.quay);
     for (const l of s.lines) { s.lineG.remove(l.mesh); l.mesh.geometry.dispose(); } s.lines = [];
-    s.drums.clear(); s.fig8 = []; const dm = {}; for (const q of sp) { const key = q.m === 'b' ? 'b' + q.k : q.w; if (dm[key]) continue; const dg = new THREE.Group(); dg.position.copy(q.d); /* v109: ujung tali di drum mooring winch (gulungan berputar) atau dililit angka 8 di bollard double */
-      if (q.m === 'b') { const f8 = fig8Mesh109(THREE, s.lineM, q.n || 1); f8.position.copy(q.d); f8.rotation.y = q.ry || 0; s.drums.add(f8); s.fig8.push({ k: q.k, m: f8 }); dg.userData.fix = true; }
-      else { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.86, 16), s.lineM); rp.rotation.z = Math.PI / 2; dg.add(rp); }
-      s.drums.add(dg); dm[key] = dg; }
-    for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.y += (i ? 0.16 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m);
-      s.lines.push({ k: q.k, i, c, d: dm[q.m === 'b' ? 'b' + q.k : q.w], b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
+    s.drums.clear(); s.fig8 = []; const dmB = {}; /* v110: tiap head/stern line dari winch sendiri (tali ke-2 dari winch sisi seberang) lewat pedestal roller; breast/spring angka 8 di bollard */
+    for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.y += (i ? 0.16 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m); let d;
+      if (q.m === 'b') { d = dmB[q.k]; if (!d) { d = new THREE.Group(); d.position.copy(q.d); d.userData.fix = true; const f8 = fig8Mesh109(THREE, s.lineM, q.n || 1); f8.position.copy(q.d); f8.rotation.y = q.ry || 0; s.drums.add(f8); s.fig8.push({ k: q.k, m: f8 }); s.drums.add(d); dmB[q.k] = d; } }
+      else { d = new THREE.Group(); d.position.copy(i && q.d2 ? q.d2 : q.d); const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.9, 16), s.lineM); rp.rotation.x = Math.PI / 2; d.add(rp); d.userData.ax = 'z'; s.drums.add(d); }
+      s.lines.push({ k: q.k, i, c, d, r: q.m === 'b' ? null : (i && q.r2 ? q.r2 : q.r) || null, b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
   const kcr = kq + '|' + S98.bm;
   if (S98.mode === 'sandar' && s.keys.crn !== kcr) { s.keys.crn = kcr; if (s.crn) s.G.remove(s.crn); s.crn = new THREE.Group();
     if (S98.bm !== 'ship') for (const x of [88, 44]) { const c = S98.bm === 'cc' ? sts98(THREE) : hmc98(THREE); c.position.set(x + x0, 0, sdQ * QZ98); if (sdQ < 0) c.rotation.y = Math.PI; s.crn.add(c); }
@@ -9729,10 +9729,10 @@ function tick98(t, dt) {
   /* tali tambat: menjulur dari lubang panama ke bollard; bila dilepas, kembali masuk dan tergulung di winch */
   if (md === 'sandar') { const moving = rA > 0;
     for (const l of s.lines) { const tgt = (l.k === 'fb' || l.k === 'ab') ? (S98.ln[l.k] ? 1 : 0) : ((+S98.ln[l.k] || 0) > l.i ? 1 : 0);
-      const f0 = l.f; l.f += Math.sign(tgt - l.f) * Math.min(Math.abs(tgt - l.f), dt * 0.6); if (l.d && !l.d.userData.fix) l.d.children[0] && (l.d.rotation.x += (l.f - f0) * 40);
+      const f0 = l.f; l.f += Math.sign(tgt - l.f) * Math.min(Math.abs(tgt - l.f), dt * 0.6); if (l.d && !l.d.userData.fix && l.d.children[0]) l.d.rotation[l.d.userData.ax === 'z' ? 'z' : 'x'] += (l.f - f0) * 40;
       if (l.f === f0 && !l.dirty && !moving) continue; l.dirty = false;
       l.mesh.geometry.dispose(); if (l.f <= 0.001) { l.mesh.geometry = new V3.THREE.BufferGeometry(); continue; }
-      const A = l2w98(l.c.x, l.c.y, l.c.z), Dw = l.d ? l2w98(l.d.position.x, l.d.position.y, l.d.position.z) : A.clone(), Bp = l.b, pts = [Dw, A.clone().lerp(Dw, 0.02)], len = A.distanceTo(Bp), sag = Math.min(2.5, 0.03 * len);
+      const A = l2w98(l.c.x, l.c.y, l.c.z), Dw = l.d ? l2w98(l.d.position.x, l.d.position.y, l.d.position.z) : A.clone(), Rw = l.r ? l2w98(l.r.x, l.r.y, l.r.z) : null, Bp = l.b, pts = Rw ? [Dw, Dw.clone().lerp(Rw, 0.5), Rw, A.clone().lerp(Rw, 0.02)] : [Dw, A.clone().lerp(Dw, 0.02)], len = A.distanceTo(Bp), sag = Math.min(2.5, 0.03 * len);
       for (let k = 1; k <= 10; k++) { const u2 = l.f * k / 10, p = A.clone().lerp(Bp, u2); p.y -= 4 * sag * u2 * (1 - u2) * l.f + (1 - l.f) * u2 * 3; pts.push(p); }
       l.mesh.geometry = lineGeo98(V3.THREE, pts); } }
 }
@@ -9930,7 +9930,7 @@ function navMode101() { if (S101.nav === 'tow') return 'menunda (towing)'; if (S
 function lights101Init() {
   const THREE = V3.THREE; if (V3.lt101) return; const L = V3.lt101 = { G: new THREE.Group(), n: {} }; V3.inner.add(L.G);
   const glow = canv101(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  const D = HULL.D, yR = D + 6 * 2.8; let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
+  const D = HULL.D, yR = D + 6 * 2.8; let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; /* v110: tiang depan 2,8 m di depan ujung Bay 01 */ } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
   const mk = (k, col, x, y, z, sz) => { const g = new THREE.Group(); g.position.set(x, y, z);
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: col })));
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sz || 6, sz || 6, 1); g.add(s); L.G.add(g); L.n[k] = g; return g; };
@@ -10261,7 +10261,7 @@ function pilot107(THREE, g) {
 /* ====== v108: marking lambung (pilot boarding, TUG, bow thruster, bulbous bow), tangga pandu digulung/diturunkan, bulwark poop deck 1 m + panama buritan,
    bulwark haluan miring 1,2 m + platform ujung + pagar lengkung + tiang bola berlabuh 2 m ====== */
 var PL108 = { s: 'roll' };
-function bowMast108() { let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} return Math.min(xf, HULL.stem - 3.2); }
+function bowMast108() { let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; /* v110: tiang depan 2,8 m di depan ujung Bay 01 */ } catch (e) {} return Math.min(xf, HULL.stem - 3.2); }
 function wall108(bm, x0, z0, x1, z1, y, h, t) { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 0.01; bm.box((x0 + x1) / 2, y + h / 2, (z0 + z1) / 2, L + 0.02, h, t, -Math.atan2(dz, dx)); }
 function bulw108(THREE, g) {
   const D = HULL.D, y0 = D + 2.8, H = 1.0, xe = GEO97.xf + 1.0, ax = HULL.aft, out = boxMerge(THREE), inn = boxMerge(THREE), cap = boxMerge(THREE);
@@ -10373,15 +10373,16 @@ function ui108() {
 </script>
 <script>
 /* ====== v109: mooring winch & bollard double haluan/buritan kiri-kanan, ujung tali di drum winch atau angka 8 di bollard; tombol gulir ke rincian manifest vs bayplan ====== */
+function bB109() { const xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5; return [[xm + 1.0, 'fb'], [xm + 3.0, 'fs']]; }
 var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
-  wB: 119.4, wBz: 1.15, wS: -2.9, wSz: 4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
-  bB: [[113.2, 'fb'], [116.4, 'fs']], bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
+  wB: 119.4, wBz: 1.6, wS: -2.9, wSz: 4.3, rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
+  bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x3d6a4c), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF0A030, 0.8), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G);
-  const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); G.add(q);
+  const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = z > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(q); /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
     const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
     for (const dx of [-0.62, 0.62]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 0.9), mach); st.position.set(dx, 0.62, 0); q.add(st); }
     const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16), mach); dr.rotation.z = Math.PI / 2; dr.position.y = 0.75; q.add(dr);
@@ -10395,10 +10396,13 @@ function moor109(THREE, g) {
   const boll = (x, y, z, ry) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry || 0; G.add(q);
     const bp = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.55), blk); bp.position.y = 0.04; q.add(bp);
     for (const dx of [-0.4, 0.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.62, 16), blk); p.position.set(dx, 0.39, 0); q.add(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 16), blk); c.position.set(dx, 0.72, 0); q.add(c); } };
+  const proll = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); G.add(q); const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.08, 16), blk); bp.position.y = 0.04; q.add(bp);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.5, 12), blk); p.position.y = 0.3; q.add(p); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 16), steel); r.position.y = 0.72; q.add(r);
+    for (const dy of [0.5, 0.95]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), blk); f.position.y = dy; q.add(f); } }; /* pedestal roller */
   const fc = MOOR109.fc(), pp = MOOR109.pp();
   for (const sd of [1, -1]) {
-    winch(MOOR109.wB, fc, sd * MOOR109.wBz); winch(MOOR109.wS, pp, sd * MOOR109.wSz);
-    for (const [x] of MOOR109.bB) { const k = hullHB(x + 0.5) - hullHB(x - 0.5); boll(x, fc, sd * bollZ109(x), sd > 0 ? -Math.atan(k) : Math.atan(k)); }
+    winch(MOOR109.wB, fc, sd * MOOR109.wBz); winch(MOOR109.wS, pp, sd * MOOR109.wSz); proll(MOOR109.rB, fc, sd * MOOR109.wBz); proll(MOOR109.rS, pp, sd * MOOR109.wSz);
+    for (const [x] of bB109()) { const k = hullHB(x + 0.5) - hullHB(x - 0.5); boll(x, fc, sd * bollZ109(x), sd > 0 ? -Math.atan(k) : Math.atan(k)); }
     for (const [x, , z] of MOOR109.bS) boll(x, pp, sd * z, 0);
   }
 }
@@ -10409,9 +10413,9 @@ function fig8Mesh109(THREE, mat, n) {
 }
 { const _ls = lineSpec98; lineSpec98 = function (sd) { const r = _ls(sd), T = V3.THREE, fc = MOOR109.fc(), pp = MOOR109.pp();
     for (const q of r) {
-      if (q.k === 'hd') { q.m = 'w'; q.w = 'bowW'; q.d = new T.Vector3(MOOR109.wB, fc + 0.75, sd * MOOR109.wBz); }
-      else if (q.k === 'st') { q.m = 'w'; q.w = 'stnW'; q.d = new T.Vector3(MOOR109.wS, pp + 0.75, sd * MOOR109.wSz); }
-      else { const b = MOOR109.bB.find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
+      if (q.k === 'hd') { q.m = 'w'; q.w = 'bowW'; q.d = new T.Vector3(MOOR109.wB, fc + 0.75, sd * MOOR109.wBz); q.d2 = q.d.clone(); q.d2.z *= -1; q.r = new T.Vector3(MOOR109.rB, fc + 0.72, sd * MOOR109.wBz); q.r2 = q.r.clone(); q.r2.z *= -1; }
+      else if (q.k === 'st') { q.m = 'w'; q.w = 'stnW'; q.d = new T.Vector3(MOOR109.wS, pp + 0.75, sd * MOOR109.wSz); q.d2 = q.d.clone(); q.d2.z *= -1; q.r = new T.Vector3(MOOR109.rS, pp + 0.72, sd * MOOR109.wSz); q.r2 = q.r.clone(); q.r2.z *= -1; }
+      else { const b = bB109().find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
         if (b) { const k = hullHB(b[0] + 0.5) - hullHB(b[0] - 0.5); q.m = 'b'; q.d = new T.Vector3(b[0], fc + 0.5, sd * bollZ109(b[0])); q.ry = sd > 0 ? -Math.atan(k) : Math.atan(k); }
         else if (c) { q.m = 'b'; q.d = new T.Vector3(c[0], pp + 0.5, sd * c[2]); q.ry = 0; }
         q.n = q.k === 'fb' || q.k === 'ab' ? 1 : 2; } }
@@ -10431,5 +10435,38 @@ function fig8Mesh109(THREE, mat, n) {
   let sp = 0; const sch = () => { if (sp) return; sp = requestAnimationFrame(() => { sp = 0; upd(); }); };
   addEventListener('scroll', sch, { passive: true }); addEventListener('resize', sch); addEventListener('hashchange', () => setTimeout(sch, 120)); setInterval(sch, 1500); setTimeout(sch, 300);
 })();
+</script>
+<script>
+/* ====== v110: geladak Bay 01-03 (dan forecastle) naik 1 kontainer, dinding melintang (breakwater) 3,5 m di depan Bay 01, tangga dari Bay 05/07 ke geladak Bay 01-03 dan dari main deck Bay 33 ke poop deck ====== */
+function stepX110() { if (stepX110.v) return stepX110.v; let v = 99.2; try { const b = R.cargo.slots.filter(s => s.deck && /^BAY 0?3$/.test(String(s.bay))).map(s => s.lcg); if (b.length) v = Math.min(...b) - 3.05 - 0.3; } catch (e) {} return (stepX110.v = v); }
+function deckRise110(x) { return x >= stepX110() ? 2.6 : 0; }
+function stair110(bm, x0, y0, x1, y1, z, w) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(4, Math.round((y1 - y0) / 0.22));
+  for (let k = 1; k < n; k++) { const t = k / n; bm.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z, 0.26, 0.05, w); }
+  return { L, n }; }
+function stairs110(THREE, g) {
+  const D = HULL.D, Y = new THREE.MeshStandardMaterial({ color: 0xE3B23C, roughness: 0.55 }), W = new THREE.MeshStandardMaterial({ color: 0xEDEDED, roughness: 0.5 });
+  const G = new THREE.Group(); G.userData.lay = 'rail'; g.add(G); const st = boxMerge(THREE);
+  const sl = (a, b, r, mat) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), mat); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); G.add(o); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const flight = (x0, y0, x1, y1, z) => { stair110(st, x0, y0, x1, y1, z, 0.8); for (const dz of [-0.42, 0.42]) { sl(V(x0, y0, z + dz), V(x1, y1, z + dz), 0.05, Y); sl(V(x0, y0 + 1.0, z + dz), V(x1, y1 + 1.0, z + dz), 0.03, W); sl(V(x0, y0, z + dz), V(x0, y0 + 1.0, z + dz), 0.03, W); sl(V(x1, y1, z + dz), V(x1, y1 + 1.0, z + dz), 0.03, W); } };
+  const xs = stepX110();
+  for (const sd of [1, -1]) {
+    /* dari main deck Bay 07 / cross deck Bay 05 naik ke depan menuju geladak Bay 01-03 */
+    const z1 = sd * (Math.min(hullSecHW(xs - 2, D), hullSecHW(xs, D)) - 0.75); flight(xs - 3.7, D, xs - 0.05, D + 2.6, z1);
+    /* dari main deck Bay 33 naik ke belakang menuju poop deck */
+    const xb = GEO97.xf + 1.0, z2 = sd * (Math.min(hullSecHW(xb, D), hullSecHW(xb + 3.9, D)) - 0.75); flight(xb + 3.9, D, xb + 0.05, D + 2.8, z2);
+  }
+  G.add(st.mesh(Y));
+}
+function breakwater110(THREE, g) {
+  const D = HULL.D + 2.6, H = 3.5, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5, x = xm - 2.0, hw = hullHB(x) - 0.08;
+  const G = new THREE.Group(); G.userData.lay = 'lambung'; g.add(G); const bm = boxMerge(THREE), sf = boxMerge(THREE);
+  bm.box(x, D + H / 2, 0, 0.14, H, 2 * hw); /* dinding melintang */
+  bm.box(x - 0.15, D + H - 0.05, 0, 0.42, 0.1, 2 * hw); /* flens atas */
+  for (let z = -hw + 0.8; z < hw - 0.4; z += 1.2) sf.box(x - 0.22, D + H / 2, z, 0.32, H - 0.15, 0.1); /* penegar di sisi belakang */
+  for (const dz of [-3.2, 3.2]) if (Math.abs(dz) < hw - 1) bm.box(x - 0.08, D + 0.5, dz, 0.18, 0.9, 1.0); /* lubang pembuang */
+  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0xD9DEE0, roughness: 0.6 }))); G.add(sf.mesh(new THREE.MeshStandardMaterial({ color: 0xC4CACD, roughness: 0.6 })));
+}
+{ const _bc110 = buildCranes; buildCranes = function (THREE, g) { _bc110.apply(this, arguments); for (const f of [stairs110, breakwater110]) try { f(THREE, g); } catch (e) { console.warn('v110', f.name, e); } }; }
 </script>
 </body></html>
