@@ -3,13 +3,20 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.loadicatorhsg.app'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.loadicatorhsg.app'
         minSdk 24  // Android 7.0+, cukup tanda tangan v2
-        targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        targetSdk 36  // Google Play: aplikasi baru wajib API 36 sejak 31 Agu 2026
+        versionCode 2
+        versionName '1.1'
+    }
+    // Dua saluran: wa = APK sebaran WhatsApp/situs (harga & tombol bayar tampil),
+    // play = Google Play (alamat ?play=1 -> harga & tombol bayar disembunyikan, sesuai kebijakan pembayaran Play).
+    flavorDimensions 'saluran'
+    productFlavors {
+        wa   { dimension 'saluran'; resValue 'string', 'launchUrl', 'https://loadicatorhsg.com/' }
+        play { dimension 'saluran'; resValue 'string', 'launchUrl', 'https://loadicatorhsg.com/?play=1' }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

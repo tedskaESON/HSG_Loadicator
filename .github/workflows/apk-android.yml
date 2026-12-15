@@ -21,8 +21,11 @@ jobs:
       - name: Kumpulkan
         run: |
           mkdir out
-          cp android/app/build/outputs/apk/release/*.apk out/loadikator-hsg-unsigned.apk
-          cp android/app/build/outputs/bundle/release/*.aab out/loadikator-hsg-unsigned.aab
+          find android/app/build/outputs -name '*.apk' -o -name '*.aab'
+          cp android/app/build/outputs/apk/wa/release/*.apk out/loadikator-hsg-unsigned.apk
+          cp android/app/build/outputs/bundle/waRelease/*.aab out/loadikator-hsg-unsigned.aab
+          cp android/app/build/outputs/apk/play/release/*.apk out/loadikator-hsg-play-unsigned.apk
+          cp android/app/build/outputs/bundle/playRelease/*.aab out/loadikator-hsg-play-unsigned.aab
           ls -la out
       - name: Lampirkan ke rilis apk-terbaru
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
