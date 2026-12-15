@@ -1349,7 +1349,7 @@ function buildHull(THREE) {
   const rise = x => typeof deckRise110 === 'function' ? deckRise110(x) : (x > 110 ? 2.6 : 0); if (typeof stepX110 === 'function') { const xs0 = stepX110(); xs.push(xs0 - 0.02, xs0); xs.sort((a, b) => a - b); } /* v110: geladak Bay 01-03 naik 1 kontainer */
   const K = 9, pos = [], col = [], idx = [];
   const cBelow = new THREE.Color('#8E2F22'), cAbove = new THREE.Color('#141B27'), cBoot = new THREE.Color('#d9dfdd');
-  const ring = x => { const hb = hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]]; for (let k = 0; k <= K; k++) { const y = yb + (D - yb) * k / K; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb), y]); } pts.push([hb, D + rise(x)]); return pts; };
+  const ring = x => { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]]; for (let k = 0; k <= K; k++) { const y = yb + (D - yb) * k / K; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb) + (typeof flareY116 === 'function' ? flareY116(x, y) : 0), y]); } pts.push([hullHB(x), D + rise(x)]); return pts; }; /* v116: lambung melebar ke atas (flare) di Bay 01-03 */
   const rings = xs.map(ring); const n = rings[0].length;
   for (let i = 0; i < xs.length; i++) for (const side of [1, -1]) for (const [z, y] of rings[i]) { pos.push(xs[i], y, z * side); const c = y < 6.6 ? cBelow : cAbove; col.push(c.r, c.g, c.b); }
   const vi = (i, side, k) => (i * 2 + (side > 0 ? 0 : 1)) * n + k;
@@ -1866,8 +1866,8 @@ const TBK = { 'NO.50.LO SUMP C': [1.64, 16.64], 'NO.51 ME DRT OIL C': [0.495, 16
 const FR_SP = 0.7; /* GA: jarak gading 600 mm sampai Fr 14 dan dari Fr 165 ke depan, 700 mm di antaranya; frame 0 = AP */
 function frX(f) { return f <= 14 ? 0.6 * f : f <= 165 ? 8.4 + 0.7 * (f - 14) : 114.1 + 0.6 * (f - 165); }
 function hullSecHW(x, y) { /* setengah lebar lambung pada posisi x dan tinggi y, sama dengan bentuk buildHull */
-  const hb = hullHB(x), bt = hullBot(x), bw = bt[0], yb = bt[1], bh = bt[2];
-  const bb = typeof bulbHW === 'function' && typeof BULB97 !== 'undefined' && BULB97 ? bulbHW(x, y) : 0; if (y < yb) return bb; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); return Math.max(bb, Math.min(bw + (hb - bw) * Math.sqrt(t), hb));
+  const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), bt = hullBot(x), bw = bt[0], yb = bt[1], bh = bt[2], fl = typeof flareY116 === 'function' ? flareY116(x, y) : 0;
+  const bb = typeof bulbHW === 'function' && typeof BULB97 !== 'undefined' && BULB97 ? bulbHW(x, y) : 0; if (y < yb) return bb; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); return Math.max(bb, Math.min(bw + (hb - bw) * Math.sqrt(t), hb) + fl);
 }
 function tankShape(t) {
   const fr = TFR[t.name], side = /(\.|\s)P$/.test(t.name.trim()) ? -1 : /(\.|\s)S$/.test(t.name.trim()) ? 1 : 0;
@@ -6554,14 +6554,14 @@ addSuper = function (THREE, g) {
     cyl(PV, 0.12, 0.15, 3.4, yel, 5.9, yB + 1.7, 9.7); const dv = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.6), yel); dv.position.set(5.9, yB + 3.35, 9.1); PV.add(dv); }
 };
 /* --- perlengkapan lambung: nama kapal di sisi, IMO, port of registry, propeller, kemudi, bulbous bow, jangkar, hatch cover, gangway, pagar main deck --- */
-var BULB97 = [[121.3, 2.75, 4.6, 2.75, 1.75], [117.0, 2.4, 4.8, 2.4, 2.1]]; /* [cx, cy, ax, ay, az] */
+var BULB97 = [[122.0, 3.0, 3.0, 3.0, 1.9], [119.0, 3.0, 4.2, 3.0, 2.05]]; /* v116: hidung bulb setengah lingkaran r 3 m, puncak 6 m */ /* [cx, cy, ax, ay, az] */
 function bulbHW(x, y) { let w = 0; for (const [cx, cy, ax, ay, az] of BULB97) { const t = 1 - ((x - cx) / ax) ** 2 - ((y - cy) / ay) ** 2; if (t > 0) w = Math.max(w, az * Math.sqrt(t)); } return w; }
 function addExtras97(THREE, g) {
   const D = HULL.D, M = (c, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
   const grp = k => { const q = new THREE.Group(); q.userData.lay = k; g.add(q); return q; };
   const NM = grp('nama'), BL = grp('baling'), AN = grp('jangkar'), HC = grp('hatch'), GW = grp('gangway'), RL = grp('rail'), LB = grp('lambung');
   /* nama kapal di lambung kanan-kiri, haluan dan buritan; IMO & port of registry di bawah nama buritan */
-  const put = (pl, x, y, sd) => { const hw = Math.max(hullSecHW(x - 3, y), hullSecHW(x + 3, y)); pl.position.set(x, y, sd * (hw + 0.06)); if (sd < 0) pl.rotation.y = Math.PI; NM.add(pl); };
+  const put = (pl, x, y, sd) => { let hw = 0; for (let dx = -5.2; dx <= 5.21; dx += 1.3) for (const dy of [-0.8, 0, 0.8]) hw = Math.max(hw, hullSecHW(x + dx, y + dy)); pl.position.set(x, y, sd * (hw + 0.06)); /* v116: sepanjang papan nama, ikut flare */ if (sd < 0) pl.rotation.y = Math.PI; NM.add(pl); };
   for (const sd of [1, -1]) {
     put(textPlane(THREE, [['HIJAU SEGAR', 0.8]], 10, 1.5), 111.0, D - 1.1, sd); /* v101: nama haluan lebih ke depan, di atas-belakang jangkar */
   }
@@ -10460,7 +10460,7 @@ function stairs110(THREE, g) {
   G.add(st.mesh(Y));
 }
 function breakwater110(THREE, g) {
-  const D = HULL.D + 2.6, H = 3.5, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5, x = xm - 2.0, hw = hullHB(x) - 0.08;
+  const D = HULL.D + 2.6, H = 3.5, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5, x = xm, hw = hullHB(x) - 0.08; /* v116: sejajar tiang haluan, ruang ±3 m di depan Bay 01 */
   const G = new THREE.Group(); G.userData.lay = 'lambung'; g.add(G); const bm = boxMerge(THREE), sf = boxMerge(THREE);
   bm.box(x, D + H / 2, 0, 0.14, H, 2 * hw); /* dinding melintang */
   bm.box(x - 0.15, D + H - 0.05, 0, 0.42, 0.1, 2 * hw); /* flens atas */
@@ -10540,10 +10540,10 @@ function walk112(THREE, g) {
   const D = HULL.D, xs = typeof stepX110 === 'function' ? stepX110() : 99.2, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
   for (const sd of [1, -1]) {
     strip(GEO97.xf + 1.3, xs - 0.3, D + 0.02, x => sd * (hullSecHW(x, D) - 0.55)); /* main deck */
-    strip(xs + 0.4, xm - 2.3, D + 2.62, x => sd * (hullSecHW(x, D) - 0.55)); /* geladak Bay 01-03 */
+    strip(xs + 0.4, xm - 0.5, D + 2.62, x => sd * (hullSecHW(x, D + 2.6) - 0.55)); /* geladak Bay 01-03 */
+    strip(xm + 0.6, 124.2, D + 2.62, x => sd * Math.max(0.42, hullSecHW(x, D + 2.6) - 1.15)); /* v116: forecastle bentuk V terbalik mengikuti bulwark */
     strip(-1.2, GEO97.xf + 0.8, D + 2.82, x => sd * (hullSecHW(x, D + 2.8) - 0.55)); /* deck buritan (poop) */
   }
-  strip(xm - 1.6, 125.2, D + 2.62, () => 0); /* forecastle, garis tengah */
 }
 { const _as112 = addSuper; addSuper = function (THREE, g) { _as112.apply(this, arguments); try { mast112(THREE, g); } catch (e) { console.warn('v112 mast', e); } }; }
 { const _bc112 = buildCranes; buildCranes = function (THREE, g) { _bc112.apply(this, arguments); try { walk112(THREE, g); } catch (e) { console.warn('v112 walk', e); }
@@ -10808,5 +10808,19 @@ setTimeout(() => { try { reloc114(); } catch (e) {} }, 0);
     return r;
   };
 })();
+</script>
+<script>
+/* ====== v116: lambung Bay 01-03 melebar ke atas (flare) sampai garis stanchion sehingga kontainer Palka 1 tidak keluar lambung; profil haluan: stem melengkung cekung dari ujung geladak turun ke belakang ke pangkal atas bulb, lurus 1 m, lalu hidung bulb setengah lingkaran sampai lunas ====== */
+var HB116 = hullHB;
+var STEM116 = { xT: 128, yR: 6.0, xR: 121.0 }; /* ujung geladak, tinggi pangkal bulb, x pangkal bulb */
+function flare116(x) {
+  if (x <= 96) return 0; const full = HB116(96), o = HB116(x);
+  let xe = 112.0; try { xe = (typeof bowMast108 === 'function' ? bowMast108() : 114.5) - 2.8 + 0.3; } catch (e) {}
+  if (x <= xe) return Math.max(0, full - o); if (x >= xe + 6) return 0;
+  const s = (x - xe) / 6, k = 1 - s * s * (3 - 2 * s); return Math.max(0, full - o) * k;
+}
+function flareY116(x, y) { const f = flare116(x); if (!f) return 0; const yTop = HULL.D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0), y0 = 6.0; if (y <= y0) return 0; const t = Math.min(1, (y - y0) / Math.max(0.5, yTop - y0)); return f * t * t * (3 - 2 * t); }
+hullHB = x => HB116(x) + flare116(x);
+{ const _hb = hullBot; hullBot = function (x) { const r = _hb(x); const S = STEM116, Rr = (HULL.D + 2.6) - S.yR; if (x > S.xT - Rr) { const dx = S.xT - x, yc = S.yR + Math.sqrt(Math.max(0, Rr * Rr - dx * dx)); return [0.2, yc, yc + 0.4]; } return r; }; }
 </script>
 </body></html>
