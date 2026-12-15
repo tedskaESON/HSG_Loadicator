@@ -9970,4 +9970,14 @@ function all101() { ui101(); if (!V3.inited) return; hull101(); marks101(); clic
   p.needsUpdate = true; if (K.cloud) K.cloud.position.x = (K.cloud.position.x + dt * 1.5) % 200; }; requestAnimationFrame(st); })();
 try { const w = S.ui && S.ui.v3 && S.ui.v3.w101; if (w) Object.assign(S101, w); all101(); } catch (e) { console.warn('v101 init', e); }
 </script>
+<script>
+/* ====== v102: gambar 3D di laporan = apa yang dipilih di Visual 3D (lapisan, potongan lambung, tangki, kontainer, label, laut, cuaca, waktu, lampu, mode); 3D tangki selalu menampilkan isi sesuai input ====== */
+{ const _sx = snap3dX; snap3dX = function (o) {
+    o = Object.assign({}, o || {}); const tankPg = !!o.tank && !!o.pct, keep = { fill: V3.fill, py: V3.outer ? V3.outer.position.y : 0 };
+    if (!tankPg) { o.cut = !!V3.cut; o.tank = !!V3.showTank; o.cont = V3.showCont !== false; o.lab = V3.lab; }
+    else { V3.fill = true; /* laporan tangki: isi cairan sesuai sounding/ton yang diinput; terang (siang, cerah) agar angka % terbaca */
+      keep.w = Object.assign({}, S101); S101.wx = 'cerah'; S101.tm = 'siang'; try { sky101Sync(); } catch (e) {} }
+    try { if (V3.outer) V3.outer.position.y = 0; return _sx.call(this, o); } finally { V3.fill = keep.fill; if (keep.w) Object.assign(S101, keep.w); try { update3(); } catch (e) {} }
+  }; }
+</script>
 </body></html>
