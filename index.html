@@ -5357,8 +5357,7 @@ function addBow(THREE, g) {
   /* jackstaff di haluan */
   /* v108: jackstaff tinggi diganti tiang bola berlabuh 2 m di platform ujung haluan (bow108) */
   /* windlass dan mooring winch (GA: di forecastle depan) */
-  const F = 2.6; /* v108: geladak forecastle (lambung x>110 setinggi D+2,6) */ for (const sd of [-1, 1]) { const z = sd * 2.6; B(2.1, 0.9, 1.6, C.d, HULL.stem - 4.6, D + F + 0.45, z); Cy(0.5, 0.5, 1.0, C.steel, HULL.stem - 4.6, D + F + 1.4, z); B(1.4, 0.7, 1.1, C.d, HULL.stem - 7.2, D + F + 0.35, z); Cy(0.4, 0.4, 0.8, C.steel, HULL.stem - 7.2, D + F + 1.1, z); }
-  for (const sd of [-1, 1]) for (const x of [-9.5, -6, -3]) { const xx = HULL.stem + x - 0.4, z = sd * Math.max(2, hullHB(xx) - 0.55); Cy(0.2, 0.28, 0.8, C.d, xx, D + F + 0.4, z); }
+  const F = 2.6; /* v108: geladak forecastle (lambung x>110 setinggi D+2,6) */ for (const sd of [-1, 1]) { const z = sd * 2.6; B(2.1, 0.9, 1.6, C.d, HULL.stem - 4.6, D + F + 0.45, z); Cy(0.5, 0.5, 1.0, C.steel, HULL.stem - 4.6, D + F + 1.4, z); } /* v109: mooring winch & bollard double haluan di moor109 */
   /* v108: pagar haluan diganti bulwark miring + platform ujung (bow108) */
 }
 function buildCranes(THREE, g, cm) {
@@ -6462,7 +6461,7 @@ addSuper = function (THREE, g) {
   /* v108: lantai poop deck mengikuti bentuk lambung (bulw108) */
   /* v108: pagar poop deck diganti bulwark 1 m (bulw108) */
   /* bolder dan winch tambat buritan */
-  for (const sd of [1, -1]) { for (const x of [-4.3, -0.9]) cyl(LB, 0.28, 0.34, 0.8, blk, x, D + 0.5, sd * 7.7); const wz = sd * 6.6; box(LB, -3.4, -1.9, D + 0.06, D + 0.9, wz - 0.9, wz + 0.9, grey); cyl(LB, 0.55, 0.55, 1.5, dark, -2.65, D + 0.8, wz, Math.PI / 2); }
+  /* v109: bollard double & mooring winch buritan di moor109 */
   /* --- tingkat rumah kapal (lantai 2,8 m): poop, boat, officer I, officer II, captain --- */
   const LV = [{ n: 'poop', w: 15.4, sw: 4, sk: 'port', fw: 4 }, { n: 'boat', w: 15.0, sw: 3, sk: 'big', fw: 6 }, { n: 'off1', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'off2', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'capt', w: 14.6, sw: 3, sk: 'sq', fw: 8 }]; /* v106: lebih ramping, jumlah jendela per GA/foto */
   LV.forEach((L, i) => { const y0 = D + i * H, y1 = y0 + H, hw = L.w / 2;
@@ -9632,9 +9631,12 @@ function sea98Build() {
   if (S98.mode === 'sandar' && s.keys.quay !== kq) { s.keys.quay = kq; s.keys.crn = '';
     if (s.quay) s.G.remove(s.quay); const sp = lineSpec98(sdQ); s.quay = quay98(THREE, sdQ, sp.map(q => q.b)); s.G.add(s.quay);
     for (const l of s.lines) { s.lineG.remove(l.mesh); l.mesh.geometry.dispose(); } s.lines = [];
-    s.drums.clear(); const dm = {}; for (const q of sp) if (!dm[q.w]) { const dg = new THREE.Group(); dg.position.copy(q.d); const cy = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 14), ms98(0x2f6d3a)); cy.rotation.z = Math.PI / 2; dg.add(cy); const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.8, 14), s.lineM); rp.rotation.z = Math.PI / 2; dg.add(rp); box98(THREE, dg, 1.8, 0.4, 1.4, 0, -0.75, 0, ms98(0x444a50)); s.drums.add(dg); dm[q.w] = dg; }
-    for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.x += (i ? -1.2 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m);
-      s.lines.push({ k: q.k, i, c, d: dm[q.w], b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
+    s.drums.clear(); s.fig8 = []; const dm = {}; for (const q of sp) { const key = q.m === 'b' ? 'b' + q.k : q.w; if (dm[key]) continue; const dg = new THREE.Group(); dg.position.copy(q.d); /* v109: ujung tali di drum mooring winch (gulungan berputar) atau dililit angka 8 di bollard double */
+      if (q.m === 'b') { const f8 = fig8Mesh109(THREE, s.lineM, q.n || 1); f8.position.copy(q.d); f8.rotation.y = q.ry || 0; s.drums.add(f8); s.fig8.push({ k: q.k, m: f8 }); dg.userData.fix = true; }
+      else { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.86, 16), s.lineM); rp.rotation.z = Math.PI / 2; dg.add(rp); }
+      s.drums.add(dg); dm[key] = dg; }
+    for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.y += (i ? 0.16 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m);
+      s.lines.push({ k: q.k, i, c, d: dm[q.m === 'b' ? 'b' + q.k : q.w], b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
   const kcr = kq + '|' + S98.bm;
   if (S98.mode === 'sandar' && s.keys.crn !== kcr) { s.keys.crn = kcr; if (s.crn) s.G.remove(s.crn); s.crn = new THREE.Group();
     if (S98.bm !== 'ship') for (const x of [88, 44]) { const c = S98.bm === 'cc' ? sts98(THREE) : hmc98(THREE); c.position.set(x + x0, 0, sdQ * QZ98); if (sdQ < 0) c.rotation.y = Math.PI; s.crn.add(c); }
@@ -9727,7 +9729,7 @@ function tick98(t, dt) {
   /* tali tambat: menjulur dari lubang panama ke bollard; bila dilepas, kembali masuk dan tergulung di winch */
   if (md === 'sandar') { const moving = rA > 0;
     for (const l of s.lines) { const tgt = (l.k === 'fb' || l.k === 'ab') ? (S98.ln[l.k] ? 1 : 0) : ((+S98.ln[l.k] || 0) > l.i ? 1 : 0);
-      const f0 = l.f; l.f += Math.sign(tgt - l.f) * Math.min(Math.abs(tgt - l.f), dt * 0.6); if (l.d) l.d.children[0] && (l.d.rotation.x += (l.f - f0) * 40);
+      const f0 = l.f; l.f += Math.sign(tgt - l.f) * Math.min(Math.abs(tgt - l.f), dt * 0.6); if (l.d && !l.d.userData.fix) l.d.children[0] && (l.d.rotation.x += (l.f - f0) * 40);
       if (l.f === f0 && !l.dirty && !moving) continue; l.dirty = false;
       l.mesh.geometry.dispose(); if (l.f <= 0.001) { l.mesh.geometry = new V3.THREE.BufferGeometry(); continue; }
       const A = l2w98(l.c.x, l.c.y, l.c.z), Dw = l.d ? l2w98(l.d.position.x, l.d.position.y, l.d.position.z) : A.clone(), Bp = l.b, pts = [Dw, A.clone().lerp(Dw, 0.02)], len = A.distanceTo(Bp), sag = Math.min(2.5, 0.03 * len);
@@ -10368,5 +10370,66 @@ function ui108() {
 { const _u = update3; update3 = function () { _u.apply(this, arguments); try { ui108(); sync108(); } catch (e) { console.warn('v108', e); } }; }
 { const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.pl = PL108.s; } catch (e) {} return u; };
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const p = S.ui && S.ui.v3 && S.ui.v3.pl; if (p) PL108.s = p; ui108(); sync108(); } catch (e) {} }; }
+</script>
+<script>
+/* ====== v109: mooring winch & bollard double haluan/buritan kiri-kanan, ujung tali di drum winch atau angka 8 di bollard; tombol gulir ke rincian manifest vs bayplan ====== */
+var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
+  wB: 119.4, wBz: 1.15, wS: -2.9, wSz: 4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
+  bB: [[113.2, 'fb'], [116.4, 'fs']], bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
+function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
+function moor109(THREE, g) {
+  const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
+  const mach = M(0x3d6a4c), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF0A030, 0.8), yel = M(0xE3B23C);
+  const G = new THREE.Group(); g.add(G);
+  const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); G.add(q);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
+    for (const dx of [-0.62, 0.62]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 0.9), mach); st.position.set(dx, 0.62, 0); q.add(st); }
+    const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16), mach); dr.rotation.z = Math.PI / 2; dr.position.y = 0.75; q.add(dr);
+    for (const dx of [-0.52, 0.52]) { const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 20), mach); fl.rotation.z = Math.PI / 2; fl.position.set(dx, 0.75, 0); q.add(fl); }
+    const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.96, 16), rope); rp.rotation.z = Math.PI / 2; rp.position.y = 0.75; q.add(rp); /* tali tergulung */
+    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.8), mach); gb.position.set(0.95, 0.6, 0); q.add(gb);
+    const mo = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.6, 14), M(0x51606b)); mo.rotation.x = Math.PI / 2; mo.position.set(0.95, 0.55, 0.6); q.add(mo);
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.35, 14), steel); wh.rotation.z = Math.PI / 2; wh.position.set(-0.85, 0.75, 0); q.add(wh); /* warping head */
+    const bk = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 18, Math.PI), yel); bk.rotation.y = Math.PI / 2; bk.position.set(0.42, 0.75, 0); q.add(bk); /* rem pita */
+    const hw = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 14), M(0xd0141e)); hw.position.set(0.95, 1.05, 0.3); q.add(hw); };
+  const boll = (x, y, z, ry) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry || 0; G.add(q);
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.55), blk); bp.position.y = 0.04; q.add(bp);
+    for (const dx of [-0.4, 0.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.62, 16), blk); p.position.set(dx, 0.39, 0); q.add(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 16), blk); c.position.set(dx, 0.72, 0); q.add(c); } };
+  const fc = MOOR109.fc(), pp = MOOR109.pp();
+  for (const sd of [1, -1]) {
+    winch(MOOR109.wB, fc, sd * MOOR109.wBz); winch(MOOR109.wS, pp, sd * MOOR109.wSz);
+    for (const [x] of MOOR109.bB) { const k = hullHB(x + 0.5) - hullHB(x - 0.5); boll(x, fc, sd * bollZ109(x), sd > 0 ? -Math.atan(k) : Math.atan(k)); }
+    for (const [x, , z] of MOOR109.bS) boll(x, pp, sd * z, 0);
+  }
+}
+/* lilitan angka 8 pada bollard double (posisi lokal 0, tiang di x ±0,4) */
+function fig8Mesh109(THREE, mat, n) {
+  const pts = [], T = 3 * Math.PI * 2; for (let k = 0; k <= 180; k++) { const t = k / 180 * T, a = 0.66; pts.push(new THREE.Vector3(a * Math.sin(t), -0.28 + 0.36 * k / 180, a * Math.sin(t) * Math.cos(t) * 0.95)); }
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.045 * (n > 1 ? 1.25 : 1), 6), mat); m.visible = false; return m;
+}
+{ const _ls = lineSpec98; lineSpec98 = function (sd) { const r = _ls(sd), T = V3.THREE, fc = MOOR109.fc(), pp = MOOR109.pp();
+    for (const q of r) {
+      if (q.k === 'hd') { q.m = 'w'; q.w = 'bowW'; q.d = new T.Vector3(MOOR109.wB, fc + 0.75, sd * MOOR109.wBz); }
+      else if (q.k === 'st') { q.m = 'w'; q.w = 'stnW'; q.d = new T.Vector3(MOOR109.wS, pp + 0.75, sd * MOOR109.wSz); }
+      else { const b = MOOR109.bB.find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
+        if (b) { const k = hullHB(b[0] + 0.5) - hullHB(b[0] - 0.5); q.m = 'b'; q.d = new T.Vector3(b[0], fc + 0.5, sd * bollZ109(b[0])); q.ry = sd > 0 ? -Math.atan(k) : Math.atan(k); }
+        else if (c) { q.m = 'b'; q.d = new T.Vector3(c[0], pp + 0.5, sd * c[2]); q.ry = 0; }
+        q.n = q.k === 'fb' || q.k === 'ab' ? 1 : 2; } }
+    return r; }; }
+{ const _t = tick98; tick98 = function (t, dt) { _t.apply(this, arguments); const s = V3.s98; if (!s || !s.fig8) return; for (const f of s.fig8) { const on = s.lines.some(l => l.k === f.k && l.f > 0.6); f.m.visible = on; } }; }
+{ const _bc109 = buildCranes; buildCranes = function (THREE, g) { _bc109.apply(this, arguments); try { moor109(THREE, g); } catch (e) { console.warn('v109 moor', e); } }; }
+/* ---- tombol gulir ke "Rincian manifest vs input bayplan per tujuan" (di atas tombol gulir lama) ---- */
+(function () {
+  const st = document.createElement('style'); st.textContent = '#bpGoM{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:55;display:none;align-items:center;gap:6px;max-width:min(78vw,340px);padding:9px 14px;border:0;border-radius:999px;background:#1F4E79;color:#fff;font:600 13px/1.25 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer;text-align:left}#bpGoM:hover{background:#173B5C}#bpGoM .ar{font-size:16px;line-height:1}body.hasBn #bpGoM{bottom:calc(128px + env(safe-area-inset-bottom,0px))}@media print{#bpGoM{display:none!important}}';
+  document.head.appendChild(st);
+  const b = document.createElement('button'); b.id = 'bpGoM'; b.type = 'button'; b.innerHTML = '<span class="ar">⇡</span><span>Gulir ke rincian manifest vs input bayplan</span>'; document.body.appendChild(b);
+  const off = () => { let h = 0; const t = document.querySelector('header.top'); if (t) h = Math.max(h, t.getBoundingClientRect().bottom); const a = document.querySelector('#alarmBar'); if (a && getComputedStyle(a).display !== 'none') h = Math.max(h, a.getBoundingClientRect().bottom); return Math.max(0, h) + 8; };
+  const upd = () => { const d = document.querySelector('#pcDet'), go = document.querySelector('#bpGo'), on = d && d.offsetHeight > 0 && go && go.style.display !== 'none';
+    if (!on) { b.style.display = 'none'; return; } const r = d.getBoundingClientRect(), vis = r.top < innerHeight && r.bottom > off(); b.style.display = vis ? 'none' : 'flex';
+    b.querySelector('.ar').textContent = r.top > innerHeight ? '⇣' : '⇡'; };
+  b.onclick = () => { const d = document.querySelector('#pcDet'); if (!d) return; scrollTo({ top: Math.max(0, d.getBoundingClientRect().top + scrollY - off()), behavior: 'smooth' }); };
+  let sp = 0; const sch = () => { if (sp) return; sp = requestAnimationFrame(() => { sp = 0; upd(); }); };
+  addEventListener('scroll', sch, { passive: true }); addEventListener('resize', sch); addEventListener('hashchange', () => setTimeout(sch, 120)); setInterval(sch, 1500); setTimeout(sch, 300);
+})();
 </script>
 </body></html>
