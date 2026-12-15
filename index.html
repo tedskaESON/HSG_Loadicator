@@ -2032,7 +2032,7 @@ const _ra = renderActive; renderActive = function () { _ra(); const a = ACTIVE()
   const sel = $('#colorMode'); sel.insertAdjacentHTML('afterbegin', '<option value="g">Warna: hijau Hijau Segar</option>'); sel.value = 'g'; V3.mode = 'g';
   const _u = update3; update3 = function () {
     _u(); if (!V3.inited) return;
-    if (!V3.nm) { const THREE = V3.THREE; V3.nm = 1; const tx = canvasTex(THREE, 512, 96, (c, w, h) => { c.fillStyle = '#fff'; c.font = 'bold 64px Arial'; c.textAlign = 'center'; c.fillText('HIJAU SEGAR', w / 2, h * 0.72); });
+    if (!V3.nm && false) { const THREE = V3.THREE; V3.nm = 1; /* v105: nama lama di x=100 dimatikan (bertumpuk dengan nama v101) */ const tx = canvasTex(THREE, 512, 96, (c, w, h) => { c.fillStyle = '#fff'; c.font = 'bold 64px Arial'; c.textAlign = 'center'; c.fillText('HIJAU SEGAR', w / 2, h * 0.72); });
       for (const sd of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })); m.position.set(100, HULL.D - 1.8, sd * (hullHB(100) + 0.06)); if (sd < 0) m.rotation.y = Math.PI; V3.inner.add(m); } }
     if (V3.mode === 'g') $('#leg3d').innerHTML = '<span><i style="background:#2E9E4F"></i>Isi</span><span><i style="background:#58C474"></i>Kosong / ringan</span>' + (V3.showTank ? ' <span><i style="background:#2F7FB8"></i>Ballast</span><span><i style="background:#E0A030"></i>DO</span><span><i style="background:#8B5A2B"></i>FO</span><span><i style="background:#7B4FB3"></i>LO</span><span><i style="background:#2DB6C9"></i>FW</span>' : '');
   };
@@ -9541,8 +9541,8 @@ function hmc98(THREE) { /* harbour mobile crane (HMC) ukuran umum: boom ±52 m, 
 }
 function lineSpec98(sd) {
   const D = HULL.D, fp = HULL.fp, hw = (x, y) => Math.max(0.5, hullSecHW(x, y)), V = (x, y) => new V3.THREE.Vector3(x, y, sd * (hw(x, D) + 0.05));
-  const bow = V(fp - 6, D + 2.2), fwd = V(97, D + 1.0), aft = V(12, D + 1.0), stn = V(-2.5, D + 1.2);
-  const dr = { bow: new V3.THREE.Vector3(fp - 11, D + 2.8, sd * 3.2), fwd: new V3.THREE.Vector3(94, D + 1.2, sd * 9.2), aft: new V3.THREE.Vector3(15, D + 1.2, sd * 9.2), stn: new V3.THREE.Vector3(1.0, D + 1.6, sd * 4.6) };
+  const bow = V(fp - 6, D + 2.2), fwd = V(97, D + 1.0), aft = V(12, D + 1.0), stn = V(-2.5, D + 2.8 + 1.2); /* v105: poop deck naik 1 lantai */
+  const dr = { bow: new V3.THREE.Vector3(fp - 11, D + 2.8, sd * 3.2), fwd: new V3.THREE.Vector3(94, D + 1.2, sd * 9.2), aft: new V3.THREE.Vector3(15, D + 1.2, sd * 9.2), stn: new V3.THREE.Vector3(1.0, D + 2.8 + 1.6, sd * 4.6) };
   return [['hd', bow, fp + 32, 'bow'], ['fb', bow, fp - 7, 'bow'], ['fs', fwd, 70, 'fwd'], ['as', aft, 38, 'aft'], ['ab', stn, 0, 'stn'], ['st', stn, -36, 'stn']].map(([k, c, b, w]) => ({ k, c, b, w, d: dr[w] }));
 }
 function lineGeo98(THREE, pts) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 2), 0.14, 5); }
@@ -9673,7 +9673,7 @@ function tick98(t, dt) {
   o.rotation.x = r0.x + rA * Math.sin(2 * Math.PI * t / Tr); o.rotation.z = r0.z + rA * 0.3 * Math.sin(2 * Math.PI * t / Tp + 1); o.position.y = B[1] * 0.22 * fm * Math.sin(2 * Math.PI * t / Tp + 0.4);
   if (V3.prop) V3.prop.rotation.x += md === 'layar' ? dt * 2 * Math.PI * 1.9 : 0;
   if (md === 'layar') { s.foam.offset.x -= dt * U98 / 12;
-    if (S98.smoke) emit98(s.smoke, s.eng[2] * 1.2, dt, p => { p.life = 6 + Math.random() * 2; p.s0 = 1.4; p.s1 = s.eng[2]; p.op = s.eng[1]; const z = [3.0, 4.1, 5.1][Math.floor(Math.random() * 3)]; p.s.position.set(1.0 + Math.random() * 0.3, HULL.D + 21.5, z); p.v.set(-(U98 * 0.55 + 1.5) - Math.random(), 2.4 + Math.random(), 0.3 + Math.random() * 0.4); });
+    if (S98.smoke) emit98(s.smoke, s.eng[2] * 1.2, dt, p => { p.life = 6 + Math.random() * 2; p.s0 = 1.4; p.s1 = s.eng[2]; p.op = s.eng[1]; const z = [3.0, 4.1, 5.1][Math.floor(Math.random() * 3)]; p.s.position.set(1.0 + Math.random() * 0.3, HULL.D + 21.5 + 2.8, z); p.v.set(-(U98 * 0.55 + 1.5) - Math.random(), 2.4 + Math.random(), 0.3 + Math.random() * 0.4); });
     emit98(s.pfoam, 26, dt, p => { p.life = 1.6 + Math.random(); p.s0 = 1.2; p.s1 = 4.5; p.op = 0.75; p.s.position.set(HULL.aft + V3.inner.position.x - 1 - Math.random() * 9, 0.3, (Math.random() - 0.5) * 5); p.v.set(-U98 * 0.9, 0.25, (Math.random() - 0.5) * 2); }); }
   stepPuffs98(s.smoke, dt); stepPuffs98(s.pfoam, dt);
   if (S98.life) lifeTick98(s.life, t);
@@ -9882,18 +9882,18 @@ function navMode101() { if (S101.nav === 'tow') return 'menunda (towing)'; if (S
 function lights101Init() {
   const THREE = V3.THREE; if (V3.lt101) return; const L = V3.lt101 = { G: new THREE.Group(), n: {} }; V3.inner.add(L.G);
   const glow = canv101(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  const D = HULL.D, yR = D + 5 * 2.8; let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
+  const D = HULL.D, yR = D + 6 * 2.8; let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
   const mk = (k, col, x, y, z, sz) => { const g = new THREE.Group(); g.position.set(x, y, z);
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: col })));
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sz || 6, sz || 6, 1); g.add(s); L.G.add(g); L.n[k] = g; return g; };
-  const W = 0xfff4d6, my = D + 6 * 2.8;
+  const W = 0xfff4d6, my = D + 7 * 2.8;
   mk('mastF', W, xf, D + 13.45, 0); mk('mastA', W, 6.4, my + 6.7, 0);
   mk('mastA2', W, 6.4, my + 4.7, 0);
   mk('sideP', 0xff2a1a, 8.6, yR + 1.4, -10.55); mk('sideS', 0x22ff66, 8.6, yR + 1.4, 10.55);
-  mk('stern', W, -5.2, D + 2.2, 0); mk('tow', 0xffc21a, -5.2, D + 4.2, 0);
-  mk('ancF', W, HULL.stem - 0.5, D + 7.5, 0, 8); mk('ancA', W, -5.2, D + 3.0, 0.8, 8);
+  mk('stern', W, -5.2, D + 5.0, 0); mk('tow', 0xffc21a, -5.2, D + 7.0, 0);
+  mk('ancF', W, HULL.stem - 0.5, D + 7.5, 0, 8); mk('ancA', W, -5.2, D + 5.8, 0.8, 8);
   /* lampu geladak (sorot) */
-  L.deck = []; for (const [x, y, z] of [[xf, D + 11.9, 0], [62, D + 17, 0], [10.2, D + 3 * 2.8, 0]]) { const p = new THREE.PointLight(0xffe2a8, 0, 70, 1.6); p.position.set(x, y, z); V3.inner.add(p); L.deck.push(p); mk('dk' + L.deck.length, 0xffe2a8, x, y, z, 4); }
+  L.deck = []; for (const [x, y, z] of [[xf, D + 11.9, 0], [62, D + 17, 0], [10.2, D + 4 * 2.8, 0]]) { const p = new THREE.PointLight(0xffe2a8, 0, 70, 1.6); p.position.set(x, y, z); V3.inner.add(p); L.deck.push(p); mk('dk' + L.deck.length, 0xffe2a8, x, y, z, 4); }
   /* bola jangkar (siang, berlabuh) dan lampu jendela akomodasi */
   L.ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a })); L.ball.position.set(xf + 0.1, D + 10.6, 0); V3.inner.add(L.ball);
   L.win = []; V3.inner.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshBasicMaterial && m.map && m.map.image && m.map.image.width === 256 && m.map.image.height === 64 && o.geometry.type === 'PlaneGeometry') L.win.push(o); });
@@ -10143,5 +10143,51 @@ function sync104() {
 (function () { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
   const M = V3.pal104; if (!M) return; for (const k in M) { const o = M[k], tgt = PON104[k] ? 1 : 0; if (o.f === tgt && o.posed) continue; o.f += Math.sign(tgt - o.f) * Math.min(Math.abs(tgt - o.f), dt / 6); o.posed = true; pal104Pose(o); } }; requestAnimationFrame(st); })();
 try { ui104(); sync104(); } catch (e) {}
+</script>
+<script>
+/* ====== v105: akomodasi (poop deck ke atas) naik 1 lantai dari main deck, dinding lambung poop, ILR + cradle + HRU, tandon SINYO, tangga embarkasi, transom tertutup ====== */
+var POOP105 = 2.8;
+{ const _as105 = addSuper; addSuper = function (THREE, g) {
+  const n0 = g.children.length; _as105.apply(this, arguments); const D = HULL.D, H = POOP105, XF = GEO97.xf;
+  for (const o of g.children.slice(n0)) if (o.userData && ['akom', 'sekoci', 'prov', 'rail', 'lambung'].includes(o.userData.lay)) o.position.y += H;
+  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6 }, o || {}));
+  const hullM = (g.children.find(o => o.isMesh && o.material && o.material.vertexColors) || {}).material;
+  /* --- dinding lambung poop (main deck s/d poop deck) + transom atas, hitam seperti lambung --- */
+  const LB = new THREE.Group(); LB.userData.lay = 'lambung'; g.add(LB); const xb = XF + 1.0, blkM = M(0x0b0f14), whM = M(0xEFF1F0);
+  { const pos = [], idx = [], add = (a, b, c, d) => { const k = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const xs = []; for (let x = HULL.aft; x <= xb + 1e-6; x += 0.5) xs.push(Math.min(x, xb));
+    for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const x0 = xs[i], x1 = xs[i + 1], z0 = sd * (hullSecHW(x0, D) + 0.02), z1 = sd * (hullSecHW(x1, D) + 0.02);
+      add([x0, D - 0.02, z0], [x1, D - 0.02, z1], [x1, D + H, z1], [x0, D + H, z0]); }
+    const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ga.setIndex(idx); ga.computeVertexNormals();
+    LB.add(new THREE.Mesh(ga, new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6, side: THREE.DoubleSide })));
+    const hw = hullSecHW(HULL.aft, D) + 0.02; const tr = new THREE.Mesh(new THREE.BoxGeometry(0.06, H + 0.02, 2 * hw), blkM); tr.position.set(HULL.aft - 0.03, D + H / 2, 0); LB.add(tr);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.12, H, 2 * (hullSecHW(xb, D))), whM); fr.position.set(xb, D + H / 2, 0); LB.add(fr);
+    for (const z of [-5.5, 5.5]) { const dr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.0, 0.9), M(0x7b858a)); dr.position.set(xb + 0.08, D + 1.0, z); LB.add(dr); } /* pintu */
+  }
+  /* --- transom (lambung melintang buritan) tertutup: ikut material lambung, merah/hitam sesuai tinggi --- */
+  if (hullM) { const x = HULL.aft + 0.02, pts = []; for (let y = 0; y <= D + 1e-6; y += 0.2) { const w = hullSecHW(x, y); if (w > 0.03) pts.push([w, y]); }
+    if (pts.length > 2) { const contour = [...pts.map(([w, y]) => new THREE.Vector2(w, y)), ...pts.slice().reverse().map(([w, y]) => new THREE.Vector2(-w, y))];
+      const tri = THREE.ShapeUtils.triangulateShape(contour, []), pos = []; for (const v of contour) pos.push(x, v.y, v.x);
+      const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const cols = new Float32Array(contour.length * 3).fill(0.1); gt.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      gt.setIndex(tri.flat()); gt.computeVertexNormals(); const tm = new THREE.Mesh(gt, hullM); LB.add(tm); } }
+  /* --- ILR (inflatable liferaft) + cradle + HRU, tandon SINYO, tangga embarkasi (ikut akomodasi) --- */
+  const A = new THREE.Group(); A.userData.lay = 'akom'; g.add(A); const yB = D + H + 2.8, wh = M(0xf4f4f2, { roughness: 0.4 }), gr = M(0x8b949a), rd = M(0xd62828), ye = M(0xE3B23C), og = M(0xF07C12, { roughness: 0.45 });
+  const ilr = (x, z) => { const q = new THREE.Group(); q.position.set(x, yB, z); A.add(q);
+    for (const dx of [-0.45, 0.45]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.9), gr); s.position.set(dx, 0.225, 0); q.add(s); }
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.95), gr); base.position.y = 0.04; q.add(base);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.1, 18), wh); c.rotation.z = Math.PI / 2; c.position.y = 0.78; q.add(c);
+    for (const e of [-1, 1]) { const h = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 10), wh); h.scale.x = 0.45; h.position.set(e * 0.55, 0.78, 0); q.add(h); }
+    for (const dx of [-0.3, 0.3]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.025, 6, 20), M(0x22313a)); b.rotation.y = Math.PI / 2; b.position.set(dx, 0.78, 0); q.add(b); }
+    const hru = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.12), rd); hru.position.set(0.62, 0.2, 0.32); q.add(hru); /* HRU */
+    const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 5), M(0x22313a)); lk.rotation.z = 0.9; lk.position.set(0.35, 0.5, 0.32); q.add(lk); return q; };
+  ilr(0.4, -9.15); ilr(2.1, -9.15); ilr(6.6, 9.15);
+  { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.3, 20), og); t.position.set(3.7, yB + 0.65, -9.2); A.add(t);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#F07C12'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#111'; x.font = '900 44px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SINYO', 128, 34);
+    const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.555, 0.555, 0.4, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); lb.position.set(3.7, yB + 0.75, -9.2); lb.rotation.y = Math.PI; A.add(lb);
+    const lb2 = lb.clone(); lb2.rotation.y = 0; A.add(lb2); }
+  /* gulungan tangga embarkasi antara rescue boat dan ILR kanan */
+  { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.9, 16), M(0xb07a3c)); r.rotation.x = Math.PI / 2; r.position.set(5.35, yB + 0.45, 9.25); A.add(r);
+    for (const dz of [-0.47, 0.47]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.05), ye); s.position.set(5.35, yB + 0.25, 9.25 + dz); A.add(s); } }
+}; }
 </script>
 </body></html>
