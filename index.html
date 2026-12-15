@@ -8658,42 +8658,64 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   { const _cp = closePop; closePop = function () { POP.det = false; return _cp.apply(this, arguments); }; }
 })();
 </script>
-<script>/* v91c: tujuan sama dengan asal berbeda (mis. BALIKPAPAN-SURABAYA dan PALU-SURABAYA) boleh dua baris.
-   Kunci internal baris kembar diberi kode asal: "SURABAYA (BPP)", "SURABAYA (PAL)". Sel bayplan, warna, rekap, dan laporan mengikuti kunci itu;
-   kode pelabuhan (pCode) dan rute membaca nama dasarnya. Baris yang tidak kembar tetap seperti dulu. */
+<script id="LOCODE_ID" type="application/json">[["ADANG BAY","ADB"],["AKESELAKA","AKE"],["AMAMAPARE","AMA"],["AMBON","AMQ"],["AMPANA","APN"],["AMPENAN","AMP"],["AMURANG","TZD"],["ANGAR","ANG"],["ANGGREK","AGR"],["ANOA NATUNA PT.","ANO"],["ANYER KIDUL","ANR"],["ARJUNA","AJN"],["AROE BAY","ARB"],["ARUN","AUN"],["ASIKE","ASI"],["BAGENDANG","BGD"],["BAKUHENI","BHI"],["BALIKPAPAN","BPN"],["BALOHAN","BLH"],["BALONGAN TERMINAL","BAL"],["BANGGAI","BGG"],["BANJARMASIN","BDJ"],["BANJUWANGI","BJU"],["BANTEN","BTN"],["BANYUWANGI","BNI"],["BATAM ISLAND","BTM"],["BATU AMPAR","BAP"],["BATU KILAT","BAK"],["BATUAMPAR","BAM"],["BATULICIN","BTW"],["BAUBAU","BUW"],["BEKAPAI TERMINAL","BEK"],["BELANAK TERMINAL","BNT"],["BELANG-BELANG","BLG"],["BELAWAN","BLW"],["BELIDA TERMINAL","BET"],["BELILING","BLV"],["BELITUNG","BLT"],["BENETE","BEN"],["BENGKULU","BKS"],["BENOA","BOA"],["BIAK","BIK"],["BIMA","BMU"],["BIMA TERMINAL","BMT"],["BIRINGKASSI","BIR"],["BITUNG","BIT"],["BLANG LANCANG","BLL"],["BLINJU","BLI"],["BONGGALA","BNG"],["BONTANG","BXT"],["BULA","BUA"],["BULELENG","BUG"],["BUNYU","BYQ"],["CAPE SAGO","CSA"],["CELUKAN BAWANG","CEB"],["CEREWEH","CER"],["CIKANDE","SZA"],["CILACAP (TJILATJAP)","CXP"],["CIREBON (TJERIBON)","CBN"],["CIWANDAN","CIW"],["DABO","DAS"],["DEMTA","DMA"],["DIVIEMATRA","DIV"],["DJANKAR","DJA"],["DOBO","DOB"],["DONGGI","DOG"],["DUMAI","DUM"],["DURIAN","SDA"],["ELAT","ELA"],["EXSPAN","EXS"],["FAK FAK","FKQ"],["GARONG KONG","GKG"],["GATOT SUBROTO PERMAI","GTS"],["GEE ISLAND","GEE"],["GILIMANUK","GIL"],["GORONTALO","GTO"],["GRESIK","GRE"],["GUNUNG SITOLI","GNS"],["INANWATAN","INA"],["INDONESIA BULK TERMINAL","IBT"],["JABABEKA","JBK"],["JABUNG TERMINAL","JBT"],["JAKARTA","JKT"],["JAKARTA PUSAT","JPU"],["JAKARTA UTC1","UTC"],["JAKARTA UTC3","UTE"],["JAMBI","DJB"],["JAWA TIMUR","JWA"],["JAYAPURA","DJJ"],["JEPARA","JEP"],["JOGJA INLAND PORT","JIP"],["JORONG ANCHORAGE","JOR"],["KAHAYAN BAY","KAH"],["KAHYANGAN","KHY"],["KAKAP NATUNA TERMINAL","KNT"],["KALABAHI","KBH"],["KALBUT SITUBONDO","KSO"],["KAMBUNONG","KAM"],["KAMPUNG LAUT","KPL"],["KARIANGAU","KRG"],["KAROSA","KAR"],["KASIM","KAS"],["KASSUE","KSE"],["KAU","KAU"],["KEMPO","KEM"],["KENDARI","KDI"],["KENDAWANGAN","KDW"],["KETAPANG","KTG"],["KIDJANG","KID"],["KOJA","KOJ"],["KOKAS","KOK"],["KOLAKA","KOL"],["KOLONODALE","KNL"],["KOMODO","KMD"],["KOTAPINANG","KPN"],["KRUENG GEUKUEH","KGH"],["KRUENG RAYA","KRY"],["KUALA ENOK","ENO"],["KUALA KAPUAS","KKA"],["KUALA TANJUNG","KTJ"],["KUALALANGSA","KUA"],["KUMAI","KUM"],["KUNAK","KKB"],["KUPANG","KOE"],["LABUAN BAJO","LBO"],["LABUHA","LAH"],["LALANG TERMINAL","LAT"],["LANGSA","LAS"],["LAWE-LAWE","LLA"],["LEMBAR","LBR"],["LHOKSEUMAWE","LSW"],["LIFAMATOLA","LIF"],["LOBAM","LBM"],["LOKI","LKI"],["LOMBOK","LOM"],["LUBUK TUTUNG","LTT"],["LUWUK","LUW"],["MADURA TERMINAL","MDR"],["MAJENE","MAJ"],["MAKASSAR","MAK"],["MALILI","MLI"],["MAMUJU","MJU"],["MANADO","MDC"],["MANGGIS","MGB"],["MANGKAJANG","MKJ"],["MANGOLE","MAL"],["MANOKWARI","MKW"],["MANTANG","MNT"],["MAPIA ISLAND","MAI"],["MARABAHAN","MAR"],["MAUMERE","MOF"],["MEDAN","MES"],["MEKAR PUTIH","MPU"],["MERAK","MRK"],["MERANTIBUNTING","MRB"],["MERAUKE","MKQ"],["MEULABOH","MEQ"],["MISOOL TERMINAL","MIT"],["MORNOPO","MOR"],["MOROWALI","MOW"],["MUARA BANGKONG","MBK"],["MUARA BERAU","MUB"],["MUARA DJAWA","MUD"],["MUARA PANTAI","MPN"],["MUARA PEGAH","MUP"],["MUARA SABAK","MSK"],["MUARA SIBERUT","MSB"],["MUARA TEWEH","MUW"],["MUNTOK","MUO"],["MUSI RIVER","MRI"],["MUTURI","MTU"],["NEW PRIOK PORT","CTO"],["NIPAH","NIP"],["NORTH PULAU LAUT","NPL"],["NUNUKAN","NNX"],["OBI ISLAND","OBI"],["OLAH JASA ANDAL/JAKARTA","OJA"],["OLEE LHEUE","OLO"],["PACIRAN","PAC"],["PADANG","PDG"],["PADANG TIKAR","PTK"],["PAGATAN","PAG"],["PAGERUNGAN","PGA"],["PAGIMANA","PGM"],["PALAPO","PPO"],["PALEMBANG","PLM"],["PALU","PAL"],["PAMANUKAN","PNN"],["PAMENANG","PAM"],["PANARUKAN","PRN"],["PANDJUNG MANI","PJM"],["PANGKAL BALAM","PGX"],["PANGKALAN BRANDAN","PKR"],["PANGKALAN SUSU","PKS"],["PANGKALANBUUN","PKN"],["PANGKALPINANG","PGK"],["PANJANG","PNJ"],["PANTOLOAN","PTL"],["PASIR PANJANG","PAS"],["PASURUAN","PAZ"],["PATIMBAN PORT","PMB"],["PEKALONGAN","PEX"],["PEKANBARU","PKU"],["PELABUHAN BADAS","PBB"],["PELABUHAN FUTONG TERMINAL","FTG"],["PENUBA","PNG"],["PERAWANG","PER"],["PIRU","PIR"],["PLAJU","PLA"],["POMAKO","PMK"],["POMALAA","PUM"],["PONTIANAK","PNK"],["PORT MENENG","PMG"],["PORT SEGORO FAJAR SATRYO/JAKARTA","SGO"],["POSO","PSJ"],["POTO TANO","POT"],["PROBOLINGGO","PRO"],["PROINTAL","PNT"],["PT OKI PULP AND PAPPER TERMINAL","OST"],["PULANGPISAU","PPS"],["PULAU BUNYU","PBJ"],["PULAU LAUT","PUT"],["PULAU SAMBU","PSS"],["RANAI","RNI"],["RENGAT","RGT"],["REO","REO"],["SABANG","SBG"],["SADAU","SAD"],["SALAWATI TERMINAL","SWT"],["SAMARINDA","SRI"],["SAMBAS","SBS"],["SAMPIT","SMQ"],["SANANG","SAN"],["SANGGATA","SGQ"],["SANGGAU","SGU"],["SANGIR","SAE"],["SANGKAPURA","SAG"],["SANGKULIRANG","SKI"],["SANTAN TERMINAL","SAT"],["SAPE","SAP"],["SASAYAP","SAS"],["SATUI","STU"],["SEBANGAN BAY","SEB"],["SEKUPANG","SKP"],["SELAT LAMPA","STA"],["SELAT PANDJANG","SPA"],["SEMANGKA BAY","SMB"],["SEMARANG","SRG"],["SENGGIGI","SGG"],["SENIPAH","SZH"],["SENIPAH TERMINAL","SPH"],["SEPANJANG TERMINAL","SEP"],["SETAGIN","STN"],["SIAK YECHIL","SIA"],["SIBOLGA","SLG"],["SIDANGOLI","SID"],["SIDOARJO","SDJ"],["SINABANG","SNG"],["SINGKAWANG","SKW"],["SOENGEI KOLAK","SKK"],["SORONG","SOQ"],["SUARAN","SUA"],["SUBAIM","SBM"],["SUKABUMI","SUK"],["SUMBAWA","SWQ"],["SUMENEP","SUP"],["SUNGAI GERONG","SUG"],["SUNGAI GUNTUNG","SUQ"],["SUNGAI PAKNING","SEQ"],["SUNUT","SUN"],["SURABAYA","SUB"],["SUSOH","SUS"],["SUSU","SSO"],["TABONEO","TAB"],["TALIABU ISLAND APT","TAX"],["TANAH LAUT","TAL"],["TANDJANG","PDJ"],["TANDJUNG BATU","TBT"],["TANJUNG BULI","TBU"],["TANJUNG MERANGAS","TME"],["TANJUNG PANDAN","TJQ"],["TANJUNG PEMANCINGAN","TPN"],["TANJUNG SAUH","SAH"],["TANJUNG SEKONG","TSE"],["TANJUNGBALAI","TJB"],["TANJUNGPINANG","TNJ"],["TANJUNGUBAN","TAN"],["TARAHAN","TRH"],["TARAKAN","TRK"],["TARJUN","TAR"],["TEGAL","TEG"],["TELOK AYER","TKA"],["TELOK MELANO","TMO"],["TELUK BETUNG","TBG"],["TELUK KABUNG","BRT"],["TELUKBAYUR","TBR"],["TEREMPA","TER"],["TERNATE","TTE"],["TIMIKA","TMK"],["TOBELO","TBO"],["TOBOALI","TBL"],["TOLITOLI","TLI"],["TUAL","TUA"],["TUBAN","TBN"],["UDANG NATUNA TERMINAL","UDG"],["UJUNG PANDANG","UPG"],["WAINGAPU","WGP"],["WAINIBE","WAI"],["WAMSASI","WSS"],["WANAM","WAN"],["WEDA","WED"]]</script>
+<style id="v91pc">#tPod .pcb{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:5px;background:#0E6B6218;color:#0E6B62;font:800 11px/1.4 ui-monospace,monospace;vertical-align:middle}#tPod td.t{white-space:nowrap}</style>
+<script>/* v91c: kode pelabuhan + tujuan sama dengan asal berbeda.
+   - Kode pelabuhan: setelan pengguna (S.pcode) > kode bawaan aplikasi (PCODE_DEF, mis. BALIKPAPAN = BPP) > UN/LOCODE Indonesia (UNECE, fungsi pelabuhan laut) > 3 huruf pertama.
+   - Kolom Asal/Tujuan di Muatan per tujuan: daftar pelabuhan otomatis (ketik nama atau kode), kode tampil di samping nama, mis. SURABAYA (SUB).
+   - Tujuan sama dengan asal berbeda (BALIKPAPAN-SURABAYA dan PALU-SURABAYA) boleh dua baris; kunci internal baris kembar memakai rute,
+     mis. "SURABAYA (BPP-SUB)" dan "SURABAYA (PAL-SUB)". Sel bayplan, warna, rekap, laporan mengikuti kunci itu. */
 (function () {
+  const LOC = JSON.parse(document.getElementById('LOCODE_ID').textContent), LM = {}, CM = {}; for (const [n, c] of LOC) { LM[n] = c; if (!CM[c]) CM[c] = n; }
+  window.LOCODE_ID = LOC;
   const RX = /^(.*?)\s*\(([^()]+)\)$/;
   const base = n => { const m = RX.exec(String(n || '').trim()); return (m ? m[1] : String(n || '')).trim().toUpperCase(); };
   window.podBase = base;
-  { const _pc = pCode; pCode = function (n) { const m = RX.exec(String(n || '').trim()); return _pc(m ? m[1] : n); }; }
+  { const _pc = pCode; pCode = function (n) { const b = base(n); if (!b) return ''; const u = S.pcode && (S.pcode[n] || S.pcode[b]); if (u) return String(u).toUpperCase(); if (PCODE_DEF[b]) return PCODE_DEF[b]; if (LM[b]) return LM[b]; if (b.length <= 4 && CM[b]) return b; return _pc(b); }; }
   function fromOf(q) { let prev = String((S.info && S.info.pol) || '').trim(); for (const p of S.pod) { if (p === q) return String(p.org || '').trim() || prev; if (String(p.name || '').trim()) prev = base(p.name); } return prev; }
   function renameKey(q, nn) {
     const old = q.name; if (!old || old === nn) return; ensureMeta();
     for (const k in S.meta) if (S.meta[k] && S.meta[k].d === old) S.meta[k].d = nn;
     const d = S.dests.find(x => x.n === old); if (d) d.n = nn; try { if (mk.dest === old) mk.dest = nn; } catch (e) {}
-    if (S.pcode && S.pcode[old] != null) { S.pcode[nn] = S.pcode[old]; delete S.pcode[old]; } q.name = nn;
+    q.name = nn;
   }
-  const keyFor = q => { const o = fromOf(q); return base(q.name) + (o ? ' (' + pCode(o) + ')' : ''); };
+  const keyOf = (b, o) => { const pa = o ? pCode(o) : '', pb = pCode(b); return b + (pa && pa !== pb ? ' (' + pa + '-' + pb + ')' : pa ? ' (' + pb + '-' + pb + ')' : ''); };
   function normalize() {
     if (!S.pod) return false; let ch = false; const G = {};
     for (const q of S.pod) if (q.name) (G[base(q.name)] = G[base(q.name)] || []).push(q);
-    for (const g of Object.values(G)) { if (g.length < 2) continue;
-      for (const q of g) { const nk = keyFor(q); if (nk !== q.name && !S.pod.some(x => x !== q && x.name === nk)) { renameKey(q, nk); ch = true; } } }
+    for (const g of Object.values(G)) for (const q of g) {
+      const nk = g.length < 2 ? (RX.test(q.name) && !S.pod.some(x => x !== q && x.name === base(q.name)) ? base(q.name) : q.name) : keyOf(base(q.name), fromOf(q));
+      if (nk !== q.name && !S.pod.some(x => x !== q && x.name === nk)) { renameKey(q, nk); ch = true; } }
     return ch;
   }
-  /* sebelum handler bawaan: tujuan kembar diberi kode asal agar tidak ditolak */
+  window.podNormalize = normalize;
+  /* sebelum handler bawaan: kode di kotak dibuang, tujuan kembar diberi kunci rute agar tidak ditolak */
   document.addEventListener('change', e => {
-    const t = e.target; if (!t.matches || !t.matches('#tPod input[data-pod][data-k="name"]')) return; const p = S.pod[+t.dataset.pod]; if (!p) return;
-    const nv = t.value.trim().toUpperCase(); if (!nv) return;
-    if (S.pod.some(q => q !== p && q.name && base(q.name) === base(nv))) { const o = String(p.org || '').trim() || fromOf(p); t.value = base(nv) + (o ? ' (' + pCode(o) + ')' : ''); }
+    const t = e.target; if (!t.matches || !t.matches('#tPod input[data-pod][data-k="name"], #tPod input[data-pod][data-k="org"]')) return; const p = S.pod[+t.dataset.pod]; if (!p) return;
+    let nv = base(t.value); if (LM[nv] == null && CM[nv] && nv.length === 3 && !LOC.some(x => x[0] === nv)) nv = CM[nv];
+    if (t.dataset.k === 'org') { t.value = nv; return; }
+    if (!nv) { t.value = ''; return; }
+    if (p.name && nv === base(p.name)) { t.value = p.name; return; }
+    t.value = S.pod.some(q => q !== p && q.name && base(q.name) === nv) ? keyOf(nv, String(p.org || '').trim() || fromOf(p)) : nv;
   }, true);
-  /* sesudah handler bawaan: rapikan kunci baris kembar (mis. asal diganti) */
+  /* sesudah handler bawaan: rapikan kunci baris kembar (mis. asal diganti / baris kembar dihapus) */
   document.addEventListener('change', e => {
     const t = e.target; if (!t.dataset || t.dataset.pod == null || !/^(name|org)$/.test(t.dataset.k || '')) return;
     const run = () => { if ($('#rtDlg')) return setTimeout(run, 400); if (normalize()) { save(); try { podSync(); renderPod(); $$('#bayGrid input').forEach(paintCell); renderDestSum(); renderMkBar(); } catch (er) {} } }; setTimeout(run, 0);
   });
+  /* tampilan: nama dasar di kotak + kode di samping; daftar pelabuhan otomatis */
+  function dl() { if ($('#portList')) return; const d = document.createElement('datalist'); d.id = 'portList'; d.innerHTML = LOC.map(([n, c]) => `<option value="${esc(n)}" label="${c}">`).join('') + Object.entries(PCODE_DEF).map(([n, c]) => `<option value="${esc(n)}" label="${c}">`).join(''); document.body.appendChild(d); }
+  const _rp = renderPod; renderPod = function () {
+    const r = _rp.apply(this, arguments);
+    try { dl(); $$('#tPod input[data-pod][data-k="name"], #tPod input[data-pod][data-k="org"]').forEach(i => { i.setAttribute('list', 'portList'); i.autocomplete = 'off';
+      const p = S.pod[+i.dataset.pod], v = i.dataset.k === 'name' ? (p && p.name) : (p && p.org); if (!v) return; if (i.dataset.k === 'name') { i.value = base(v); i.title = v !== base(v) ? 'Rute ' + rtLbl(v) : ''; }
+      const c = pCode(v); if (c) i.insertAdjacentHTML('afterend', `<span class="pcb" title="Kode pelabuhan">(${esc(c)})</span>`); }); } catch (e) {}
+    return r;
+  };
+  try { if (normalize()) save(); if ($('#tPod')) renderPod(); } catch (e) {}
 })();
 </script>
+
 <style id="v91rt">#rtDlg{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #rtDlg .k{background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:14px;padding:16px;max-width:420px;width:100%;font:14px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #rtDlg b.t{display:block;font-size:16px;margin-bottom:6px}#rtDlg .r{display:flex;flex-direction:column;gap:8px;margin-top:12px}
