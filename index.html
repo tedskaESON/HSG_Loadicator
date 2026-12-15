@@ -11223,4 +11223,378 @@ function all118() { ui118(); if (!V3.inited) return; try { rute118Build(); } cat
   if (!V3.inited || !V3.el || !V3.el.offsetParent) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v) Object.assign(S118, v); all118(); } catch (e) { console.warn('v118 init', e); }
 </script>
+<script>
+/* ====== v118: rute (garis haluan + track asal → tujuan), kotak status pelabuhan/tanggal/waktu, sudut boom crane tampil/sembunyi,
+   lampu lambung merah-hijau hanya di haluan (lebih terang), opsi status lampu a) berlayar normal b) menunda/ditunda c) berlabuh d) semua lampu akomodasi + sorot ====== */
+var S118 = { rute: true, info: true, ang: true, akom: false, lok: '' };
+function tx118(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new V3.THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function spr118(lines, col, sc) { /* label papan: baris teks, warna tepi, skala (m) */
+  const THREE = V3.THREE, W = 640, LH = 52, H = 24 + lines.length * LH;
+  const t = tx118(W, H, (x) => { x.fillStyle = 'rgba(10,20,30,.86)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, W - 8, H - 8, 18) : x.rect(4, 4, W - 8, H - 8); x.fill(); x.lineWidth = 6; x.strokeStyle = col; x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((l, i) => { x.fillStyle = i ? '#e6f0f4' : '#fff'; x.font = (i ? '600 34px ' : '800 40px ') + 'Arial'; x.fillText(l, W / 2, 12 + LH * (i + 0.5) + 4, W - 30); }); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(sc, sc * H / W, 1); s.renderOrder = 8; return s;
+}
+function dt118(d, t) { /* tanggal & jam data → Date */
+  let x = new Date((d || new Date().toISOString().slice(0, 10)) + 'T' + (String(t || '').match(/^\d{1,2}[:.]\d{2}/) ? String(t).replace('.', ':').padStart(5, '0') : '00:00') + ':00'); return isNaN(x) ? new Date() : x;
+}
+function fmt118(x, full) { const H = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], B = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], p = n => String(n).padStart(2, '0');
+  return full ? `${H[x.getDay()]}, ${x.getDate()} ${B[x.getMonth()]} ${x.getFullYear()}` : `${H[x.getDay()]} ${p(x.getDate())}/${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; }
+function pn118(n) { n = String(n || '').trim(); if (!n) return ''; let c = ''; try { c = pCode(n); } catch (e) {} const b = (typeof podBase === 'function' ? podBase(n) : n) || n; return c && c !== b.toUpperCase() ? `${b.toUpperCase()} (${c})` : b.toUpperCase(); }
+function md118() { const m = (typeof S98 !== 'undefined' && S98.mode) || ''; return m || 'layar'; }
+/* data rute & waktu untuk kotak info, label rute, laporan, video */
+function info118() {
+  const r = typeof arrRoute === 'function' ? arrRoute() : { from: S.info.pol, to: '' }, md = md118(), I = S.info || {}, t0 = dt118(I.date, I.time);
+  const from = pn118(r.from || I.pol), to = pn118(r.to), lok = String(S118.lok || '').trim();
+  let hrs = 0, dist = NaN, spd = NaN; try { hrs = arrTime().hrs; const a = arrCfg(); dist = arN(a.dist); spd = arN(a.speed); if (!(spd > 0) && dist > 0 && hrs > 0) spd = dist / hrs; } catch (e) {}
+  const eta = hrs > 0 ? new Date(t0.getTime() + hrs * 3600e3) : null, o = { md, from, to, t0, eta, hrs, dist, spd };
+  if (md === 'sandar') { o.ic = '🏗'; o.h = 'SANDAR'; o.l1 = 'di ' + (lok || ('PELABUHAN ' + (pn118(I.pol) || from || '—'))); o.l3 = (S98.side === 'P' ? 'Sandar kiri' : 'Sandar kanan') + (to ? ` · berikut ke ${to}` : ''); }
+  else if (md === 'labuh') { o.ic = '⚓'; o.h = 'BERLABUH'; o.l1 = 'di ' + (lok || ('AREA LABUH ' + (to || pn118(I.pol) || '—'))); o.l3 = `Jangkar ${S98.anc === 'P' ? 'kiri' : 'kanan'} · ${S98.seg} segel`; }
+  else { o.ic = '🚢'; o.h = 'BERLAYAR'; o.l1 = `${from || '—'} → ${to || '—'}`; o.l3 = [eta ? `ETA ${fmt118(eta)}` : '', dist > 0 ? `${f(dist, 0)} NM` : '', spd > 0 ? `${f(spd, 1)} kn` : ''].filter(Boolean).join(' · ') || (lok ? lok : 'ETA: isi jarak/waktu di Estimasi Tiba'); if (lok) o.l1 += ' · ' + lok; }
+  o.l2 = `📅 ${fmt118(t0, true)}   🕐 ${String(t0.getHours()).padStart(2, '0')}:${String(t0.getMinutes()).padStart(2, '0')} LT`;
+  return o;
+}
+/* gambar kotak info ke canvas 2D (dipakai di layar, laporan, video) */
+function draw118(cx, X, Y, sc) {
+  const o = info118(), W = 360 * sc, H = 104 * sc; cx.save(); cx.translate(X, Y);
+  cx.fillStyle = 'rgba(8,22,32,.82)'; cx.strokeStyle = o.md === 'sandar' ? '#F2C200' : o.md === 'labuh' ? '#5EC8F2' : '#3CBD7A'; cx.lineWidth = 2.5 * sc;
+  cx.beginPath(); cx.roundRect ? cx.roundRect(0, 0, W, H, 9 * sc) : cx.rect(0, 0, W, H); cx.fill(); cx.stroke();
+  cx.fillStyle = cx.strokeStyle; cx.font = `800 ${15 * sc}px Arial`; cx.textBaseline = 'top'; cx.fillText(`${o.ic} ${o.h}`, 12 * sc, 10 * sc);
+  cx.fillStyle = '#fff'; cx.font = `700 ${14.5 * sc}px Arial`; cx.fillText(o.l1, 12 * sc, 32 * sc, W - 24 * sc);
+  cx.fillStyle = '#d7e6ee'; cx.font = `600 ${13 * sc}px Arial`; cx.fillText(o.l2, 12 * sc, 55 * sc, W - 24 * sc);
+  cx.fillStyle = '#aac4d2'; cx.font = `600 ${12.5 * sc}px Arial`; cx.fillText(o.l3 || '', 12 * sc, 77 * sc, W - 24 * sc);
+  cx.restore(); return [W, H];
+}
+function box118() {
+  if (!V3.el) return; let c = document.getElementById('inf118');
+  if (!c) { c = document.createElement('canvas'); c.id = 'inf118'; c.style.cssText = 'position:absolute!important;right:10px;bottom:10px;left:auto!important;top:auto!important;pointer-events:none;z-index:3;max-width:calc(100% - 20px)'; V3.el.appendChild(c); }
+  c.style.display = S118.info ? '' : 'none'; if (!S118.info) return; const k = 2; c.width = 360 * k; c.height = 104 * k; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); draw118(x, 0, 0, k);
+  const sm = V3.el.clientWidth < 560; c.style.setProperty('width', sm ? '270px' : '360px', 'important'); c.style.setProperty('height', sm ? '78px' : '104px', 'important');
+}
+/* ---------- garis rute: haluan (heading line) + track asal (sudah dilalui) → tujuan (rencana) ---------- */
+function dashTex118() { return tx118(128, 16, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 76, 16); }); }
+function ribbonX118(THREE, x0, x1, w, mat) { const g = new THREE.PlaneGeometry(x1 - x0, w); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, 0); return new THREE.Mesh(g, mat); }
+function rute118Build() {
+  const THREE = V3.THREE; if (!THREE || !V3.sc) return; let R8 = V3.r118;
+  if (!R8) { R8 = V3.r118 = { G: new THREE.Group() }; V3.sc.add(R8.G);
+    R8.dt = dashTex118(); R8.dt.wrapS = THREE.RepeatWrapping;
+    const mPast = new THREE.MeshBasicMaterial({ color: 0xFF9A3C, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const mPlan = new THREE.MeshBasicMaterial({ color: 0x46E0FF, map: R8.dt, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, fog: false, alphaTest: 0.3 });
+    const mHead = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    R8.past = ribbonX118(THREE, -440, -60, 2.2, mPast); R8.plan = ribbonX118(THREE, 80, 440, 2.2, mPlan); R8.dt.repeat.set(36, 1);
+    R8.head = ribbonX118(THREE, 66, 230, 0.55, mHead);
+    for (const o of [R8.past, R8.plan, R8.head]) { o.renderOrder = 4; R8.G.add(o); }
+    /* panah arah di track rencana */
+    R8.arr = []; const sh = new THREE.Shape(); sh.moveTo(3.2, 0); sh.lineTo(-2, 2.6); sh.lineTo(-0.8, 0); sh.lineTo(-2, -2.6); sh.lineTo(3.2, 0);
+    const ag = new THREE.ShapeGeometry(sh); ag.rotateX(-Math.PI / 2); const am = new THREE.MeshBasicMaterial({ color: 0x46E0FF, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (let k = 0; k < 8; k++) { const a = new THREE.Mesh(ag, am); a.renderOrder = 5; R8.G.add(a); R8.arr.push(a); }
+    /* penanda pelabuhan asal & tujuan (pelampung pin) */
+    const pin = (col) => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.4 });
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 26, 10), m); p.position.y = 13; g.add(p); const b = new THREE.Mesh(new THREE.SphereGeometry(3.2, 18, 12), m); b.position.y = 28; g.add(b);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(7, 0.5, 8, 40), m); r.rotation.x = Math.PI / 2; r.position.y = 0.4; g.add(r); return g; };
+    R8.pA = pin(0xFF9A3C); R8.pB = pin(0x46E0FF); R8.pA.position.set(-430, 0, 0); R8.pB.position.set(430, 0, 0); R8.G.add(R8.pA, R8.pB);
+  }
+  const o = info118(), key = [o.from, o.to, +o.t0, o.eta ? +o.eta : 0, o.dist, o.spd].join('|');
+  if (R8.key !== key) { R8.key = key; for (const s of [R8.lA, R8.lB, R8.lH]) if (s) { R8.G.remove(s); s.material.map.dispose(); s.material.dispose(); }
+    R8.lA = spr118(['DARI · ' + (o.from || '—'), 'ETD ' + fmt118(o.t0)], '#FF9A3C', 64); R8.lA.position.set(-430, 46, 0);
+    R8.lB = spr118(['KE · ' + (o.to || '—'), o.eta ? 'ETA ' + fmt118(o.eta) : 'ETA belum dihitung', [o.dist > 0 ? f(o.dist, 0) + ' NM' : '', o.spd > 0 ? f(o.spd, 1) + ' knot' : ''].filter(Boolean).join(' · ') || 'isi di Estimasi Tiba'], '#46E0FF', 64); R8.lB.position.set(430, 50, 0);
+    R8.lH = spr118(['GARIS HALUAN', `${o.from || '?'} → ${o.to || '?'}`], '#ffffff', 34); R8.lH.position.set(175, 9, 0);
+    R8.G.add(R8.lA, R8.lB, R8.lH); }
+  const md = md118(), on = S118.rute && md !== 'sandar';
+  R8.G.visible = on; R8.past.visible = R8.pA.visible = R8.lA.visible = md === 'layar';
+  R8.head.visible = R8.lH.visible = md === 'layar';
+  /* saat berlabuh: hanya rute rencana ke pelabuhan tujuan, dimulai dari depan kapal */
+}
+function rute118Tick(t, dt) {
+  const R8 = V3.r118; if (!R8 || !R8.G.visible) return;
+  const B = BF98[S98.on ? S98.bf : 0], y = 0.25 + B[1] * 0.5; R8.G.position.y = y;
+  const v = md118() === 'layar' ? U98 : 0; R8.dt.offset.x -= dt * (v / 10 + 0.05);
+  const x0 = 85, L = 340; R8.arr.forEach((a, k) => { const x = x0 + ((k * L / R8.arr.length + t * (v + 3)) % L); a.position.set(x, 0.05, 0); a.material.opacity = Math.min(1, (x - x0) / 25, (x0 + L - x) / 25); });
+}
+/* ---------- sudut boom crane (busur di atas rumah crane + garis acuan parkir) ---------- */
+function ang118() {
+  const THREE = V3.THREE; if (!THREE || !V3.cr) return; const D = HULL.D, y = D + 16.6;
+  for (const c of V3.cr) {
+    if (!c.a118) { c.a118 = new THREE.Group(); c.a118.userData.lay = 'crane'; V3.inner.add(c.a118); }
+    const G = c.a118; while (G.children.length) { const o = G.children.pop(); o.geometry && o.geometry.dispose(); }
+    G.position.set(c.cx, y, 0); G.visible = !!S118.ang;
+    if (c.lb) c.lb.visible = !!S118.ang;
+    if (!S118.ang) continue;
+    const az = bmAzE(c.i), col = c.i ? 0xF59E0B : 0x38BDF8, R0 = 6.2, pk = bmPk(), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.08, R0 + 0.08, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; G.add(ring);
+    /* busur dari haluan (0°) ke sudut boom, searah jarum jam (dari atas: ke kanan = stbd = +z) */
+    const a1 = az * D2R, arc = new THREE.Mesh(new THREE.RingGeometry(R0 - 1.1, R0 - 0.2, 48, 1, 0, Math.max(0.02, a1)), m); arc.rotation.x = Math.PI / 2; G.add(arc);
+    const tick = (deg, len, cc, op) => { const a = deg * D2R, g = new THREE.PlaneGeometry(len, 0.22); g.rotateX(-Math.PI / 2); g.translate(len / 2, 0, 0); const t = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cc, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); t.rotation.y = -a; G.add(t); return t; };
+    tick(0, R0 + 1.2, 0xffffff, 0.8); tick(az, R0 + 1.6, col, 1);
+    for (const p of (c.i === 0 ? [180 + pk, 180 - pk] : [pk, 360 - pk])) tick(p, R0 + 0.9, 0xF2C200, 0.75);
+    const s = spr118([`C${c.i + 1} ${f(bmDisp(az), 0)}°${bmParked(c.i) ? ' PARKIR' : ''}`, `parkir ${f(c.i === 0 ? 180 + pk : pk, 0)}° / ${f(c.i === 0 ? 180 - pk : 360 - pk, 0)}°`], c.i ? '#F59E0B' : '#38BDF8', 11); s.position.set(0, 2.6, 0); G.add(s);
+  }
+}
+/* ---------- lampu (COLREG) ---------- */
+function lt118Init() {
+  const THREE = V3.THREE, L = V3.lt101; if (!L || L.v118) return; L.v118 = {}; const D = HULL.D, Z = L.v118;
+  let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
+  const hb = Math.max(2.4, hullHB(xf) - 0.5), F0 = xf > 110 ? 2.6 : 0, yM = D + 2.6 + 13.8;
+  /* lampu lambung merah/hijau: pindah dari sayap anjungan ke tiang lampu samping haluan, lebih besar & terang */
+  for (const [k, sd, col] of [['sideP', -1, 0xff2a1a], ['sideS', 1, 0x22ff66]]) { const g = L.n[k]; if (!g) continue; g.position.set(xf - 0.4, D + F0 + 2.55, sd * (hb + 0.05));
+    if (g.children[1]) g.children[1].scale.set(13, 13, 1); if (g.children[0]) g.children[0].scale.setScalar(1.25);
+    const p = new THREE.PointLight(col, 0, 20, 1.6); p.position.copy(g.position); V3.inner.add(p); Z[k] = p; }
+  /* lampu keliling berlabuh: tiang haluan & tiang atas anjungan */
+  if (L.n.ancF) L.n.ancF.position.set(xf, yM + 0.15, 0); if (L.n.ancA) L.n.ancA.position.set(6.8, (+(expCfg() || {}).mast || 35.14) - 1.6, 0);
+  /* lampu keliling main deck (pagar) */
+  const glow = L.n.mastF && L.n.mastF.children[1] ? L.n.mastF.children[1].material.map : null;
+  const sp = (col, x, y, z, s, grp) => { const m = new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const o = new THREE.Sprite(m); o.scale.set(s, s, 1); o.position.set(x, y, z); grp.add(o); return o; };
+  Z.ring = new THREE.Group(); L.G.add(Z.ring); const bm = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
+  for (let x = 12; x <= 108; x += 8) for (const sd of [1, -1]) { const y = D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0) + 1.5, z = sd * (Math.max(3, hullHB(x)) - 0.2); sp(0xffe7b0, x, y, z, 3.2, Z.ring); const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), bm); b.position.set(x, y, z); Z.ring.add(b); }
+  Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xffe2a8, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
+  /* lampu akomodasi kiri-kanan */
+  Z.akom = new THREE.Group(); L.G.add(Z.akom); const P = typeof POOP105 === 'number' ? POOP105 : 2.8;
+  for (let lv = 0; lv < 5; lv++) for (const x of [-0.2, 3.2, 6.6, 9.4]) for (const sd of [1, -1]) sp(0xfff0c0, x, D + P + lv * 2.8 + 2.25, sd * (lv ? 7.55 : 7.95), 2.6, Z.akom);
+  Z.akomL = [1, -1].map(sd => { const p = new THREE.PointLight(0xfff0c0, 0, 30, 1.4); p.position.set(4.5, D + P + 6, sd * 11); V3.inner.add(p); return p; });
+  /* lampu sorot: atas anjungan → palka; tiang haluan → palka & → haluan */
+  const yB = D + P + 5 * 2.8 + 2.9, cm = new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  Z.fl = []; for (const [a, b, ang] of [[[10.2, yB, 4.6], [34, D + 2.8, 4]], [[10.2, yB, -4.6], [34, D + 2.8, -4]], [[xf - 0.3, D + 2.6 + 9.2, 0.9], [92, D + 2.8, 2.5]], [[xf - 0.3, D + 2.6 + 9.2, -0.9], [92, D + 2.8, -2.5]], [[xf + 0.3, D + 2.6 + 9.2, 0], [125, D + 2.6, 0]]]) {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), s = new THREE.SpotLight(0xfff2c4, 0, 110, 0.42, 0.55, 1.1); s.position.copy(A); s.target.position.copy(B); V3.inner.add(s); V3.inner.add(s.target);
+    const len = A.distanceTo(B) * 1.05, r = Math.tan(0.42) * len, g = new THREE.ConeGeometry(r, len, 28, 1, true); g.translate(0, -len / 2, 0); const cone = new THREE.Mesh(g, cm); cone.position.copy(A); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), B.clone().sub(A).normalize()); cone.renderOrder = 6; L.G.add(cone);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); hd.position.copy(A); L.G.add(hd); Z.fl.push({ s, cone }); }
+}
+function lt118(ph, day) {
+  const L = V3.lt101; if (!L) return; lt118Init(); const Z = L.v118, nm = navMode101(), dark = day < 0.45 || ph === 'malam' || ph === 'senja';
+  const sideOn = L.n.sideP && L.n.sideP.visible; Z.sideP && (Z.sideP.intensity = sideOn ? 1.3 : 0); Z.sideS && (Z.sideS.intensity = L.n.sideS.visible ? 1.3 : 0);
+  /* a) berlayar normal: 2 lampu tiang tegak (depan rendah, belakang tinggi) + lampu samping + buritan + keliling main deck */
+  const layar = L.on && /kapal tenaga/.test(nm);
+  if (layar) { L.n.mastF.visible = L.n.mastA.visible = true; }
+  Z.ring.visible = layar || (L.on && nm === 'berlabuh'); Z.ringL.forEach(p => p.intensity = Z.ring.visible ? 1.1 : 0);
+  /* c) berlabuh: lampu keliling tiang haluan & tiang atas anjungan */
+  if (L.on && nm === 'berlabuh') { L.n.ancF.visible = L.n.ancA.visible = true; }
+  /* d) semua lampu akomodasi + sorot */
+  const ak = !!S118.akom; Z.akom.visible = ak; Z.akomL.forEach(p => p.intensity = ak ? 1.4 : 0);
+  Z.fl.forEach(q => { q.s.intensity = ak ? (dark ? 2.4 : 0.8) : 0; q.cone.visible = ak && dark; });
+  if (ak && !L.on) for (const o of L.win) { if (!o.userData.map0) o.userData.map0 = o.material.map; if (!o.userData.mapL) { o.userData.mapL = L.winLit.clone(); o.userData.mapL.needsUpdate = true; o.userData.mapL.repeat.copy(o.userData.map0.repeat); } o.material.map = o.userData.mapL; o.material.needsUpdate = true; }
+}
+/* ---------- UI ---------- */
+function grp118(cat, g) {
+  if (typeof CAT114 === 'undefined') return null; const c = CAT114.find(x => x.k === cat); if (!c) return null;
+  const ex = c.g.find(x => x.k === g.k); if (ex) { for (const q of g.q) if (!ex.q.includes(q)) ex.q.push(q); } else c.g.push(g);
+  const m = document.getElementById('m114'); if (!m) return null; const p = m.querySelector(`[data-p114="${cat}"]`); if (!p) return null;
+  let row = m.querySelector(`[data-g114="${cat}.${g.k}"]`);
+  if (!row) { p.insertAdjacentHTML('beforeend', `<div class="row v3row g114" data-g114="${cat}.${g.k}"><span class="v3cap">${g.t}</span><span class="b114"></span><button class="btn al" data-a114="${cat}.${g.k}" title="Nyalakan/matikan semua di kelompok ini">⏻ Semua</button></div>`); row = m.querySelector(`[data-g114="${cat}.${g.k}"]`);
+    const s = p.querySelector('.s114'); if (s) { if (!s.querySelector('[data-s114="*"]')) s.insertAdjacentHTML('afterbegin', '<button class="btn sb" data-s114="*">Semua</button>'); s.hidden = false; if (!s.querySelector(`[data-s114="${g.k}"]`)) s.insertAdjacentHTML('beforeend', `<button class="btn sb" data-s114="${g.k}">${g.t}</button>`); } }
+  return row.querySelector('.b114');
+}
+function ui118() {
+  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
+  if (!document.getElementById('r118Row')) {
+    const tg = (k, t, tt) => `<button class="btn" data-s118="${k}" aria-pressed="${!!S118[k]}" title="${tt || ''}">${t}</button>`;
+    const box = grp118('stat', { k: 'rute', t: 'Rute & pelabuhan', q: ['#r118Row'] }) || hdr;
+    box.insertAdjacentHTML('beforeend', `<div class="row v3row" id="r118Row"><span class="v3cap">Rute</span>${tg('rute', '🧭 Garis haluan & track rute', 'Garis haluan + track asal → tujuan (dari Data/Estimasi Tiba)')}${tg('info', '🗓 Kotak pelabuhan, tanggal & waktu', 'Kotak di pojok kanan bawah tampilan 3D')}<input class="btn" id="lok118" placeholder="Lokasi (mis. Dermaga Jamrud / Outer anchorage)" style="min-width:240px;text-align:left" title="Kosongkan = pakai POL / tujuan dari Data"></div>`);
+    const b2 = grp118('kons', { k: 'crane', t: 'Ship crane', q: ['#ang118'] }) || hdr; b2.insertAdjacentHTML('beforeend', `<button class="btn" id="ang118" data-s118="ang" aria-pressed="${!!S118.ang}" title="Busur sudut boom + garis acuan parkir (≈18° diagonal)">📐 Sudut parkir boom</button>`);
+    const b3 = grp118('look', { k: 'cuaca', t: 'Cuaca, waktu & lampu', q: ['#akom118'] }) || hdr; b3.insertAdjacentHTML('beforeend', `<button class="btn" id="akom118" data-s118="akom" aria-pressed="${!!S118.akom}" title="Penerangan akomodasi kanan-kiri, sorot dari atas anjungan ke palka, sorot dari tiang haluan ke palka & haluan">💡 d) Semua lampu akomodasi & sorot</button>`);
+    hdr.addEventListener('click', e => { const b = e.target.closest('[data-s118]'); if (!b) return; const k = b.dataset.s118; S118[k] = !S118[k]; all118(); setTimeout(uiCapture, 0); });
+    hdr.addEventListener('input', e => { if (e.target.id !== 'lok118') return; S118.lok = e.target.value; all118(); clearTimeout(ui118.t); ui118.t = setTimeout(uiCapture, 600); });
+  }
+  /* opsi status lampu navigasi */
+  const ns = document.querySelector('[data-v101="nav"]');
+  if (ns && !ns.querySelector('option[value="normal"]')) { ns.innerHTML = '<option value="auto">Lampu navigasi: ikut kondisi (berlayar/berlabuh/sandar)</option><option value="normal">a) Berlayar normal: 2 lampu tiang tegak + keliling main deck</option><option value="tow">b) Menunda (towing): 3 lampu tiang + lampu tunda kuning</option><option value="ditow">b) Ditunda (being towed): lampu lambung + buritan</option><option value="labuh">c) Berlabuh: lampu keliling tiang haluan & tiang anjungan</option>'; ns.value = S101.nav; }
+  document.querySelectorAll('[data-s118]').forEach(b => b.setAttribute('aria-pressed', String(!!S118[b.dataset.s118])));
+  const l = document.getElementById('lok118'); if (l && document.activeElement !== l) l.value = S118.lok || '';
+}
+function all118() { ui118(); if (!V3.inited) return; try { rute118Build(); } catch (e) { console.warn('v118 rute', e); } try { ang118(); } catch (e) { console.warn('v118 sudut', e); } box118(); try { if (V3.sky101) sky101Sync(); } catch (e) {} }
+{ const _nm = navMode101; navMode101 = function () { if (S101.nav === 'normal') return 'berlayar (kapal tenaga)'; if (S101.nav === 'labuh') return 'berlabuh'; return _nm(); }; }
+{ const _ls = lights101Sync; lights101Sync = function (ph, day) { _ls.apply(this, arguments); try { lt118(ph, day); } catch (e) { console.warn('v118 lampu', e); } }; }
+{ const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); try { ang118(); } catch (e) {} }; }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { all118(); } catch (e) { console.warn('v118', e); } }; }
+{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { if (V3.inited) { rute118Build(); box118(); } } catch (e) {} }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s118 = Object.assign({}, S118); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v && typeof v === 'object') Object.assign(S118, v); all118(); } catch (e) {} }; }
+/* laporan: kotak info ikut tergambar di foto 3D kapal */
+{ const _sx = snap3dX; snap3dX = function (o) {
+  const cv = V3.r && V3.r.domElement; if (!cv || !S118.info || (o && (o.only || o.pct))) return _sx.apply(this, arguments);
+  const td = cv.toDataURL; cv.toDataURL = function (t) { try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); const k = Math.max(1, cv.width / 1100); draw118(x, cv.width - 370 * k, cv.height - 114 * k, k); return c.toDataURL(t); } catch (e) { return td.call(cv, t); } };
+  try { return _sx.apply(this, arguments); } finally { delete cv.toDataURL; } }; }
+(function loop118() { let t0 = performance.now(), T = 0; const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  if (!V3.inited || !V3.el || !V3.el.offsetParent) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
+try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v) Object.assign(S118, v); all118(); } catch (e) { console.warn('v118 init', e); }
+</script>
+<script>
+/* ====== v119: aktivitas bongkar muat saat sandar. Syarat CC/HMC: boom kedua ship crane sudah swing ke sisi seberang dermaga.
+   CC (gantry jalan ke bay, trolley + spreader), HMC (slewing + luffing), atau ship crane sendiri; truk gandeng membawa kontainer SPIL antre bergiliran.
+   Hanya animasi: data bayplan, hitungan, dan alarm tidak berubah. ====== */
+var S119 = { on: false, op: 'muat', spd: 2 };
+var B119 = null;
+function link119(m, a, b) { const d = new V3.THREE.Vector3().subVectors(b, a), L = d.length() || 0.001; m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new V3.THREE.Vector3(0, 1, 0), d.multiplyScalar(1 / L)); }
+function cyl119(r, mat, g) { const m = new V3.THREE.Mesh(new V3.THREE.CylinderGeometry(r, r, 1, 6), mat); g.add(m); return m; }
+function contMat119() {
+  if (contMat119.m) return contMat119.m; const THREE = V3.THREE;
+  const side = tx118(512, 128, (x, w, h) => { x.fillStyle = '#E8661E'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.13)'; for (let i = 0; i < w; i += 9) x.fillRect(i, 0, 3, h);
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#fff'; x.font = '900 64px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SPIL', w / 2, h / 2 + 2); x.font = '700 15px Arial'; x.fillText('SALAM PACIFIC INDONESIA LINES', w / 2, h - 16); });
+  const end = tx118(128, 128, (x, w, h) => { x.fillStyle = '#D85A16'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 3; x.strokeRect(3, 3, w - 6, h - 6); x.beginPath(); x.moveTo(w / 2, 3); x.lineTo(w / 2, h - 3); x.stroke(); for (const px of [w * 0.3, w * 0.7]) { x.beginPath(); x.moveTo(px, 6); x.lineTo(px, h - 6); x.stroke(); } x.fillStyle = '#fff'; x.font = '800 20px Arial'; x.textAlign = 'center'; x.fillText('SPIL', w / 2, 24); });
+  const top = new THREE.MeshStandardMaterial({ color: 0xC9561A, roughness: 0.7 }), sm = new THREE.MeshStandardMaterial({ map: side, roughness: 0.65 }), em = new THREE.MeshStandardMaterial({ map: end, roughness: 0.65 });
+  return (contMat119.m = [em, em, top, top, sm, sm]);
+}
+function cont119(sz) { const THREE = V3.THREE, L = sz === 40 ? 12.19 : 6.06; contMat119.g = contMat119.g || {}; const g = contMat119.g[sz] || (contMat119.g[sz] = new THREE.BoxGeometry(L, 2.59, 2.44)); const m = new THREE.Mesh(g, contMat119()); m.userData.sz = sz; return m; }
+function truck119(col) { /* truk gandeng: kepala (tractor) + chassis trailer 40', menghadap +x */
+  const THREE = V3.THREE, g = new THREE.Group(), cm = ms98(col, { roughness: 0.45, metalness: 0.2 }), dk = ms98(0x26292c), ch = ms98(0x3b3f44, { metalness: 0.4 }), gl = ms98(0x1d2a33, { roughness: 0.15 });
+  box98(THREE, g, 4.6, 0.5, 2.45, 7.6, 1.15, 0, ch); box98(THREE, g, 2.4, 2.4, 2.45, 8.7, 2.55, 0, cm); box98(THREE, g, 0.08, 1.0, 2.1, 9.92, 2.95, 0, gl); box98(THREE, g, 1.0, 0.9, 2.3, 7.3, 1.85, 0, cm);
+  for (const z of [-0.95, 0.95]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 8), ch); e.position.set(7.35, 3.3, z * 1.05); g.add(e); }
+  box98(THREE, g, 12.6, 0.32, 2.4, -0.6, 1.25, 0, ch); box98(THREE, g, 12.6, 0.12, 2.42, -0.6, 1.44, 0, dk);
+  const wg = new THREE.CylinderGeometry(0.52, 0.52, 0.42, 14); wg.rotateX(Math.PI / 2); for (const [x, ...zs] of [[9.0, -1.0, 1.0], [6.9, -1.0, 1.0], [6.0, -1.0, 1.0], [-4.6, -1.0, 1.0], [-5.8, -1.0, 1.0], [-7.0, -1.0, 1.0]]) for (const z of zs) { const w = new THREE.Mesh(wg, dk); w.position.set(x, 0.52, z); g.add(w); }
+  g.userData.ty = 1.5 + 1.295; g.userData.cx = -0.6; return g;
+}
+/* ---------- crane dermaga beranimasi ---------- */
+function ccBuild119(THREE, sdQ, x) { /* CC/STS: struktur sts98 tanpa trolley & spreader, lalu trolley bergerak */
+  const g = sts98(THREE); g.children.slice(-7).forEach(o => g.remove(o)); g.position.set(x, 0, sdQ * QZ98); if (sdQ < 0) g.rotation.y = Math.PI;
+  const wh = ms98(0xeeeeee, { roughness: 0.5 }), gy = QT98 + 45; const tr = new THREE.Group(); g.add(tr); box98(THREE, tr, 7.6, 2.2, 5, 0, 0, 0, wh); box98(THREE, tr, 2.6, 2.6, 2.6, 0, -2.6, 3, ms98(0x223344)); tr.position.set(0, gy - 0.6, -QZ98);
+  return { kind: 'cc', g, trl: tr, gy, sd: sdQ };
+}
+function hmcBuild119(THREE, sdQ, x) { /* HMC: chassis + outrigger tetap, rumah + menara + boom berputar (slewing) dan naik-turun (luffing) */
+  const g = new THREE.Group(), ye = ms98(0xf2c200, { roughness: 0.5 }), wh = ms98(0xf2f2f2, { roughness: 0.5 }), dk = ms98(0x3a3f44), t = QT98, cz = sdQ * (QZ98 + 16); g.position.set(x, 0, cz);
+  box98(THREE, g, 16, 2.6, 9, 0, t + 2.0, 0, dk);
+  for (let xx = -7; xx <= 7; xx += 2) for (const z of [-4.4, 4.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.8, 12), dk); w.rotation.x = Math.PI / 2; w.position.set(xx, t + 0.65, z); g.add(w); }
+  for (const sx of [1, -1]) for (const sz of [1, -1]) { bar98(THREE, g, new THREE.Vector3(sx * 6, t + 2.6, sz * 3.5), new THREE.Vector3(sx * 9.8, t + 0.5, sz * 8.5), 0.4, ye); box98(THREE, g, 2.4, 0.3, 2.4, sx * 9.8, t + 0.15, sz * 8.5, dk); }
+  const up = new THREE.Group(); up.position.set(0, t + 3.3, 0); g.add(up);
+  box98(THREE, up, 9, 4.5, 7.5, -2.2, 2.25, 0, wh); box98(THREE, up, 2.8, 22, 2.8, 0.4, 11 + 2.2, 0, ye); box98(THREE, up, 2.6, 2.6, 2.6, 1.6, 4.6, 2.6, wh); box98(THREE, up, 4, 3, 6, -5.6, 1.6, 0, ms98(0x9aa3a8));
+  const pv = new THREE.Group(); pv.position.set(2.4, 5.7, 0); up.add(pv); const Lb = 52; const bm = new THREE.Mesh(new THREE.BoxGeometry(Lb, 1.7, 1.7), ye); bm.position.x = Lb / 2; pv.add(bm);
+  for (let k = 2; k < Lb; k += 4) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 1.9), dk); d.position.set(k, 0.95, 0); pv.add(d); }
+  const st = cyl119(0.12, dk, B119.G); return { kind: 'hmc', g, up, pv, Lb, st, top: new THREE.Vector3(0.4, 24.2, 0), sd: sdQ };
+}
+/* ---------- truk & antrean ---------- */
+const TC119 = [0x1f5fa8, 0xd62828, 0x2e7d32, 0xf2a900, 0x6a1b9a, 0xeeeeee, 0x0b7285];
+function fleet119(K, n) { K.tr = []; for (let k = 0; k < n; k++) { const g = truck119(TC119[(K.i * 3 + k) % TC119.length]); g.position.set(-250 - k * 24, QT98, K.lane); if (K.sd < 0) g.rotation.y = 0; B119.G.add(g); K.tr.push({ g, x: -250 - k * 24, st: 'q', box: null }); } }
+function truckBox119(T, sz) { if (T.box) { T.g.remove(T.box); T.box = null; } if (!sz) return; T.box = cont119(sz); T.box.position.set(T.g.userData.cx, T.g.userData.ty - 1.295 + 0.01, 0); T.g.add(T.box); }
+function trucks119(K, dt, v) {
+  const q = K.tr.filter(T => T.st !== 'go').sort((a, b) => b.x - a.x);
+  q.forEach((T, k) => { const tgt = k === 0 ? K.stopX : q[k - 1].x - 24; const dx = tgt - T.x; T.x += Math.sign(dx) * Math.min(Math.abs(dx), v * dt * (Math.abs(dx) < 6 ? 0.45 : 1)); if (dx < -0.5) T.x = Math.max(T.x, tgt); T.st = k === 0 && Math.abs(tgt - T.x) < 0.05 ? 'stop' : 'q'; });
+  for (const T of K.tr) if (T.st === 'go') { T.x += v * dt; if (T.x > 260) { const last = Math.min(-250, ...K.tr.filter(o => o !== T).map(o => o.x)) - 24; T.x = Math.min(-250, last); T.st = 'q'; truckBox119(T, S119.op === 'muat' ? 40 : 0); } }
+  for (const T of K.tr) { T.g.position.x = T.x; T.g.position.z = K.lane; }
+  return q[0] && q[0].st === 'stop' ? q[0] : null;
+}
+/* ---------- slot bisa dimuat (sel kosong on deck, ada tumpuan di bawahnya) ---------- */
+function slots119() {
+  const D = (R.cargo && R.cargo.slots || []).filter(s => s.deck), fill = s => s.w > 0 || s.isX, num = t => parseInt(t, 10) || 0;
+  const ext = s => { const big = s.size === 40 || (!s.size && num(String(s.bay).replace(/\D/g, '')) % 2 === 0); const c = s.span ? (s.span[0] + s.span[1]) / 2 : s.lcg; const h = big ? 6.1 : 3.03; return [c - h, c + h, c, big ? 40 : 20]; };
+  const F = D.filter(fill).map(s => ({ s, e: ext(s) })), base = {};
+  for (const s of D) { const k = s.bay + '|' + s.row; base[k] = Math.min(base[k] || 999, num(s.tier)); }
+  const cov = (row, tier, a, b) => { let L = 0; for (const o of F) if (o.s.row === row && num(o.s.tier) === tier) L += Math.max(0, Math.min(b, o.e[1]) - Math.max(a, o.e[0])); return L; };
+  const out = [];
+  for (const s of D) { if (fill(s)) continue; const e = ext(s), t = num(s.tier); if (e[3] === 40 && !s.span && num(String(s.bay).replace(/\D/g, '')) % 2) continue;
+    if (cov(s.row, t, e[0] + 0.3, e[1] - 0.3) > 0.5) continue; const sup = t <= base[s.bay + '|' + s.row] || cov(s.row, t - 2, e[0], e[1]) >= (e[1] - e[0]) * 0.9; if (!sup) continue;
+    if (out.some(o => o.row === s.row && o.t === t && Math.min(o.x1, e[1]) - Math.max(o.x0, e[0]) > 0.5)) continue;
+    out.push({ s, row: s.row, t, x0: e[0], x1: e[1], x: e[2], y: s.vcg, z: s.tcg, sz: e[3] }); }
+  return out;
+}
+/* ---------- membangun & menjalankan ---------- */
+function cond119() { /* syarat CC/HMC: boom kedua ship crane di sisi seberang dermaga */
+  const sdQ = S98.side === 'P' ? -1 : 1; const bad = [0, 1].filter(i => Math.sin(bmAzE(i) * D2R) * sdQ > -0.05); return { ok: !bad.length, bad, sdQ };
+}
+function swing119() { const sdQ = S98.side === 'P' ? -1 : 1; bmCfg().m = sdQ > 0 ? ['PARK_PORT', 'PARK_PORT'] : ['PARK_STBD', 'PARK_STBD']; save(); schedule(); try { bmRefresh(); } catch (e) {} setTimeout(() => { try { applyBooms(); bm119Sync(); } catch (e) {} }, 250); }
+function bm119Clear() { if (!B119) return; V3.sc.remove(B119.G); for (const K of B119.K) for (const p of K.placed || []) V3.inner.remove(p.m); B119.G.traverse(o => { if (o.geometry && !Object.values(contMat119.g || {}).includes(o.geometry)) o.geometry.dispose(); }); B119 = null; try { applyBooms(); } catch (e) {} }
+function bm119Build() {
+  const THREE = V3.THREE, x0 = V3.inner.position.x, sdQ = S98.side === 'P' ? -1 : 1, bm = S98.bm; bm119Clear();
+  B119 = { G: new THREE.Group(), K: [], bm, sdQ, key: '' }; V3.sc.add(B119.G);
+  const mat = ms98(0x2b2f33, { metalness: 0.5 }), spM = ms98(0xF2C200, { roughness: 0.5 }), all = slots119();
+  const mkSpr = () => { const s = new THREE.Group(); box98(THREE, s, 12.2, 0.45, 2.5, 0, 0.22, 0, spM); box98(THREE, s, 1.2, 0.7, 1.2, 0, 0.75, 0, spM); B119.G.add(s); return s; };
+  const lanes = bm === 'cc' ? [14, 22] : bm === 'hmc' ? [3.8, 30] : [3.8, 8.2];
+  [88, 44].forEach((xs, i) => {
+    const K = { i, bm, sd: sdQ, lane: sdQ * (QZ98 + lanes[i]), ph: 'wait', moves: [], placed: [], idx: 0, spr: mkSpr(), ropes: [] };
+    if (bm === 'cc') { Object.assign(K, ccBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); for (let k = 0; k < 4; k++) K.ropes.push(cyl119(0.05, mat, B119.G)); }
+    else if (bm === 'hmc') { Object.assign(K, hmcBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); K.ropes.push(cyl119(0.06, mat, B119.G), cyl119(0.06, mat, B119.G)); }
+    else { K.c = V3.cr[i]; K.Lb = Math.hypot(Math.hypot(CR.Lx, CR.Zs), 3.0); K.yP = HULL.D + 15.4; K.ropes.push(cyl119(0.05, mat, B119.G), cyl119(0.05, mat, B119.G)); }
+    /* slot sasaran crane ini */
+    const reach = s => { if (bm === 'cc') return i === 0 ? s.x >= 62 : s.x < 62 && s.x > 14;
+      const W = l2w98(s.x, s.y, s.z); if (bm === 'hmc') { const d = Math.hypot(W.x - K.g.position.x, W.z - K.g.position.z); return d > 14 && d < 45 && Math.abs(s.x - xs) <= Math.abs(s.x - [44, 88][i]) + 0.01; }
+      const d = Math.hypot(s.x - K.c.cx, s.z); return d > 7 && d < K.Lb * 0.95 && Math.abs(s.x - K.c.cx) < Math.abs(s.x - V3.cr[1 - i].cx); };
+    K.sl = all.filter(reach).sort((a, b) => a.t - b.t || a.x - b.x || a.z - b.z).slice(0, 12);
+    if (bm === 'hmc') K.stopX = K.g.position.x - 13; else if (bm === 'cc') K.stopX = K.sl[0] ? K.sl[0].x + x0 + 0.6 : xs + x0; else K.stopX = K.c.cx + x0 + (i ? 6 : -6);
+    K.P = new THREE.Vector3(K.stopX + 0.6, QT98 + 16, K.lane); fleet119(K, 3); K.tr.forEach(T => truckBox119(T, S119.op === 'muat' ? 40 : 0));
+    if (S119.op !== 'muat') for (const s of K.sl) { const m = cont119(s.sz); m.position.set(s.x, s.y + 0.05, s.z); V3.inner.add(m); K.placed.push({ m, s }); }
+    B119.K.push(K); });
+  B119.lab = spr118(['⚠ B/M BELUM BISA', 'Ship crane belum swing ke sisi seberang dermaga'], '#ff4d4d', 46); B119.lab.position.set(0, 52, sdQ * 30); B119.G.add(B119.lab);
+}
+/* koordinat crane: CC = (x, z) lurus; HMC & ship crane = sudut + jari-jari di sekitar pusat putar */
+function cen119(K) { if (K.kind === 'hmc') return K.g.position.clone(); return l2w98(K.c.cx, 0, 0); }
+function toC119(K, P) { if (K.bm === 'cc') return { a: P.x, r: P.z, y: P.y }; const c = cen119(K); return { a: Math.atan2(P.z - c.z, P.x - c.x), r: Math.hypot(P.x - c.x, P.z - c.z), y: P.y }; }
+function fromC119(K, q) { if (K.bm === 'cc') return new V3.THREE.Vector3(q.a, q.y, q.r); const c = cen119(K); return new V3.THREE.Vector3(c.x + q.r * Math.cos(q.a), q.y, c.z + q.r * Math.sin(q.a)); }
+function pose119(K) { /* gerakkan crane mengikuti posisi kait K.P (dunia) */
+  const THREE = V3.THREE, P = K.P;
+  K.spr.position.set(P.x, P.y, P.z); if (K.load) K.load.position.set(P.x, P.y - 1.295, P.z);
+  const ssz = K.load ? K.load.userData.sz : 40; K.spr.children[0].scale.x = ssz === 20 ? 0.5 : 1;
+  if (K.bm === 'cc') { K.g.position.x = P.x; const zl = K.sd * (P.z - K.g.position.z); K.trl.position.z = zl; K.g.updateMatrixWorld(true);
+    [[-2.5, -0.8], [-2.5, 0.8], [2.5, -0.8], [2.5, 0.8]].forEach(([dx, dz], k) => { const a = K.g.localToWorld(new THREE.Vector3(dx * 0.6, K.gy - 1.7, zl + dz)); link119(K.ropes[k], a, new THREE.Vector3(P.x + dx * 0.8, P.y + 0.5, P.z + dz)); }); return; }
+  if (K.bm === 'hmc') { const c = K.g.position, dx = P.x - c.x, dz = P.z - c.z, r = Math.hypot(dx, dz), psi = Math.atan2(-dz, dx); K.up.rotation.y = psi;
+    const ph = Math.acos(Math.max(0.14, Math.min(0.96, (r - 2.4) / K.Lb))); K.pv.rotation.z = ph; K.g.updateMatrixWorld(true);
+    const tip = K.pv.localToWorld(new THREE.Vector3(K.Lb, 0, 0)), mid = K.pv.localToWorld(new THREE.Vector3(K.Lb * 0.62, 0.9, 0)), top = K.up.localToWorld(K.top.clone());
+    link119(K.st, top, mid); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0, 0, 0.3)), new THREE.Vector3(P.x, P.y + 1.1, P.z + 0.3)); return; }
+  /* ship crane */
+  const c = K.c, L = V3.inner.worldToLocal(P.clone()), dx = L.x - c.cx, dz = L.z, r = Math.hypot(dx, dz), az = Math.atan2(dz, dx), Lb = K.Lb, ph = Math.acos(Math.max(0.2, Math.min(0.97, r / Lb)));
+  const key = Lb.toFixed(1); if (c.key !== key) { if (c.bk) c.pv.remove(c.bk); c.bk = mkBoom(THREE, Lb); c.pv.add(c.bk); c.key = key; }
+  c.pv.position.set(c.cx, K.yP, 0); c.pv.rotation.order = 'YZX'; c.pv.rotation.set(0, -az, ph); c.hg.rotation.y = -az; if (c.sp) c.sp.visible = false;
+  const ux = Math.cos(az), uz = Math.sin(az), tx = Lb * Math.cos(ph) * ux, tz = Lb * Math.cos(ph) * uz, ty = Lb * Math.sin(ph);
+  for (const [m, k] of [[c.s1, 0.55], [c.s2, 0.8]]) crLink(THREE, m, { x: c.cx + ux * 2.2, y: HULL.D + 20.1, z: uz * 2.2 }, { x: c.cx + tx * k, y: K.yP + ty * k + 0.3, z: tz * k });
+  if (c.lb) crLabelSet(c.lb, `CRANE ${c.i + 1} · B/M ${f(bmDisp((az / D2R + 360) % 360), 0)}°`, c.i ? '#F59E0B' : '#38BDF8');
+  const tip = l2w98(c.cx + tx, K.yP + ty, tz); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0.3, 0, 0)), new THREE.Vector3(P.x + 0.3, P.y + 1.1, P.z));
+}
+function safeY119() { let m = 0; for (const s of R.cargo.slots) if (s.deck && s.w > 0) m = Math.max(m, s.vcg); return Math.max(QT98 + 9, l2w98(60, Math.max(m, HULL.D + 8) + 4.6, 0).y); }
+function plan119(K, T) { /* susun gerakan satu siklus */
+  const x0 = V3.inner.position.x, s = K.sl[K.idx], yS = safeY119(), sW = () => l2w98(s.x, s.y + 1.295 + 0.05, s.z), tW = () => new V3.THREE.Vector3(T.g.position.x + T.g.userData.cx, QT98 + T.g.userData.ty, K.lane);
+  const M = []; const v = y => M.push({ t: 'v', y }), h = fn => M.push({ t: 'h', fn }), fn = f2 => M.push({ t: 'f', f: f2 });
+  v(Math.max(K.P.y, yS));
+  if (S119.op === 'muat') { truckBox119(T, s.sz); h(() => tW()); M.push({ t: 'v', fn: () => tW().y }); fn(() => { K.load = T.box; T.g.remove(T.box); B119.G.add(K.load); T.box = null; }); v(yS); h(() => sW()); M.push({ t: 'v', fn: () => sW().y });
+    fn(() => { const m = K.load; K.load = null; B119.G.remove(m); m.position.set(s.x, s.y + 0.05, s.z); V3.inner.add(m); K.placed.push({ m, s }); }); v(yS); fn(() => { T.st = 'go'; }); }
+  else { const pl = K.placed.find(p => p.s === s); h(() => sW()); M.push({ t: 'v', fn: () => sW().y }); fn(() => { if (pl) { V3.inner.remove(pl.m); K.load = pl.m; B119.G.add(K.load); K.placed.splice(K.placed.indexOf(pl), 1); } }); v(yS); h(() => tW()); M.push({ t: 'v', fn: () => tW().y });
+    fn(() => { if (K.load) { B119.G.remove(K.load); truckBox119(T, 0); T.box = K.load; T.box.position.set(T.g.userData.cx, T.g.userData.ty - 1.295 + 0.01, 0); T.g.add(T.box); K.load = null; } }); v(yS); fn(() => { T.st = 'go'; }); }
+  K.moves = M; K.idx++;
+}
+function step119(K, dt, sp) {
+  const T = trucks119(K, dt, 7 * sp);
+  if (!K.moves.length) {
+    if (K.idx >= K.sl.length) { /* satu putaran selesai: kosongkan / isi lagi */
+      if (S119.op === 'muat') { for (const p of K.placed) V3.inner.remove(p.m); K.placed = []; } else for (const s of K.sl) if (!K.placed.some(p => p.s === s)) { const m = cont119(s.sz); m.position.set(s.x, s.y + 0.05, s.z); V3.inner.add(m); K.placed.push({ m, s }); }
+      K.idx = 0; }
+    const s = K.sl[K.idx]; if (!s) { pose119(K); return; }
+    if (K.bm === 'cc') K.stopX = s.x + V3.inner.position.x + 0.6;
+    if (K.bm === 'cc' && Math.abs(K.P.x - (s.x + V3.inner.position.x)) > 0.05) { const d = s.x + V3.inner.position.x - K.P.x; K.P.x += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2 * sp); }
+    if (T && (K.bm !== 'cc' || Math.abs(K.P.x - (s.x + V3.inner.position.x)) <= 0.05)) plan119(K, T);
+    pose119(K); return;
+  }
+  const m = K.moves[0];
+  if (m.t === 'f') { m.f(); K.moves.shift(); pose119(K); return; }
+  if (!m.from) { m.from = toC119(K, K.P); const tg = m.t === 'v' ? Object.assign({}, m.from, { y: m.fn ? m.fn() : m.y }) : toC119(K, m.fn()); if (m.t === 'h') tg.y = m.from.y; m.to = tg;
+    if (K.bm !== 'cc') { let da = tg.a - m.from.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; m.to.a = m.from.a + da; }
+    const dist = m.t === 'v' ? Math.abs(tg.y - m.from.y) : (K.bm === 'cc' ? Math.hypot(tg.a - m.from.a, tg.r - m.from.r) : Math.hypot((tg.a - m.from.a) * Math.max(8, m.from.r), tg.r - m.from.r));
+    m.T = Math.max(1.2, dist / (m.t === 'v' ? 1.8 : 3.2)); m.k = 0; }
+  m.k = Math.min(1, m.k + dt * sp / m.T); const e = m.k * m.k * (3 - 2 * m.k), q = { a: m.from.a + (m.to.a - m.from.a) * e, r: m.from.r + (m.to.r - m.from.r) * e, y: m.from.y + (m.to.y - m.from.y) * e };
+  K.P.copy(fromC119(K, q)); pose119(K); if (m.k >= 1) K.moves.shift();
+}
+function bm119Sync() {
+  ui119(); if (!V3.inited || !V3.s98) return;
+  const want = S98.mode === 'sandar' && S98.quay && S119.on, key = [S98.side, S98.bm, S119.op, Math.round(V3.inner.position.x * 10), Math.round((+R.dM || 0) * 10), R.cargo && R.cargo.slots.length].join('|');
+  if (!want) { if (B119) bm119Clear(); return; }
+  if (!B119 || B119.key !== key) { bm119Build(); B119.key = key; }
+  const c = cond119(), ok = S98.bm === 'ship' || c.ok; B119.ok = ok; B119.lab.visible = !ok;
+  for (const K of B119.K) { if (K.g) K.g.visible = ok; K.spr.visible = ok; K.ropes.forEach(r => r.visible = ok); }
+  if (V3.s98.crn) V3.s98.crn.visible = !ok && S98.quay;
+  if (!ok) try { applyBooms(); } catch (e) {}
+}
+function ui119() {
+  const sub = document.getElementById('s98Sub'); if (!sub) return; let row = document.getElementById('bm119Row');
+  if (S98.mode !== 'sandar') { if (row) row.style.display = 'none'; return; }
+  if (!row) { sub.insertAdjacentHTML('afterend', `<div class="row v3row" id="bm119Row" style="flex-wrap:wrap;gap:5px"><span class="v3cap">Aktivitas B/M</span><button class="btn" data-s119="on" aria-pressed="false">▶ Kegiatan B/M berjalan</button><select class="btn" data-v119="op"><option value="muat">Muat (truk → kapal)</option><option value="bongkar">Bongkar (kapal → truk)</option></select><select class="btn" data-v119="spd"><option value="1">Tempo 1× (asli)</option><option value="2">Tempo 2×</option><option value="4">Tempo 4×</option></select><button class="btn" id="sw119" title="Ubah setelan boom kedua ship crane ke parkir sisi seberang dermaga (ikut hitungan list)">↻ Swing ship crane ke sisi seberang</button><span class="muted" id="bm119Info" style="font-size:12px;width:100%"></span></div>`);
+    row = document.getElementById('bm119Row');
+    row.addEventListener('click', e => { const b = e.target.closest('[data-s119]'); if (b) { S119.on = !S119.on; bm119Sync(); setTimeout(uiCapture, 0); } if (e.target.closest('#sw119')) swing119(); });
+    row.addEventListener('change', e => { const s = e.target.closest('[data-v119]'); if (!s) return; S119[s.dataset.v119] = s.dataset.v119 === 'spd' ? +s.value : s.value; bm119Sync(); setTimeout(uiCapture, 0); }); }
+  row.style.display = '';
+  row.querySelector('[data-s119]').setAttribute('aria-pressed', String(!!S119.on)); row.querySelector('[data-v119="op"]').value = S119.op; row.querySelector('[data-v119="spd"]').value = String(S119.spd);
+  const c = cond119(), need = S98.bm !== 'ship' && !c.ok, eq = { ship: 'ship crane kapal', hmc: 'HMC', cc: 'CC (container crane)' }[S98.bm] || S98.bm;
+  row.querySelector('#sw119').style.display = need ? '' : 'none';
+  const n = B119 ? B119.K.map(K => K.sl.length).join(' + ') : '';
+  row.querySelector('#bm119Info').innerHTML = !S98.quay ? 'Nyalakan Dermaga dulu.' : need ? `⚠ <b>Belum bisa B/M dengan ${eq}:</b> boom Crane ${c.bad.map(i => i + 1).join(' & ')} masih di sisi dermaga (menghalangi gerak ${eq}). Putar ke sisi seberang di Setelan boom atau tekan tombol ↻.`
+    : `Alat: ${eq} · truk gandeng kontainer SPIL antre bergiliran${n ? ` · slot sasaran (sel on deck kosong yang ada tumpuannya): ${n}` : ''}. Hanya animasi, data bayplan tidak berubah.`;
+}
+{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { bm119Sync(); } catch (e) { console.warn('v119', e); } }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s119 = Object.assign({}, S119); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s119; if (v && typeof v === 'object') Object.assign(S119, v); bm119Sync(); } catch (e) {} }; }
+(function loop119() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  if (!B119 || !B119.ok || !V3.el || !V3.el.offsetParent) return; try { for (const K of B119.K) step119(K, dt, S119.spd || 1); } catch (e) { if (!B119.e) { B119.e = 1; console.warn('v119 tick', e); } } }; requestAnimationFrame(st); })();
+try { const v = S.ui && S.ui.v3 && S.ui.v3.s119; if (v) Object.assign(S119, v); } catch (e) {}
+</script>
 </body></html>
