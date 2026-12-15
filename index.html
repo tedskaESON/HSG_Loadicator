@@ -11076,7 +11076,7 @@ function box118() {
   if (!V3.el) return; let c = document.getElementById('inf118');
   if (!c) { c = document.createElement('canvas'); c.id = 'inf118'; c.style.cssText = 'position:absolute!important;right:10px;bottom:10px;left:auto!important;top:auto!important;pointer-events:none;z-index:3;max-width:calc(100% - 20px)'; V3.el.appendChild(c); }
   c.style.display = S118.info ? '' : 'none'; if (!S118.info) return; const k = 2; c.width = 360 * k; c.height = 104 * k; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); draw118(x, 0, 0, k);
-  const sm = V3.el.clientWidth < 560; c.style.setProperty('width', sm ? '270px' : '360px', 'important'); c.style.setProperty('height', sm ? '78px' : '104px', 'important');
+  const sm = V3.el.clientWidth < 560; c.style.setProperty('width', sm ? '200px' : '360px', 'important'); c.style.setProperty('height', sm ? '58px' : '104px', 'important'); c.style.right = sm ? '6px' : '10px'; c.style.bottom = sm ? '6px' : '10px';
 }
 /* ---------- garis rute: haluan (heading line) + track asal (sudah dilalui) → tujuan (rencana) ---------- */
 function dashTex118() { return tx118(128, 16, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 76, 16); }); }
@@ -11217,199 +11217,7 @@ function all118() { ui118(); if (!V3.inited) return; try { rute118Build(); } cat
 /* laporan: kotak info ikut tergambar di foto 3D kapal */
 { const _sx = snap3dX; snap3dX = function (o) {
   const cv = V3.r && V3.r.domElement; if (!cv || !S118.info || (o && (o.only || o.pct))) return _sx.apply(this, arguments);
-  const td = cv.toDataURL; cv.toDataURL = function (t) { try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); const k = Math.max(1, cv.width / 1100); draw118(x, cv.width - 370 * k, cv.height - 114 * k, k); return c.toDataURL(t); } catch (e) { return td.call(cv, t); } };
-  try { return _sx.apply(this, arguments); } finally { delete cv.toDataURL; } }; }
-(function loop118() { let t0 = performance.now(), T = 0; const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!V3.inited || !V3.el || !V3.el.offsetParent) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
-try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v) Object.assign(S118, v); all118(); } catch (e) { console.warn('v118 init', e); }
-</script>
-<script>
-/* ====== v118: rute (garis haluan + track asal → tujuan), kotak status pelabuhan/tanggal/waktu, sudut boom crane tampil/sembunyi,
-   lampu lambung merah-hijau hanya di haluan (lebih terang), opsi status lampu a) berlayar normal b) menunda/ditunda c) berlabuh d) semua lampu akomodasi + sorot ====== */
-var S118 = { rute: true, info: true, ang: true, akom: false, lok: '' };
-function tx118(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new V3.THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
-function spr118(lines, col, sc) { /* label papan: baris teks, warna tepi, skala (m) */
-  const THREE = V3.THREE, W = 640, LH = 52, H = 24 + lines.length * LH;
-  const t = tx118(W, H, (x) => { x.fillStyle = 'rgba(10,20,30,.86)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, W - 8, H - 8, 18) : x.rect(4, 4, W - 8, H - 8); x.fill(); x.lineWidth = 6; x.strokeStyle = col; x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((l, i) => { x.fillStyle = i ? '#e6f0f4' : '#fff'; x.font = (i ? '600 34px ' : '800 40px ') + 'Arial'; x.fillText(l, W / 2, 12 + LH * (i + 0.5) + 4, W - 30); }); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(sc, sc * H / W, 1); s.renderOrder = 8; return s;
-}
-function dt118(d, t) { /* tanggal & jam data → Date */
-  let x = new Date((d || new Date().toISOString().slice(0, 10)) + 'T' + (String(t || '').match(/^\d{1,2}[:.]\d{2}/) ? String(t).replace('.', ':').padStart(5, '0') : '00:00') + ':00'); return isNaN(x) ? new Date() : x;
-}
-function fmt118(x, full) { const H = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], B = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], p = n => String(n).padStart(2, '0');
-  return full ? `${H[x.getDay()]}, ${x.getDate()} ${B[x.getMonth()]} ${x.getFullYear()}` : `${H[x.getDay()]} ${p(x.getDate())}/${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; }
-function pn118(n) { n = String(n || '').trim(); if (!n) return ''; let c = ''; try { c = pCode(n); } catch (e) {} const b = (typeof podBase === 'function' ? podBase(n) : n) || n; return c && c !== b.toUpperCase() ? `${b.toUpperCase()} (${c})` : b.toUpperCase(); }
-function md118() { const m = (typeof S98 !== 'undefined' && S98.mode) || ''; return m || 'layar'; }
-/* data rute & waktu untuk kotak info, label rute, laporan, video */
-function info118() {
-  const r = typeof arrRoute === 'function' ? arrRoute() : { from: S.info.pol, to: '' }, md = md118(), I = S.info || {}, t0 = dt118(I.date, I.time);
-  const from = pn118(r.from || I.pol), to = pn118(r.to), lok = String(S118.lok || '').trim();
-  let hrs = 0, dist = NaN, spd = NaN; try { hrs = arrTime().hrs; const a = arrCfg(); dist = arN(a.dist); spd = arN(a.speed); if (!(spd > 0) && dist > 0 && hrs > 0) spd = dist / hrs; } catch (e) {}
-  const eta = hrs > 0 ? new Date(t0.getTime() + hrs * 3600e3) : null, o = { md, from, to, t0, eta, hrs, dist, spd };
-  if (md === 'sandar') { o.ic = '🏗'; o.h = 'SANDAR'; o.l1 = 'di ' + (lok || ('PELABUHAN ' + (pn118(I.pol) || from || '—'))); o.l3 = (S98.side === 'P' ? 'Sandar kiri' : 'Sandar kanan') + (to ? ` · berikut ke ${to}` : ''); }
-  else if (md === 'labuh') { o.ic = '⚓'; o.h = 'BERLABUH'; o.l1 = 'di ' + (lok || ('AREA LABUH ' + (to || pn118(I.pol) || '—'))); o.l3 = `Jangkar ${S98.anc === 'P' ? 'kiri' : 'kanan'} · ${S98.seg} segel`; }
-  else { o.ic = '🚢'; o.h = 'BERLAYAR'; o.l1 = `${from || '—'} → ${to || '—'}`; o.l3 = [eta ? `ETA ${fmt118(eta)}` : '', dist > 0 ? `${f(dist, 0)} NM` : '', spd > 0 ? `${f(spd, 1)} kn` : ''].filter(Boolean).join(' · ') || (lok ? lok : 'ETA: isi jarak/waktu di Estimasi Tiba'); if (lok) o.l1 += ' · ' + lok; }
-  o.l2 = `📅 ${fmt118(t0, true)}   🕐 ${String(t0.getHours()).padStart(2, '0')}:${String(t0.getMinutes()).padStart(2, '0')} LT`;
-  return o;
-}
-/* gambar kotak info ke canvas 2D (dipakai di layar, laporan, video) */
-function draw118(cx, X, Y, sc) {
-  const o = info118(), W = 360 * sc, H = 104 * sc; cx.save(); cx.translate(X, Y);
-  cx.fillStyle = 'rgba(8,22,32,.82)'; cx.strokeStyle = o.md === 'sandar' ? '#F2C200' : o.md === 'labuh' ? '#5EC8F2' : '#3CBD7A'; cx.lineWidth = 2.5 * sc;
-  cx.beginPath(); cx.roundRect ? cx.roundRect(0, 0, W, H, 9 * sc) : cx.rect(0, 0, W, H); cx.fill(); cx.stroke();
-  cx.fillStyle = cx.strokeStyle; cx.font = `800 ${15 * sc}px Arial`; cx.textBaseline = 'top'; cx.fillText(`${o.ic} ${o.h}`, 12 * sc, 10 * sc);
-  cx.fillStyle = '#fff'; cx.font = `700 ${14.5 * sc}px Arial`; cx.fillText(o.l1, 12 * sc, 32 * sc, W - 24 * sc);
-  cx.fillStyle = '#d7e6ee'; cx.font = `600 ${13 * sc}px Arial`; cx.fillText(o.l2, 12 * sc, 55 * sc, W - 24 * sc);
-  cx.fillStyle = '#aac4d2'; cx.font = `600 ${12.5 * sc}px Arial`; cx.fillText(o.l3 || '', 12 * sc, 77 * sc, W - 24 * sc);
-  cx.restore(); return [W, H];
-}
-function box118() {
-  if (!V3.el) return; let c = document.getElementById('inf118');
-  if (!c) { c = document.createElement('canvas'); c.id = 'inf118'; c.style.cssText = 'position:absolute!important;right:10px;bottom:10px;left:auto!important;top:auto!important;pointer-events:none;z-index:3;max-width:calc(100% - 20px)'; V3.el.appendChild(c); }
-  c.style.display = S118.info ? '' : 'none'; if (!S118.info) return; const k = 2; c.width = 360 * k; c.height = 104 * k; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); draw118(x, 0, 0, k);
-  const sm = V3.el.clientWidth < 560; c.style.setProperty('width', sm ? '270px' : '360px', 'important'); c.style.setProperty('height', sm ? '78px' : '104px', 'important');
-}
-/* ---------- garis rute: haluan (heading line) + track asal (sudah dilalui) → tujuan (rencana) ---------- */
-function dashTex118() { return tx118(128, 16, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 76, 16); }); }
-function ribbonX118(THREE, x0, x1, w, mat) { const g = new THREE.PlaneGeometry(x1 - x0, w); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, 0); return new THREE.Mesh(g, mat); }
-function rute118Build() {
-  const THREE = V3.THREE; if (!THREE || !V3.sc) return; let R8 = V3.r118;
-  if (!R8) { R8 = V3.r118 = { G: new THREE.Group() }; V3.sc.add(R8.G);
-    R8.dt = dashTex118(); R8.dt.wrapS = THREE.RepeatWrapping;
-    const mPast = new THREE.MeshBasicMaterial({ color: 0xFF9A3C, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    const mPlan = new THREE.MeshBasicMaterial({ color: 0x46E0FF, map: R8.dt, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, fog: false, alphaTest: 0.3 });
-    const mHead = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    R8.past = ribbonX118(THREE, -440, -60, 2.2, mPast); R8.plan = ribbonX118(THREE, 80, 440, 2.2, mPlan); R8.dt.repeat.set(36, 1);
-    R8.head = ribbonX118(THREE, 66, 230, 0.55, mHead);
-    for (const o of [R8.past, R8.plan, R8.head]) { o.renderOrder = 4; R8.G.add(o); }
-    /* panah arah di track rencana */
-    R8.arr = []; const sh = new THREE.Shape(); sh.moveTo(3.2, 0); sh.lineTo(-2, 2.6); sh.lineTo(-0.8, 0); sh.lineTo(-2, -2.6); sh.lineTo(3.2, 0);
-    const ag = new THREE.ShapeGeometry(sh); ag.rotateX(-Math.PI / 2); const am = new THREE.MeshBasicMaterial({ color: 0x46E0FF, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    for (let k = 0; k < 8; k++) { const a = new THREE.Mesh(ag, am); a.renderOrder = 5; R8.G.add(a); R8.arr.push(a); }
-    /* penanda pelabuhan asal & tujuan (pelampung pin) */
-    const pin = (col) => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.4 });
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 26, 10), m); p.position.y = 13; g.add(p); const b = new THREE.Mesh(new THREE.SphereGeometry(3.2, 18, 12), m); b.position.y = 28; g.add(b);
-      const r = new THREE.Mesh(new THREE.TorusGeometry(7, 0.5, 8, 40), m); r.rotation.x = Math.PI / 2; r.position.y = 0.4; g.add(r); return g; };
-    R8.pA = pin(0xFF9A3C); R8.pB = pin(0x46E0FF); R8.pA.position.set(-430, 0, 0); R8.pB.position.set(430, 0, 0); R8.G.add(R8.pA, R8.pB);
-  }
-  const o = info118(), key = [o.from, o.to, +o.t0, o.eta ? +o.eta : 0, o.dist, o.spd].join('|');
-  if (R8.key !== key) { R8.key = key; for (const s of [R8.lA, R8.lB, R8.lH]) if (s) { R8.G.remove(s); s.material.map.dispose(); s.material.dispose(); }
-    R8.lA = spr118(['DARI · ' + (o.from || '—'), 'ETD ' + fmt118(o.t0)], '#FF9A3C', 64); R8.lA.position.set(-430, 46, 0);
-    R8.lB = spr118(['KE · ' + (o.to || '—'), o.eta ? 'ETA ' + fmt118(o.eta) : 'ETA belum dihitung', [o.dist > 0 ? f(o.dist, 0) + ' NM' : '', o.spd > 0 ? f(o.spd, 1) + ' knot' : ''].filter(Boolean).join(' · ') || 'isi di Estimasi Tiba'], '#46E0FF', 64); R8.lB.position.set(430, 50, 0);
-    R8.lH = spr118(['GARIS HALUAN', `${o.from || '?'} → ${o.to || '?'}`], '#ffffff', 34); R8.lH.position.set(175, 9, 0);
-    R8.G.add(R8.lA, R8.lB, R8.lH); }
-  const md = md118(), on = S118.rute && md !== 'sandar';
-  R8.G.visible = on; R8.past.visible = R8.pA.visible = R8.lA.visible = md === 'layar';
-  R8.head.visible = R8.lH.visible = md === 'layar';
-  /* saat berlabuh: hanya rute rencana ke pelabuhan tujuan, dimulai dari depan kapal */
-}
-function rute118Tick(t, dt) {
-  const R8 = V3.r118; if (!R8 || !R8.G.visible) return;
-  const B = BF98[S98.on ? S98.bf : 0], y = 0.25 + B[1] * 0.5; R8.G.position.y = y;
-  const v = md118() === 'layar' ? U98 : 0; R8.dt.offset.x -= dt * (v / 10 + 0.05);
-  const x0 = 85, L = 340; R8.arr.forEach((a, k) => { const x = x0 + ((k * L / R8.arr.length + t * (v + 3)) % L); a.position.set(x, 0.05, 0); a.material.opacity = Math.min(1, (x - x0) / 25, (x0 + L - x) / 25); });
-}
-/* ---------- sudut boom crane (busur di atas rumah crane + garis acuan parkir) ---------- */
-function ang118() {
-  const THREE = V3.THREE; if (!THREE || !V3.cr) return; const D = HULL.D, y = D + 16.6;
-  for (const c of V3.cr) {
-    if (!c.a118) { c.a118 = new THREE.Group(); c.a118.userData.lay = 'crane'; V3.inner.add(c.a118); }
-    const G = c.a118; while (G.children.length) { const o = G.children.pop(); o.geometry && o.geometry.dispose(); }
-    G.position.set(c.cx, y, 0); G.visible = !!S118.ang;
-    if (c.lb) c.lb.visible = !!S118.ang;
-    if (!S118.ang) continue;
-    const az = bmAzE(c.i), col = c.i ? 0xF59E0B : 0x38BDF8, R0 = 6.2, pk = bmPk(), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.08, R0 + 0.08, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; G.add(ring);
-    /* busur dari haluan (0°) ke sudut boom, searah jarum jam (dari atas: ke kanan = stbd = +z) */
-    const a1 = az * D2R, arc = new THREE.Mesh(new THREE.RingGeometry(R0 - 1.1, R0 - 0.2, 48, 1, 0, Math.max(0.02, a1)), m); arc.rotation.x = Math.PI / 2; G.add(arc);
-    const tick = (deg, len, cc, op) => { const a = deg * D2R, g = new THREE.PlaneGeometry(len, 0.22); g.rotateX(-Math.PI / 2); g.translate(len / 2, 0, 0); const t = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cc, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); t.rotation.y = -a; G.add(t); return t; };
-    tick(0, R0 + 1.2, 0xffffff, 0.8); tick(az, R0 + 1.6, col, 1);
-    for (const p of (c.i === 0 ? [180 + pk, 180 - pk] : [pk, 360 - pk])) tick(p, R0 + 0.9, 0xF2C200, 0.75);
-    const s = spr118([`C${c.i + 1} ${f(bmDisp(az), 0)}°${bmParked(c.i) ? ' PARKIR' : ''}`, `parkir ${f(c.i === 0 ? 180 + pk : pk, 0)}° / ${f(c.i === 0 ? 180 - pk : 360 - pk, 0)}°`], c.i ? '#F59E0B' : '#38BDF8', 11); s.position.set(0, 2.6, 0); G.add(s);
-  }
-}
-/* ---------- lampu (COLREG) ---------- */
-function lt118Init() {
-  const THREE = V3.THREE, L = V3.lt101; if (!L || L.v118) return; L.v118 = {}; const D = HULL.D, Z = L.v118;
-  let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
-  const hb = Math.max(2.4, hullHB(xf) - 0.5), F0 = xf > 110 ? 2.6 : 0, yM = D + 2.6 + 13.8;
-  /* lampu lambung merah/hijau: pindah dari sayap anjungan ke tiang lampu samping haluan, lebih besar & terang */
-  for (const [k, sd, col] of [['sideP', -1, 0xff2a1a], ['sideS', 1, 0x22ff66]]) { const g = L.n[k]; if (!g) continue; g.position.set(xf - 0.4, D + F0 + 2.55, sd * (hb + 0.05));
-    if (g.children[1]) g.children[1].scale.set(13, 13, 1); if (g.children[0]) g.children[0].scale.setScalar(1.25);
-    const p = new THREE.PointLight(col, 0, 20, 1.6); p.position.copy(g.position); V3.inner.add(p); Z[k] = p; }
-  /* lampu keliling berlabuh: tiang haluan & tiang atas anjungan */
-  if (L.n.ancF) L.n.ancF.position.set(xf, yM + 0.15, 0); if (L.n.ancA) L.n.ancA.position.set(6.8, (+(expCfg() || {}).mast || 35.14) - 1.6, 0);
-  /* lampu keliling main deck (pagar) */
-  const glow = L.n.mastF && L.n.mastF.children[1] ? L.n.mastF.children[1].material.map : null;
-  const sp = (col, x, y, z, s, grp) => { const m = new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const o = new THREE.Sprite(m); o.scale.set(s, s, 1); o.position.set(x, y, z); grp.add(o); return o; };
-  Z.ring = new THREE.Group(); L.G.add(Z.ring); const bm = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
-  for (let x = 12; x <= 108; x += 8) for (const sd of [1, -1]) { const y = D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0) + 1.5, z = sd * (Math.max(3, hullHB(x)) - 0.2); sp(0xffe7b0, x, y, z, 3.2, Z.ring); const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), bm); b.position.set(x, y, z); Z.ring.add(b); }
-  Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xffe2a8, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
-  /* lampu akomodasi kiri-kanan */
-  Z.akom = new THREE.Group(); L.G.add(Z.akom); const P = typeof POOP105 === 'number' ? POOP105 : 2.8;
-  for (let lv = 0; lv < 5; lv++) for (const x of [-0.2, 3.2, 6.6, 9.4]) for (const sd of [1, -1]) sp(0xfff0c0, x, D + P + lv * 2.8 + 2.25, sd * (lv ? 7.55 : 7.95), 2.6, Z.akom);
-  Z.akomL = [1, -1].map(sd => { const p = new THREE.PointLight(0xfff0c0, 0, 30, 1.4); p.position.set(4.5, D + P + 6, sd * 11); V3.inner.add(p); return p; });
-  /* lampu sorot: atas anjungan → palka; tiang haluan → palka & → haluan */
-  const yB = D + P + 5 * 2.8 + 2.9, cm = new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-  Z.fl = []; for (const [a, b, ang] of [[[10.2, yB, 4.6], [34, D + 2.8, 4]], [[10.2, yB, -4.6], [34, D + 2.8, -4]], [[xf - 0.3, D + 2.6 + 9.2, 0.9], [92, D + 2.8, 2.5]], [[xf - 0.3, D + 2.6 + 9.2, -0.9], [92, D + 2.8, -2.5]], [[xf + 0.3, D + 2.6 + 9.2, 0], [125, D + 2.6, 0]]]) {
-    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), s = new THREE.SpotLight(0xfff2c4, 0, 110, 0.42, 0.55, 1.1); s.position.copy(A); s.target.position.copy(B); V3.inner.add(s); V3.inner.add(s.target);
-    const len = A.distanceTo(B) * 1.05, r = Math.tan(0.42) * len, g = new THREE.ConeGeometry(r, len, 28, 1, true); g.translate(0, -len / 2, 0); const cone = new THREE.Mesh(g, cm); cone.position.copy(A); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), B.clone().sub(A).normalize()); cone.renderOrder = 6; L.G.add(cone);
-    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); hd.position.copy(A); L.G.add(hd); Z.fl.push({ s, cone }); }
-}
-function lt118(ph, day) {
-  const L = V3.lt101; if (!L) return; lt118Init(); const Z = L.v118, nm = navMode101(), dark = day < 0.45 || ph === 'malam' || ph === 'senja';
-  const sideOn = L.n.sideP && L.n.sideP.visible; Z.sideP && (Z.sideP.intensity = sideOn ? 1.3 : 0); Z.sideS && (Z.sideS.intensity = L.n.sideS.visible ? 1.3 : 0);
-  /* a) berlayar normal: 2 lampu tiang tegak (depan rendah, belakang tinggi) + lampu samping + buritan + keliling main deck */
-  const layar = L.on && /kapal tenaga/.test(nm);
-  if (layar) { L.n.mastF.visible = L.n.mastA.visible = true; }
-  Z.ring.visible = layar || (L.on && nm === 'berlabuh'); Z.ringL.forEach(p => p.intensity = Z.ring.visible ? 1.1 : 0);
-  /* c) berlabuh: lampu keliling tiang haluan & tiang atas anjungan */
-  if (L.on && nm === 'berlabuh') { L.n.ancF.visible = L.n.ancA.visible = true; }
-  /* d) semua lampu akomodasi + sorot */
-  const ak = !!S118.akom; Z.akom.visible = ak; Z.akomL.forEach(p => p.intensity = ak ? 1.4 : 0);
-  Z.fl.forEach(q => { q.s.intensity = ak ? (dark ? 2.4 : 0.8) : 0; q.cone.visible = ak && dark; });
-  if (ak && !L.on) for (const o of L.win) { if (!o.userData.map0) o.userData.map0 = o.material.map; if (!o.userData.mapL) { o.userData.mapL = L.winLit.clone(); o.userData.mapL.needsUpdate = true; o.userData.mapL.repeat.copy(o.userData.map0.repeat); } o.material.map = o.userData.mapL; o.material.needsUpdate = true; }
-}
-/* ---------- UI ---------- */
-function grp118(cat, g) {
-  if (typeof CAT114 === 'undefined') return null; const c = CAT114.find(x => x.k === cat); if (!c) return null;
-  const ex = c.g.find(x => x.k === g.k); if (ex) { for (const q of g.q) if (!ex.q.includes(q)) ex.q.push(q); } else c.g.push(g);
-  const m = document.getElementById('m114'); if (!m) return null; const p = m.querySelector(`[data-p114="${cat}"]`); if (!p) return null;
-  let row = m.querySelector(`[data-g114="${cat}.${g.k}"]`);
-  if (!row) { p.insertAdjacentHTML('beforeend', `<div class="row v3row g114" data-g114="${cat}.${g.k}"><span class="v3cap">${g.t}</span><span class="b114"></span><button class="btn al" data-a114="${cat}.${g.k}" title="Nyalakan/matikan semua di kelompok ini">⏻ Semua</button></div>`); row = m.querySelector(`[data-g114="${cat}.${g.k}"]`);
-    const s = p.querySelector('.s114'); if (s) { if (!s.querySelector('[data-s114="*"]')) s.insertAdjacentHTML('afterbegin', '<button class="btn sb" data-s114="*">Semua</button>'); s.hidden = false; if (!s.querySelector(`[data-s114="${g.k}"]`)) s.insertAdjacentHTML('beforeend', `<button class="btn sb" data-s114="${g.k}">${g.t}</button>`); } }
-  return row.querySelector('.b114');
-}
-function ui118() {
-  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
-  if (!document.getElementById('r118Row')) {
-    const tg = (k, t, tt) => `<button class="btn" data-s118="${k}" aria-pressed="${!!S118[k]}" title="${tt || ''}">${t}</button>`;
-    const box = grp118('stat', { k: 'rute', t: 'Rute & pelabuhan', q: ['#r118Row'] }) || hdr;
-    box.insertAdjacentHTML('beforeend', `<div class="row v3row" id="r118Row"><span class="v3cap">Rute</span>${tg('rute', '🧭 Garis haluan & track rute', 'Garis haluan + track asal → tujuan (dari Data/Estimasi Tiba)')}${tg('info', '🗓 Kotak pelabuhan, tanggal & waktu', 'Kotak di pojok kanan bawah tampilan 3D')}<input class="btn" id="lok118" placeholder="Lokasi (mis. Dermaga Jamrud / Outer anchorage)" style="min-width:240px;text-align:left" title="Kosongkan = pakai POL / tujuan dari Data"></div>`);
-    const b2 = grp118('kons', { k: 'crane', t: 'Ship crane', q: ['#ang118'] }) || hdr; b2.insertAdjacentHTML('beforeend', `<button class="btn" id="ang118" data-s118="ang" aria-pressed="${!!S118.ang}" title="Busur sudut boom + garis acuan parkir (≈18° diagonal)">📐 Sudut parkir boom</button>`);
-    const b3 = grp118('look', { k: 'cuaca', t: 'Cuaca, waktu & lampu', q: ['#akom118'] }) || hdr; b3.insertAdjacentHTML('beforeend', `<button class="btn" id="akom118" data-s118="akom" aria-pressed="${!!S118.akom}" title="Penerangan akomodasi kanan-kiri, sorot dari atas anjungan ke palka, sorot dari tiang haluan ke palka & haluan">💡 d) Semua lampu akomodasi & sorot</button>`);
-    hdr.addEventListener('click', e => { const b = e.target.closest('[data-s118]'); if (!b) return; const k = b.dataset.s118; S118[k] = !S118[k]; all118(); setTimeout(uiCapture, 0); });
-    hdr.addEventListener('input', e => { if (e.target.id !== 'lok118') return; S118.lok = e.target.value; all118(); clearTimeout(ui118.t); ui118.t = setTimeout(uiCapture, 600); });
-  }
-  /* opsi status lampu navigasi */
-  const ns = document.querySelector('[data-v101="nav"]');
-  if (ns && !ns.querySelector('option[value="normal"]')) { ns.innerHTML = '<option value="auto">Lampu navigasi: ikut kondisi (berlayar/berlabuh/sandar)</option><option value="normal">a) Berlayar normal: 2 lampu tiang tegak + keliling main deck</option><option value="tow">b) Menunda (towing): 3 lampu tiang + lampu tunda kuning</option><option value="ditow">b) Ditunda (being towed): lampu lambung + buritan</option><option value="labuh">c) Berlabuh: lampu keliling tiang haluan & tiang anjungan</option>'; ns.value = S101.nav; }
-  document.querySelectorAll('[data-s118]').forEach(b => b.setAttribute('aria-pressed', String(!!S118[b.dataset.s118])));
-  const l = document.getElementById('lok118'); if (l && document.activeElement !== l) l.value = S118.lok || '';
-}
-function all118() { ui118(); if (!V3.inited) return; try { rute118Build(); } catch (e) { console.warn('v118 rute', e); } try { ang118(); } catch (e) { console.warn('v118 sudut', e); } box118(); try { if (V3.sky101) sky101Sync(); } catch (e) {} }
-{ const _nm = navMode101; navMode101 = function () { if (S101.nav === 'normal') return 'berlayar (kapal tenaga)'; if (S101.nav === 'labuh') return 'berlabuh'; return _nm(); }; }
-{ const _ls = lights101Sync; lights101Sync = function (ph, day) { _ls.apply(this, arguments); try { lt118(ph, day); } catch (e) { console.warn('v118 lampu', e); } }; }
-{ const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); try { ang118(); } catch (e) {} }; }
-{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { all118(); } catch (e) { console.warn('v118', e); } }; }
-{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { if (V3.inited) { rute118Build(); box118(); } } catch (e) {} }; }
-{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s118 = Object.assign({}, S118); } catch (e) {} return u; };
-  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v && typeof v === 'object') Object.assign(S118, v); all118(); } catch (e) {} }; }
-/* laporan: kotak info ikut tergambar di foto 3D kapal */
-{ const _sx = snap3dX; snap3dX = function (o) {
-  const cv = V3.r && V3.r.domElement; if (!cv || !S118.info || (o && (o.only || o.pct))) return _sx.apply(this, arguments);
-  const td = cv.toDataURL; cv.toDataURL = function (t) { try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); const k = Math.max(1, cv.width / 1100); draw118(x, cv.width - 370 * k, cv.height - 114 * k, k); return c.toDataURL(t); } catch (e) { return td.call(cv, t); } };
+  const td = cv.toDataURL; cv.toDataURL = function (t) { try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); const k = Math.max(0.6, Math.min(cv.width, cv.height * 2.6) / 1500); draw118(x, cv.width - 366 * k, cv.height - 110 * k, k); return c.toDataURL(t); } catch (e) { return td.call(cv, t); } };
   try { return _sx.apply(this, arguments); } finally { delete cv.toDataURL; } }; }
 (function loop118() { let t0 = performance.now(), T = 0; const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
   if (!V3.inited || !V3.el || !V3.el.offsetParent) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
@@ -11596,5 +11404,313 @@ function ui119() {
 (function loop119() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
   if (!B119 || !B119.ok || !V3.el || !V3.el.offsetParent) return; try { for (const K of B119.K) step119(K, dt, S119.spd || 1); } catch (e) { if (!B119.e) { B119.e = 1; console.warn('v119 tick', e); } } }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s119; if (v) Object.assign(S119, v); } catch (e) {}
+</script>
+<script>
+/* ====== v120: aktivitas kru 3D (menu centang, bisa semua): ABK patroli (2 orang, APD: helm putih logo SPIL + wearpack oranye),
+   Kapten (seragam putih, epolet 4 strip, topi pelaut, teropong), Mualim jaga (wearpack putih, helm, HT; epolet 2 strip saat berlayar),
+   Bosun (agak gemuk, wearpack oranye gelap, kacamata). Gerak mengikuti status kapal (berlayar/berlabuh/sandar).
+   Berpapasan = mengobrol, merokok, tertawa; kadang bersalaman, berpelukan, atau bertengkar. Tampil bila lapisan Lambung & Akomodasi menyala.
+   Bentuk orang sederhana (kotak/bola), wajah: mata, alis, mulut berubah sesuai ekspresi. ====== */
+var S120 = { abk: true, kap: true, off: true, bos: true, sz: 1 };
+var C120 = null;
+function mt120(c, o) { C120.M = C120.M || {}; const k = c + JSON.stringify(o || {}); return C120.M[k] || (C120.M[k] = new V3.THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o || {}))); }
+function emo120(t) { C120.E = C120.E || {}; if (C120.E[t]) return C120.E[t]; const tx = tx118(160, 96, (x, w, h) => { x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect ? x.roundRect(6, 6, w - 12, h - 30, 18) : x.rect(6, 6, w - 12, h - 30); x.fill(); x.beginPath(); x.moveTo(w / 2 - 10, h - 25); x.lineTo(w / 2, h - 6); x.lineTo(w / 2 + 10, h - 25); x.fill();
+  x.font = '44px "Segoe UI Emoji","Noto Color Emoji",Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#222'; x.fillText(t, w / 2, (h - 24) / 2 + 4); }); return (C120.E[t] = tx); }
+function logo120() { return C120.logo || (C120.logo = tx118(128, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8661E'; x.font = '900 40px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SPIL', w / 2, h / 2 + 2); })); }
+function ep120(n) { C120.EP = C120.EP || {}; return C120.EP[n] || (C120.EP[n] = tx118(64, 128, (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8B830'; for (let i = 0; i < n; i++) x.fillRect(6, 18 + i * 24, w - 12, 9); })); }
+/* model orang menghadap +x; kanan = +z */
+function person120(o) {
+  const THREE = V3.THREE, g = new THREE.Group(), fat = o.fat || 1, skin = mt120(0xC68E62), suit = mt120(o.suit), pants = mt120(o.pants || o.suit), dark = mt120(0x1a1a1a);
+  const B = (w, h, d, m, x, y, z, p) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); (p || g).add(q); return q; };
+  const hp = new THREE.Group(); hp.position.y = 0.92; g.add(hp); const legs = [];
+  for (const s of [1, -1]) { const l = new THREE.Group(); l.position.set(0, 0, s * 0.11 * fat); hp.add(l); B(0.17, 0.88, 0.17, pants, 0, -0.44, 0, l); B(0.28, 0.1, 0.15, dark, 0.05, -0.88, 0, l); legs.push(l); }
+  const bd = new THREE.Group(); hp.add(bd); B(0.28 * fat, 0.62, 0.44 * fat, suit, 0, 0.33, 0, bd); B(0.3 * fat, 0.12, 0.46 * fat, pants, 0, 0.02, 0, bd);
+  if (o.vest) { const v = B(0.3 * fat, 0.5, 0.46 * fat, mt120(0xFF7A00, { emissive: 0x331500 }), 0, 0.36, 0, bd); for (const y of [0.24, 0.42]) B(0.31 * fat, 0.05, 0.47 * fat, mt120(0xdfe6e9, { emissive: 0x444444 }), 0, y, 0, bd); }
+  if (o.strip) for (const y of [0.18, 0.4]) B(0.29 * fat, 0.045, 0.45 * fat, mt120(0xdfe6e9, { emissive: 0x333333 }), 0, y, 0, bd); /* garis reflektif wearpack */
+  if (o.harness) { const hm = mt120(0xF2C200); for (const s of [1, -1]) B(0.3 * fat, 0.06, 0.06, hm, 0, 0.33, s * 0.12, bd).rotation.x = s * 0.5; B(0.3 * fat, 0.06, 0.46 * fat, hm, 0, 0.08, 0, bd); }
+  if (o.ht) { B(0.05, 0.16, 0.08, dark, 0.06, 0.1, 0.23 * fat, bd); B(0.015, 0.12, 0.015, dark, 0.06, 0.24, 0.25 * fat, bd); }
+  const arms = []; for (const s of [1, -1]) { const a = new THREE.Group(); a.position.set(0, 0.58, s * 0.29 * fat); bd.add(a); B(0.13, 0.6, 0.13, suit, 0, -0.3, 0, a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), skin); h.position.y = -0.64; a.add(h); arms.push(a); }
+  if (o.ep) for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.2), new THREE.MeshStandardMaterial({ map: ep120(o.ep) })); e.position.set(0, 0.645, s * 0.21 * fat); e.rotation.y = Math.PI / 2; bd.add(e); }
+  const hd = new THREE.Group(); hd.position.y = 0.72; bd.add(hd); B(0.08, 0.08, 0.08, skin, 0, -0.02, 0, hd);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), skin); head.position.y = 0.12; head.scale.set(1, 1.12, 0.95 + (fat - 1) * 0.6); hd.add(head);
+  const F = new THREE.Group(); F.position.y = 0.12; hd.add(F); const wh = mt120(0xffffff), bl = mt120(0x111111);
+  const brows = []; for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), wh); e.position.set(0.105, 0.025, s * 0.045); F.add(e); const p = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), bl); p.position.set(0.124, 0.025, s * 0.045); F.add(p); const b = B(0.012, 0.012, 0.05, mt120(0x2a1a10), 0.118, 0.07, s * 0.045, F); b.userData.s = s; brows.push(b); }
+  B(0.03, 0.035, 0.025, skin, 0.128, -0.005, 0, F);
+  const mN = B(0.01, 0.01, 0.05, mt120(0x6b2b20), 0.118, -0.055, 0, F), mO = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mt120(0x4a1010)); mO.scale.set(0.4, 0.8, 1.2); mO.position.set(0.112, -0.06, 0); F.add(mO);
+  const smG = new THREE.TorusGeometry(0.03, 0.007, 4, 10, Math.PI), mS = new THREE.Mesh(smG, mt120(0x6b2b20)); mS.rotation.set(Math.PI / 2, Math.PI / 2, 0); mS.rotation.order = 'YXZ'; mS.position.set(0.117, -0.045, 0); F.add(mS);
+  const mF = mS.clone(); mF.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mF.position.y = -0.075; F.add(mF);
+  if (o.glasses) { for (const s of [1, -1]) B(0.012, 0.045, 0.055, mt120(0x111111, { roughness: 0.2 }), 0.13, 0.025, s * 0.045, F); B(0.012, 0.012, 0.03, bl, 0.13, 0.03, 0, F); }
+  if (o.helm) { const hm = mt120(o.helm, { roughness: 0.35 }); const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hm); h.position.y = 0.16; hd.add(h); B(0.36, 0.02, 0.32, hm, 0.03, 0.165, 0, hd);
+    if (o.logo) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.065), new THREE.MeshBasicMaterial({ map: logo120(), transparent: true })); l.position.set(0.14, 0.22, 0); l.rotation.set(0, Math.PI / 2, 0); l.rotateX(-0.45); hd.add(l); } }
+  if (o.cap) { const wc = mt120(0xffffff, { roughness: 0.4 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.09, 18), wc); c.position.y = 0.26; hd.add(c); const bnd = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), bl); bnd.position.y = 0.205; hd.add(bnd);
+    const v = B(0.1, 0.015, 0.2, bl, 0.15, 0.19, 0, hd); v.rotation.z = -0.25; B(0.01, 0.04, 0.06, mt120(0xE8B830, { metalness: 0.6, roughness: 0.3 }), 0.135, 0.23, 0, hd); }
+  /* properti tangan kanan */
+  const R = arms[0], P = {}; const prop = (k, fn) => { const q = new THREE.Group(); q.position.y = -0.64; R.add(q); fn(q); q.visible = false; P[k] = q; };
+  prop('cig', q => { B(0.08, 0.014, 0.014, mt120(0xffffff), 0.04, 0, 0, q); B(0.014, 0.016, 0.016, mt120(0xff5a1a, { emissive: 0xff3300 }), 0.085, 0, 0, q); });
+  prop('broom', q => { const s = B(0.03, 1.35, 0.03, mt120(0xb08850), 0, -0.45, 0, q); B(0.12, 0.08, 0.45, mt120(0x6b4a2a), 0.0, -1.12, 0, q); q.rotation.z = 0.5; });
+  prop('roll', q => { B(0.03, 0.55, 0.03, mt120(0x888888), 0, -0.27, 0, q); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 10), mt120(0xf2f2f2)); r.rotation.x = Math.PI / 2; r.position.y = -0.56; q.add(r); });
+  prop('pole', q => { B(0.03, 3.2, 0.03, mt120(0xc0c0c0), 0, -1.5, 0, q); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 10), mt120(0xB03A2E)); r.rotation.x = Math.PI / 2; r.position.y = -3.1; q.add(r); });
+  prop('clip', q => { B(0.03, 0.3, 0.22, mt120(0x8b5a2b), 0.05, 0.1, 0, q); B(0.032, 0.25, 0.18, mt120(0xffffff), 0.055, 0.1, 0, q); });
+  const bn = new THREE.Group(); bn.position.set(0.17, 0.14, 0); hd.add(bn); for (const s of [1, -1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.14, 10), bl); c.rotation.z = Math.PI / 2; c.position.z = s * 0.04; bn.add(c); } bn.visible = false; P.binoc = bn;
+  const es = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); es.position.y = 2.45; es.scale.set(0.95, 0.57, 1); es.visible = false; g.add(es);
+  g.userData = { hp, bd, legs, arms, hd, brows, mN, mO, mS, mF, P, es, fat };
+  return g;
+}
+function face120(A, k) { const u = A.g.userData; if (u.fk === k) return; u.fk = k; u.mN.visible = k === 'n' || k === 'smoke'; u.mO.visible = k === 'laugh' || k === 'talk' || k === 'shout'; u.mS.visible = k === 'smile'; u.mF.visible = k === 'angry';
+  u.brows.forEach(b => { b.rotation.x = k === 'angry' ? b.userData.s * 0.5 : k === 'laugh' ? -b.userData.s * 0.25 : 0; b.position.y = k === 'laugh' ? 0.08 : k === 'angry' ? 0.062 : 0.07; }); }
+function emote120(A, t) { const s = A.g.userData.es; if (!t) { s.visible = false; return; } if (s.userData.t !== t) { s.material.map = emo120(t); s.material.needsUpdate = true; s.userData.t = t; } s.visible = true; }
+/* pose per bingkai */
+function pose120(A, k, t) {
+  const u = A.g.userData, L = u.legs, Ar = u.arms, P = u.P, w = Math.sin(t * 7.5);
+  for (const l of L) l.rotation.set(0, 0, 0); for (const a of Ar) a.rotation.set(0, 0, 0); u.hp.position.y = 0.92; u.bd.rotation.set(0, 0, 0); u.hd.rotation.set(0, 0, 0); u.hp.position.x = 0;
+  for (const q of Object.values(P)) q.visible = false; let fk = 'n', em = null;
+  if (k === 'walk' || k === 'wp') { L[0].rotation.z = 0.45 * w; L[1].rotation.z = -0.45 * w; Ar[0].rotation.z = -0.35 * w; Ar[1].rotation.z = 0.35 * w; u.hp.position.y = 0.92 + 0.03 * Math.abs(w); }
+  if (k === 'smoke' || k === 'sitsmoke') { const c = (t % 4) < 1.4; Ar[0].rotation.z = c ? 2.25 : 0.5; Ar[0].rotation.x = c ? -0.55 : 0.1; P.cig.visible = true; fk = c ? 'smoke' : 'smile'; em = '🚬'; if (!c && Math.random() < 0.04) A.puff = true; }
+  if (k === 'sweep') { P.broom.visible = true; Ar[0].rotation.z = 0.7 + 0.35 * Math.sin(t * 2.6); Ar[1].rotation.z = 0.6 + 0.35 * Math.sin(t * 2.6); Ar[1].rotation.x = -0.45; u.bd.rotation.y = 0.3 * Math.sin(t * 2.6); em = '🧹'; }
+  if (k === 'binoc') { Ar[0].rotation.set(-0.8, 0, 2.5); Ar[1].rotation.set(0.8, 0, 2.5); P.binoc.visible = true; u.hd.rotation.y = 0.35 * Math.sin(t * 0.5); em = '👀'; }
+  if (k === 'talk') { Ar[0].rotation.z = 0.5 + 0.3 * Math.sin(t * 3); Ar[1].rotation.z = 0.3 + 0.25 * Math.sin(t * 2.3 + 1); fk = (t * 4 | 0) % 2 ? 'talk' : 'smile'; em = '💬'; }
+  if (k === 'laugh') { u.hp.position.y = 0.92 + 0.04 * Math.abs(Math.sin(t * 9)); u.hd.rotation.z = 0.25; Ar[0].rotation.z = 0.4; Ar[1].rotation.set(-0.5, 0, 0.9); fk = 'laugh'; em = '😂'; }
+  if (k === 'angry') { Ar[0].rotation.z = 1.5 + 0.25 * Math.sin(t * 10); Ar[1].rotation.x = -0.7; u.bd.rotation.z = -0.12; fk = 'angry'; em = '😠'; }
+  if (k === 'shake') { Ar[0].rotation.z = 1.15 + 0.15 * Math.sin(t * 9); Ar[0].rotation.x = 0.3; fk = 'smile'; em = '🤝'; }
+  if (k === 'hug') { Ar[0].rotation.set(0.8, 0, 1.45); Ar[1].rotation.set(-0.8, 0, 1.45); u.hp.position.x = 0.22; fk = 'smile'; em = '🤗'; }
+  if (k === 'dance') { Ar[0].rotation.set(-0.4, 0, 2.6 + 0.4 * Math.sin(t * 6)); Ar[1].rotation.set(0.4, 0, 2.6 - 0.4 * Math.sin(t * 6)); u.bd.rotation.x = 0.18 * Math.sin(t * 6); L[0].rotation.z = 0.3 * Math.max(0, Math.sin(t * 6)); L[1].rotation.z = 0.3 * Math.max(0, -Math.sin(t * 6)); u.hp.position.y = 0.92 + 0.05 * Math.abs(Math.sin(t * 6)); fk = 'laugh'; em = '♪♫'; }
+  if (k === 'jump') { const j = Math.abs(Math.sin(t * 4.5)); u.hp.position.y = 0.92 + 0.55 * j; Ar[0].rotation.set(-0.6, 0, 2.8); Ar[1].rotation.set(0.6, 0, 2.8); L[0].rotation.z = L[1].rotation.z = -0.3 * (1 - j); fk = 'laugh'; em = '🙌'; }
+  if (k === 'sit' || k === 'sitsmoke') { L[0].rotation.z = L[1].rotation.z = 1.45; u.hp.position.y = 0.48; if (k === 'sit') { Ar[0].rotation.z = Ar[1].rotation.z = 0.35; fk = 'smile'; } }
+  if (k === 'paint') { P.roll.visible = true; Ar[0].rotation.z = 2.2 + 0.55 * Math.sin(t * 2.2); Ar[0].rotation.x = 0.2; em = '🎨'; }
+  if (k === 'wp') { P.roll.visible = true; Ar[0].rotation.z = 2.2 + 0.55 * Math.sin(t * 2.2); }
+  if (k === 'pole') { P.pole.visible = true; Ar[0].rotation.z = 0.95 + 0.3 * Math.sin(t * 1.8); Ar[1].rotation.set(-0.45, 0, 1.0 + 0.3 * Math.sin(t * 1.8)); L[0].rotation.z = 0.25; L[1].rotation.z = -0.25; em = '🎨'; }
+  if (k === 'flag') { const s2 = Math.sin(t * 3); Ar[0].rotation.z = 2.4 + 0.5 * s2; Ar[1].rotation.z = 2.4 - 0.5 * s2; em = '🇮🇩'; }
+  if (k === 'check') { u.hp.position.y = 0.62; L[0].rotation.z = 1.1; L[1].rotation.z = -0.4; Ar[0].rotation.z = 1.0 + 0.2 * Math.sin(t * 3); u.bd.rotation.z = -0.35; em = '🔧'; }
+  if (k === 'clip') { P.clip.visible = true; Ar[0].rotation.z = 1.1; Ar[0].rotation.x = 0.4; fk = (t * 3 | 0) % 2 ? 'talk' : 'n'; em = '📋'; }
+  if (k === 'idle') { u.hd.rotation.y = 0.3 * Math.sin(t * 0.7); }
+  face120(A, fk); emote120(A, A.emo !== undefined ? A.emo : em);
+}
+/* ---------- jalur & otak (perilaku) ---------- */
+function V120(x, y, z) { return new V3.THREE.Vector3(x, y, z); }
+function geo120() { const D = HULL.D, P = D + (typeof POOP105 === 'number' ? POOP105 : 2.8), F2 = D + 2.6, B = P + 5 * 2.8, dM = +R.dM || 7.8, Qy = QT98 + dM, sd = S98.side === 'P' ? -1 : 1;
+  let x27 = 26; try { const b = R.cargo.slots.filter(s => /^BAY 0?27$/.test(String(s.bay))); if (b.length) x27 = b[0].lcg; } catch (e) {}
+  return { D, P, F2, B, Qy, sd, x27, roof: B + 2.8 }; }
+function loop120(G) { const { D, P, F2 } = G; return [V120(-1.5, P, -2.4), V120(-1.5, P, 7.4), V120(1.5, P, 8.3), V120(11.0, P, 8.3), V120(12.4, P, 8.9), V120(16.5, D, 9.0), V120(95.4, D, 9.0), V120(99.1, F2, 8.8), V120(113.0, F2, 8.0), V120(113.0, F2, -8.0), V120(99.1, F2, -8.8), V120(95.4, D, -9.0), V120(16.5, D, -9.0), V120(12.4, P, -8.9), V120(11.0, P, -8.3), V120(1.5, P, -8.3), V120(-1.5, P, -7.4)]; }
+function W(pts, sp) { return { t: 'w', pts: pts.map(p => p.clone ? p.clone() : V120(...p)), i: 0, sp }; }
+function Dd(a, d, o) { return Object.assign({ t: 'd', a, d }, o || {}); }
+function TP(p, show) { return { t: 'tp', p, show }; }
+function Fn(f) { return { t: 'f', f }; }
+function plen120(a, pts) { let L = 0, p = a; for (const q of pts) { L += p.distanceTo(q); p = q; } return L; }
+function brain120(A) {
+  const G = geo120(), md = (S98.mode || 'layar'), lp = loop120(G), x27 = G.x27, out = [];
+  if (A.k === 'abkA' || A.k === 'abkB') {
+    if (!A.started) { A.started = true;
+      const door = V120(-0.85, G.P, -2.4), a0 = [V120(-1.5, G.P, -2.4)].concat(lp.slice(1, 6)).concat([V120(x27, G.D, 9.0)]), b0 = [V120(95.6, G.D, -9.0), V120(x27, G.D, -9.0)], bS = V120(96.0, G.D, -2.7);
+      const la = plen120(door, a0), lb = plen120(bS, b0), dA = Math.max(0, (lb - la) / 1.3), dB = Math.max(0, (la - lb) / 1.3);
+      if (A.k === 'abkA') return [TP(door, false), Dd('idle', dA + 0.5, { hide: true }), TP(door, true), W(a0), Fn(() => { A.seg = 5; })];
+      return [TP(bS, true), Dd('idle', dB + 0.5), W(b0), Fn(() => { A.seg = 11; })]; }
+    /* lanjut keliling berlawanan jarum jam (dilihat dari atas, haluan di atas) */
+    const n = lp.length, s = A.seg % n, nxt = []; for (let k = 1; k <= n; k++) nxt.push(lp[(s + k) % n]);
+    const acts = []; const r = Math.random(), mid = Math.floor(nxt.length / 2);
+    acts.push(W(nxt.slice(0, mid)));
+    if (A.k === 'abkA') { if (r < 0.3) acts.push(Dd('smoke', 9)); else if (r < 0.55) acts.push(Dd('check', 6, { emo: '🔧' })); else if (r < 0.75) { const p0 = nxt[mid - 1]; if (p0.y > G.P - 0.1 && p0.x < 2) acts.push(W([V120(-1.4, G.P, -1.2), V120(-1.4, G.P + 2.8, -1.2)]), Dd('check', 4, { emo: '🚪' }), W([V120(-1.4, G.P, -1.2), p0])); else acts.push(Dd('sweep', 8)); } }
+    else if (r < 0.2) acts.push(Dd('sweep', 7));
+    acts.push(W(nxt.slice(mid))); acts.push(Fn(() => { A.seg = (s + n) % n; })); return acts;
+  }
+  if (A.k === 'kap') { const inS = V120(6.3, G.B, 0), dS = V120(7.6, G.B, 6.4), wS = V120(8.3, G.B, 9.5), dP = V120(7.6, G.B, -6.4), wP = V120(8.3, G.B, -9.5);
+    return [TP(inS, true), Dd('idle', 3), W([dS, wS]), Dd('binoc', 8, { yaw: -0.6 }), W([dS, inS]), Dd('idle', 4), W([dP, wP]), Dd('binoc', 8, { yaw: 0.6 }), W([dP, inS]), Dd('idle', 3)]; }
+  if (A.k === 'off') {
+    if (md === 'sandar') { const sd = G.sd, P = G.P, D = G.D, a = V120(8.0, P, sd * 8.3), top = V120(17.6, D + 0.2, sd * 9.4), q0 = V120(17.6, G.Qy, sd * (QZ98 + 1.6)), meet = V120(23.6, G.Qy, sd * (QZ98 + 4.5));
+      return [TP(V120(4.5, P, sd * 7.9), true), W([a, V120(11.0, P, sd * 8.3), V120(12.4, P, sd * 8.9), V120(16.5, D, sd * 9.0), top, q0, meet]), Dd('talk', 6, { look: 'pot' }), Dd('clip', 4, { look: 'pot' }), Dd('laugh', 2, { look: 'pot' }),
+        W([q0, top, V120(16.5, D, sd * 9.0), V120(12.4, P, sd * 8.9), V120(11.0, P, sd * 8.3), a, V120(4.5, P, sd * 7.9)]), TP(V120(4.5, P, sd * 7.9), false), Dd('idle', 6, { hide: true })]; }
+    if (md === 'labuh') { const F = G.F2, r = Math.random(); const pS = V120(121.5, F, 3.3), pP = V120(121.5, F, -3.3), tip = V120(125.9, F + 0.72, 0);
+      if (r < 0.45) return [TP(pS, true), W([pP]), Dd('idle', 2, { yaw: Math.PI / 2 }), W([pS]), Dd('idle', 2, { yaw: -Math.PI / 2 }), W([pP]), W([pS])];
+      return [W([V120(124.6, F, 0.6), tip]), Fn(() => { A.sitting = true; }), Dd('sit', 22, { yaw: 0, sitsmoke: true }), Fn(() => { A.sitting = false; }), W([V120(124.6, F, 0.6), pS])]; }
+    /* berlayar: sayap kanan & kiri, naik atap anjungan (siang: naikkan bendera), sayap: loncat / menari */
+    const inn = V120(5.4, G.B, -1), wS = V120(8.3, G.B, 9.4), wP = V120(8.3, G.B, -9.4), dS = V120(7.6, G.B, 6.4), dP = V120(7.6, G.B, -6.4), lad = V120(6.3, G.B, -10.0), rf = V120(5.6, G.roof, -6.6), fl = V120(7.0, G.roof, 1.5);
+    const day = (() => { try { const p = phase101(hour101()); return p !== 'malam' && p !== 'senja'; } catch (e) { return true; } })();
+    const L = [TP(inn, true), W([dS, wS]), Dd('binoc', 5, { yaw: 0.2 }), W([dS, inn, dP, wP]), Dd('idle', 3, { yaw: -0.3 }), W([lad, rf, fl])];
+    if (day) L.push(Fn(() => { C120.flagUp = 0; }), Dd('flag', 9, { yaw: 1.0, flag: true })); else L.push(Dd('idle', 3));
+    L.push(W([rf, lad, wP]), Dd(Math.random() < 0.5 ? 'jump' : 'dance', 8, { yaw: 0 }), W([dP, inn]), Dd('idle', 4), W([dS, wS]), Dd('dance', 7, { yaw: 0 }), W([dS, inn]));
+    return L; }
+  if (A.k === 'bos') {
+    if (md === 'sandar') { A.scene = (A.scene || 0) + 1; const sd = G.sd, P = G.P, D = G.D;
+      if (A.scene % 2) { /* perancah (gondola) di dinding akomodasi kiri, sejajar jendela deck officer 1; gerak U bolak-balik */
+        const y = D + 2.8 + 2 * 2.8 + 0.4, U = [V120(-0.4, y, -8.5), V120(9.6, y, -8.5), V120(11.0, y, -7.2), V120(11.0, y, 7.2), V120(9.6, y, 8.5), V120(-0.4, y, 8.5)];
+        return [Fn(() => { A.gondola = true; }), TP(U[0], true), Dd('paint', 3, { yaw: Math.PI / 2 }), { t: 'w', pts: U.slice(1), i: 0, sp: 0.35, pose: 'wp', face: 'wall' }, Dd('paint', 3), { t: 'w', pts: U.slice(0, -1).reverse(), i: 0, sp: 0.35, pose: 'wp', face: 'wall' }, Fn(() => { A.gondola = false; })]; }
+      /* cat lambung dari dermaga dengan roller bergagang panjang, mulai jalan dari buritan */
+      const a = V120(1.5, P, sd * 8.3), top = V120(17.6, D + 0.2, sd * 9.4), q0 = V120(17.6, G.Qy, sd * (QZ98 + 1.6)), h0 = V120(30, G.Qy, sd * (QZ98 + 0.9)), h1 = V120(52, G.Qy, sd * (QZ98 + 0.9));
+      return [TP(V120(-1.5, P, sd * 2), true), W([a, V120(11.0, P, sd * 8.3), V120(12.4, P, sd * 8.9), V120(16.5, D, sd * 9.0), top, q0, h0]), { t: 'w', pts: [h1], i: 0, sp: 0.3, pose: 'pole', yaw: sd > 0 ? Math.PI / 2 : -Math.PI / 2 },
+        W([q0, top, V120(16.5, D, sd * 9.0), V120(12.4, P, sd * 8.9), V120(11.0, P, sd * 8.3), a])]; }
+    if (md === 'labuh') { const F = G.F2, st = V120(117.4, F + 0.3, 3.4), off = C120.A.find(o => o.k === 'off');
+      if (off && off.sitting && off.g.visible) return [W([V120(124.3, F, 1.3)]), Dd('smoke', 8, { look: 'off' }), Dd('talk', 5, { look: 'off' }), Dd('laugh', 3, { look: 'off' }), W([st])];
+      return [W([st]), Dd(Math.random() < 0.5 ? 'dance' : 'jump', 6, { yaw: Math.PI / 2 }), Dd('idle', 2)]; }
+    /* berlayar (tidak ada aturan khusus): cek lashing di main deck kiri */
+    return [TP(V120(16.5, G.D, -9.0), true), W([V120(40, G.D, -9.0)]), Dd('check', 6, { yaw: Math.PI / 2 }), W([V120(70, G.D, -9.0)]), Dd('check', 6, { yaw: Math.PI / 2 }), W([V120(16.5, G.D, -9.0)])];
+  }
+  if (A.k === 'pot') { const sd = G.sd, p = V120(25.0, G.Qy, sd * (QZ98 + 4.6)); return [TP(p, true), Dd('clip', 5, { look: 'off' }), W([V120(28, G.Qy, sd * (QZ98 + 4.6))]), Dd('idle', 3, { look: 'off' }), W([p])]; }
+  return [Dd('idle', 5)];
+}
+/* ---------- membangun & menjalankan ---------- */
+function build120() {
+  const THREE = V3.THREE; if (C120 && C120.G) { V3.inner.remove(C120.G); }
+  C120 = C120 || {}; C120.G = new THREE.Group(); V3.inner.add(C120.G); C120.A = [];
+  const md = S98.mode || 'layar', add = (k, o, on) => { if (!on) return; const g = person120(o); g.scale.setScalar(S120.sz || 1); C120.G.add(g); C120.A.push({ k, g, q: [], pos: new THREE.Vector3(), yaw: 0, t: Math.random() * 10, cd: 5 }); };
+  add('abkA', { suit: 0xF26B1D, helm: 0xffffff, logo: 1, strip: 1 }, S120.abk); add('abkB', { suit: 0xF26B1D, helm: 0xffffff, logo: 1, strip: 1 }, S120.abk);
+  add('kap', { suit: 0xffffff, pants: 0x1d2433, cap: 1, ep: 4 }, S120.kap);
+  add('off', { suit: 0xf4f6f8, helm: 0xffffff, logo: 1, ht: 1, ep: md === 'layar' ? 2 : 0 }, S120.off);
+  add('bos', { suit: 0xC2500F, helm: 0xffffff, logo: 1, glasses: 1, fat: 1.35, strip: 1, harness: md === 'sandar' }, S120.bos);
+  if (md === 'sandar' && S120.off && S98.quay) add('pot', { suit: 0x2b3a4a, helm: 0xF2C200, vest: 1 }, true);
+  /* gondola perancah, bendera, puntung asap */
+  const gm = mt120(0x9aa3a8, { metalness: 0.5 }); C120.gond = new THREE.Group(); const B = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || gm); q.position.set(x, y, z); C120.gond.add(q); };
+  B(3.0, 0.08, 0.8, 0, -0.04, 0); for (const z of [-0.38, 0.38]) B(3.0, 0.05, 0.05, 0, 1.0, z); for (const x of [-1.45, 1.45]) for (const z of [-0.38, 0.38]) B(0.05, 1.0, 0.05, x, 0.5, z); for (const x of [-1.4, 1.4]) B(0.03, 8.0, 0.03, x, 5.0, 0, mt120(0x333333)); C120.gond.visible = false; C120.G.add(C120.gond);
+  const G = geo120(); C120.flag = new THREE.Group(); C120.flag.position.set(7.3, G.roof, 1.0); C120.G.add(C120.flag);
+  { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 4.6, 8), mt120(0xdddddd)); pole.position.y = 2.3; C120.flag.add(pole);
+    const ft = tx118(96, 64, (x, w, h) => { x.fillStyle = '#E70011'; x.fillRect(0, 0, w, h / 2); x.fillStyle = '#fff'; x.fillRect(0, h / 2, w, h / 2); });
+    const fg = new THREE.PlaneGeometry(1.35, 0.9, 8, 1); fg.translate(0.7, 0, 0); C120.fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, side: THREE.DoubleSide, roughness: 0.8 })); C120.fm.position.y = 4.1; C120.flag.add(C120.fm); C120.flagUp = 1; }
+  if (V3.s98 && V3.s98.puff) { C120.smoke = puffs98(THREE, 40, V3.s98.puff); C120.G.add(C120.smoke); for (const p of C120.smoke.userData.p) p.s.material.color.setHex(0xdedede); }
+  C120.key = key120();
+}
+function key120() { return [S98.mode, S98.side, S98.quay, S120.abk, S120.kap, S120.off, S120.bos, S120.sz, Math.round((+R.dM || 0) * 10)].join('|'); }
+function vis120() { const l = V3.lay || {}; return l.akom !== false && l.lambung !== false; }
+function sync120() { ui120(); if (!V3.inited) return; const any = S120.abk || S120.kap || S120.off || S120.bos;
+  if (!any) { if (C120 && C120.G) { V3.inner.remove(C120.G); C120.G = null; C120.A = []; } return; }
+  if (!C120 || !C120.G || C120.key !== key120()) build120(); C120.G.visible = vis120(); }
+function upd120(dt) {
+  if (!C120 || !C120.G || !C120.G.visible) return; const THREE = V3.THREE, A = C120.A;
+  for (const a of A) { a.t += dt; a.cd -= dt; a.puff = false; step120(a, dt); }
+  /* berpapasan: mengobrol + merokok + tertawa, kadang bersalaman / berpelukan / bertengkar */
+  for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (!a.g.visible || !b.g.visible || a.cd > 0 || b.cd > 0 || a.k === 'pot' || b.k === 'pot') continue;
+    const c0 = a.q[0], c1 = b.q[0]; if (!c0 || !c1 || c0.t !== 'w' || c1.t !== 'w' || c0.pose || c1.pose) continue; if (a.pos.distanceTo(b.pos) > 1.7 * (S120.sz || 1)) continue;
+    const r = Math.random(), seq = r < 0.5 ? [['talk', 3], ['smoke', 4], ['laugh', 2.5]] : r < 0.68 ? [['shake', 2.5], ['talk', 3], ['laugh', 2]] : r < 0.84 ? [['hug', 2.5], ['laugh', 2.5]] : [['angry', 4], ['talk', 2], ['shake', 2]];
+    for (const [x, y] of [[a, b], [b, a]]) { x.q.unshift(...seq.map(([k, d]) => Dd(k, d, { lookA: y }))); x.cd = 30; } }
+  for (const a of A) if (a.puff && C120.smoke) { const p = new THREE.Vector3(); a.g.userData.P.cig.getWorldPosition(p); V3.inner.worldToLocal(p); emit98(C120.smoke, 60, 0.05, q => { q.life = 2.2; q.s0 = 0.15; q.s1 = 0.9; q.op = 0.5; q.s.position.copy(p).add(new THREE.Vector3(0, 0.25, 0)); q.v.set(0.1, 0.45, 0.05); }); }
+  if (C120.smoke) stepPuffs98(C120.smoke, dt);
+  /* bendera berkibar, naik saat adegan menaikkan bendera */
+  if (C120.fm) { const p = C120.fm.geometry.attributes.position; if (!C120.fm.userData.x0) C120.fm.userData.x0 = Float32Array.from(p.array); const x0 = C120.fm.userData.x0, t = performance.now() / 1000;
+    for (let i = 0; i < p.count; i++) { const x = x0[i * 3]; p.array[i * 3 + 2] = Math.sin(x * 4 - t * 5) * 0.08 * x; } p.needsUpdate = true; C120.fm.position.y = 0.4 + 3.7 * Math.min(1, C120.flagUp); }
+  const bo = A.find(a => a.k === 'bos'); C120.gond.visible = !!(bo && bo.gondola && bo.g.visible);
+  if (C120.gond.visible) { const p = bo.pos; C120.gond.position.set(p.x, p.y - 0.02, p.z); C120.gond.rotation.y = bo.yaw + Math.PI / 2; }
+}
+function step120(A, dt) {
+  let a = A.q[0]; if (!a) { A.q = brain120(A); a = A.q[0]; if (!a) return; if (!A.init) { A.init = true; if (a.t === 'w') { A.q.unshift(TP(a.pts[0], true)); a = A.q[0]; } } }
+  let k = 'idle';
+  if (a.t === 'tp') { A.pos.copy(a.p); A.g.visible = a.show !== false; A.q.shift(); }
+  else if (a.t === 'f') { a.f(); A.q.shift(); }
+  else if (a.t === 'w') { const tg = a.pts[a.i], d = tg.clone().sub(A.pos), L = d.length(), st = (a.sp || 1.3) * dt; k = a.pose || 'walk';
+    if (L <= st) { A.pos.copy(tg); a.i++; if (a.i >= a.pts.length) A.q.shift(); } else { A.pos.addScaledVector(d, st / L); }
+    if (a.yaw !== undefined) A.yaw = a.yaw; else if (a.face === 'wall') { A.yaw = Math.abs(A.pos.z) > 8 ? (A.pos.z < 0 ? Math.PI / 2 : -Math.PI / 2) : Math.PI; } else if (L > 0.01 && Math.hypot(d.x, d.z) > 0.01) A.yaw = Math.atan2(-d.z, d.x); }
+  else if (a.t === 'd') { a.e = (a.e || 0) + dt; k = a.sitsmoke && C120.A.some(o => o.k === 'bos' && o.q[0] && o.q[0].look === 'off') ? 'sitsmoke' : a.a;
+    if (a.hide) A.g.visible = false; if (a.yaw !== undefined) A.yaw = a.yaw;
+    const o = a.lookA || (a.look && C120.A.find(q => q.k === a.look)); if (o && o.g.visible) { const d = o.pos.clone().sub(A.pos); A.yaw = Math.atan2(-d.z, d.x); }
+    if (a.flag) C120.flagUp = Math.min(1, a.e / a.d);
+    if (a.e >= a.d) { A.q.shift(); if (a.hide) A.g.visible = true; } }
+  A.g.position.copy(A.pos); A.g.rotation.y = A.yaw; if (A.g.visible) pose120(A, k, A.t);
+}
+function ui120() {
+  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
+  if (!document.getElementById('k120Row')) { const tg = (k, t, tt) => `<button class="btn" data-s120="${k}" aria-pressed="${!!S120[k]}" title="${tt}">${t}</button>`;
+    const box = grp118('stat', { k: 'kru', t: 'Aktivitas kru', q: ['#k120Row'] }) || hdr;
+    box.insertAdjacentHTML('beforeend', `<div class="row v3row" id="k120Row"><span class="v3cap">Kru</span>${tg('abk', '👷 ABK patroli (2)', 'Dua ABK berkeliling kapal berlawanan jarum jam, sejajar bersebrangan di Bay 27; kadang merokok, menyapu, cek pintu/winch')}${tg('kap', '👨‍✈️ Kapten', 'Keluar ke sayap anjungan kanan, look out dengan teropong, masuk, lalu ke sayap kiri')}${tg('off', '🧑‍✈️ Mualim jaga', 'Sandar: ke dermaga koordinasi dengan petugas pelabuhan · Berlayar: sayap anjungan, naik atap, naikkan bendera (siang), loncat/menari · Berlabuh: di haluan, kadang duduk di ujung')}${tg('bos', '🦺 Bosun', 'Sandar: perancah cat dinding akomodasi / cat lambung dari dermaga (bergantian) · Berlabuh: di pijakan winch, menari, menghampiri mualim untuk ngobrol & merokok · Berlayar: cek lashing')}<select class="btn" data-v120="sz" title="Ukuran kru (agar terlihat dari jauh)"><option value="1">Ukuran kru: asli</option><option value="2">Ukuran kru: ×2</option><option value="3">Ukuran kru: ×3</option></select><span class="muted" id="k120Info" style="font-size:12px;width:100%"></span></div>`);
+    hdr.addEventListener('click', e => { const b = e.target.closest('[data-s120]'); if (!b) return; S120[b.dataset.s120] = !S120[b.dataset.s120]; sync120(); setTimeout(uiCapture, 0); });
+    hdr.addEventListener('change', e => { const s = e.target.closest('[data-v120]'); if (!s) return; S120.sz = +s.value || 1; sync120(); setTimeout(uiCapture, 0); }); }
+  document.querySelectorAll('[data-s120]').forEach(b => b.setAttribute('aria-pressed', String(!!S120[b.dataset.s120]))); const s = document.querySelector('[data-v120="sz"]'); if (s) s.value = String(S120.sz || 1);
+  const i = document.getElementById('k120Info'); if (i) i.textContent = vis120() ? `Kondisi: ${({ layar: 'berlayar', labuh: 'berlabuh', sandar: 'sandar' })[S98.mode || 'layar']}. Kru tampil bila lapisan Lambung & Akomodasi menyala. Arahkan kamera dekat (zoom) untuk melihat wajah & gerak.` : 'Nyalakan lapisan Lambung dan Akomodasi agar kru tampil.';
+}
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { sync120(); } catch (e) { console.warn('v120', e); } }; }
+{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { sync120(); } catch (e) {} }; }
+{ const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); try { if (C120 && C120.G) C120.G.visible = vis120(); ui120(); } catch (e) {} }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s120 = Object.assign({}, S120); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s120; if (v && typeof v === 'object') Object.assign(S120, v); sync120(); } catch (e) {} }; }
+(function loop120() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  if (!V3.inited || !V3.el || !V3.el.offsetParent) return; try { upd120(dt); } catch (e) { if (!C120 || !C120.e) { if (C120) C120.e = 1; console.warn('v120 tick', e); } } }; requestAnimationFrame(st); })();
+try { const v = S.ui && S.ui.v3 && S.ui.v3.s120; if (v) Object.assign(S120, v); } catch (e) {}
+</script>
+<script>
+/* ====== v121: rekam video Visual 3D (manual: ikut gerakan kursor/zoom), sinematik otomatis (sorot kapal, kru, B/M, close-up, zoom out),
+   simpan MP4 bila browser mendukung (selain itu WebM). Batasan: durasi maks 60 s (PRO 180 s), unduh maks 3 per hari (PRO 15), 720p / 1080p. ====== */
+var S121 = { res: 720, dur: 45, cin: 'rekam' };
+var RC121 = null, CN121 = null;
+function pro121() { try { return !!(window.hsgLis && window.hsgLis.pro()); } catch (e) { return false; } }
+function lim121() { const p = pro121(); return { sec: p ? 180 : 60, day: p ? 15 : 3, pro: p }; }
+function cnt121() { const d = new Date().toISOString().slice(0, 10); let o = {}; try { o = JSON.parse(localStorage.getItem('hsgVid121') || '{}'); } catch (e) {} if (o.d !== d) o = { d, n: 0 }; return o; }
+function mime121() { const L = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']; if (!window.MediaRecorder) return ''; for (const m of L) try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} return ''; }
+function msg121(t) { const i = document.getElementById('rec121Info'); if (i) i.innerHTML = t; }
+/* ---------- perekam ---------- */
+function recStart121(cine) {
+  if (RC121) return; if (!V3.inited) return msg121('Buka Visual 3D dulu.');
+  const mt = mime121(); if (!mt) return msg121('⚠ Browser ini tidak mendukung perekaman video (MediaRecorder). Coba Chrome/Edge terbaru.');
+  const L = lim121(), c = cnt121(); if (c.n >= L.day) return msg121(`⚠ Batas unduh video hari ini sudah tercapai (${L.day} video/hari${L.pro ? '' : ', PRO 15/hari'}). Coba lagi besok.`);
+  const el = V3.el, asp = Math.max(0.5, el.clientWidth / Math.max(1, el.clientHeight)), H = +S121.res || 720, W = Math.round(H * asp / 2) * 2;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
+  const keep = { pr: V3.r.getPixelRatio() }; V3.r.setPixelRatio(1); V3.r.setSize(W, H, false); V3.cam.aspect = W / H; V3.cam.updateProjectionMatrix();
+  let st; try { st = cv.captureStream(30); } catch (e) { V3.r.setPixelRatio(keep.pr); size3(); return msg121('⚠ captureStream tidak didukung.'); }
+  const rec = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: H >= 1080 ? 9e6 : 5e6 }), ch = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data); };
+  rec.onstop = () => { const ext = /mp4/.test(mt) ? 'mp4' : 'webm', b = new Blob(ch, { type: mt.split(';')[0] }); recDone121(b, ext); };
+  RC121 = { rec, cv, cx, W, H, t0: performance.now(), keep, lim: Math.min(L.sec, cine ? (+S121.dur || 45) : L.sec), cine, mt };
+  rec.start(500); if (cine) cineStart121(); ui121();
+}
+function recStop121() { if (!RC121) return; const R2 = RC121; RC121 = null; try { R2.rec.stop(); } catch (e) {} V3.r.setPixelRatio(R2.keep.pr); size3(); if (CN121) cineStop121(); ui121(); }
+function recDone121(b, ext) {
+  const L = lim121(), c = cnt121(), mb = b.size / 1048576, p = n => String(n).padStart(2, '0'), d = new Date();
+  const nm = `Loadikator-HSG-3D-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.${ext}`;
+  if (mb > 250) return msg121(`⚠ Video terlalu besar (${f(mb, 1)} MB > 250 MB). Pilih 720p atau durasi lebih pendek.`);
+  const u = URL.createObjectURL(b); RC121last = { u, nm, mb, ext };
+  msg121(`✅ Video siap: <b>${nm}</b> (${f(mb, 1)} MB, ${ext.toUpperCase()}${ext === 'webm' ? ' · browser ini belum bisa merekam MP4' : ''}). <button class="btn" id="dl121">⬇ Unduh video</button> <span class="muted">Sisa unduh hari ini: ${Math.max(0, L.day - c.n)}</span>`);
+  const btn = document.getElementById('dl121'); if (btn) btn.onclick = () => { const c2 = cnt121(); if (c2.n >= L.day) return msg121(`⚠ Batas unduh hari ini (${L.day}) sudah tercapai.`); c2.n++; localStorage.setItem('hsgVid121', JSON.stringify(c2)); const a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); btn.disabled = true; btn.textContent = '✔ Diunduh'; };
+}
+var RC121last = null;
+function frame121() { /* gambar satu bingkai video: render 3D + kotak info + cap waktu */
+  const R2 = RC121; if (!R2) return; const el = (performance.now() - R2.t0) / 1000;
+  try { V3.ctl && V3.ctl.update(); V3.r.render(V3.sc, V3.cam); } catch (e) {}
+  const x = R2.cx; x.drawImage(V3.r.domElement, 0, 0, R2.W, R2.H); const k = R2.H / 720;
+  if (typeof S118 !== 'undefined' && S118.info) draw118(x, R2.W - 372 * k, R2.H - 114 * k, k);
+  x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(10 * k, 10 * k, 300 * k, 30 * k); x.fillStyle = '#fff'; x.font = `700 ${15 * k}px Arial`; x.textBaseline = 'middle'; x.fillText(`${(S.info && S.info.ship) || 'KM. Hijau Segar'} · Loadikator HSG 3D`, 18 * k, 25 * k, 284 * k);
+  x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(R2.W - 22 * k, 24 * k, 7 * k, 0, 7); x.fill();
+  if (el >= R2.lim) { recStop121(); return; }
+  const b = document.getElementById('recT121'); if (b) b.textContent = `⏺ ${Math.floor(el)} / ${R2.lim} s`;
+}
+/* ---------- sinematik otomatis ---------- */
+function wpos121(o) { return o.getWorldPosition(new V3.THREE.Vector3()); }
+function shots121() {
+  const THREE = V3.THREE, V = (x, y, z) => new THREE.Vector3(x, y, z), S = [], x0 = V3.inner.position.x;
+  S.push({ d: 7, f: t => { const a = -2.4 + t * 0.9; return { p: V(Math.cos(a) * 190, 70 - t * 10, Math.sin(a) * 190), q: V(0, 8, 0) }; } });
+  S.push({ d: 6, f: t => ({ p: V(140 - t * 40, 28 - t * 6, 60 - t * 15), q: V(55, 12, 0) }) });
+  if (C120 && C120.A) for (const a of C120.A.filter(o => o.g.visible).slice(0, 6)) S.push({ d: 5, f: t => { const p = wpos121(a.g), yw = a.yaw + 0.5 + t * 0.6, r = 6.5 * (S120.sz || 1) - t * 1.5; return { p: p.clone().add(V(Math.cos(yw) * r, 1.6 * (S120.sz || 1) + 0.6, -Math.sin(yw) * r)), q: p.clone().add(V(0, 1.3 * (S120.sz || 1), 0)) }; } });
+  if (typeof B119 !== 'undefined' && B119 && B119.ok) for (const K of B119.K.slice(0, 1)) S.push({ d: 7, f: t => { const p = K.spr.position.clone(); return { p: p.clone().add(V(-22 + t * 8, 14, B119.sdQ * 38)), q: p }; } });
+  S.push({ d: 6, f: t => ({ p: V(-110 + t * 25, 14 + t * 4, -40 + t * 10), q: V(-55, 14, 0) }) });
+  S.push({ d: 7, f: t => ({ p: V(0, 60 + t * 190, 0.01 + t * 160), q: V(0, 6, 0) }) });
+  return S;
+}
+function cineStart121() { CN121 = { S: shots121(), t: 0, i: 0, from: null, ctlE: V3.ctl ? V3.ctl.enabled : true, keep: { p: V3.cam.position.clone(), q: V3.ctl ? V3.ctl.target.clone() : null } }; if (V3.ctl) V3.ctl.enabled = false; ui121(); }
+function cineStop121() { const C = CN121; CN121 = null; if (!C) return; if (V3.ctl) { V3.ctl.enabled = C.ctlE; } ui121(); }
+function cineTick121(dt) {
+  const C = CN121; if (!C) return; C.t += dt; let s = C.S[C.i]; if (!s) { if (!RC121) cineStop121(); else { C.i = 0; C.t = 0; } return; }
+  if (C.t > s.d) { C.from = s.f(1); C.t = 0; C.i++; s = C.S[C.i]; if (!s) { if (RC121 && RC121.cine) recStop121(); else cineStop121(); return; } }
+  const k = Math.min(1, C.t / s.d), cur = s.f(k); let p = cur.p, q = cur.q;
+  if (C.from && C.t < 1.6) { const e = C.t / 1.6, m = e * e * (3 - 2 * e); p = C.from.p.clone().lerp(cur.p, m); q = C.from.q.clone().lerp(cur.q, m); }
+  V3.cam.position.copy(p); if (V3.ctl) V3.ctl.target.copy(q); V3.cam.lookAt(q);
+  if (RC121 && RC121.cine) { const el = (performance.now() - RC121.t0) / 1000; if (el > RC121.lim) recStop121(); }
+}
+/* ---------- UI (Alat › Rekam video) ---------- */
+function ui121() {
+  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
+  if (!document.getElementById('rec121Row')) {
+    const box = grp118('alat', { k: 'rekam', t: '🎬 Rekam video', q: ['#rec121Row'] }) || hdr;
+    box.insertAdjacentHTML('beforeend', `<div class="row v3row" id="rec121Row" style="flex-wrap:wrap;gap:5px"><span class="v3cap">Video</span><button class="btn" id="recB121" title="Rekam tampilan 3D sambil sampean memutar/zoom dengan kursor">⏺ Rekam (manual)</button><button class="btn" id="cinB121" title="Kamera bergerak otomatis: kapal, kru close-up, B/M, zoom out">🎥 Sinematik otomatis</button><select class="btn" data-v121="cin"><option value="rekam">Sinematik + rekam</option><option value="lihat">Sinematik saja (tanpa rekam)</option></select><select class="btn" data-v121="res"><option value="720">720p</option><option value="1080">1080p</option></select><select class="btn" data-v121="dur"><option value="30">Sinematik 30 s</option><option value="45">Sinematik 45 s</option><option value="60">Sinematik 60 s</option><option value="90">Sinematik 90 s (PRO)</option></select><span class="btn" id="recT121" style="display:none;color:#ff3b30;font-weight:800"></span><span class="muted" id="rec121Info" style="font-size:12px;width:100%"></span></div>`);
+    hdr.addEventListener('click', e => { if (e.target.closest('#recB121')) { RC121 ? recStop121() : recStart121(false); } if (e.target.closest('#cinB121')) { if (CN121 || (RC121 && RC121.cine)) { recStop121(); cineStop121(); } else if (S121.cin === 'rekam') recStart121(true); else cineStart121(); } });
+    hdr.addEventListener('change', e => { const s = e.target.closest('[data-v121]'); if (!s) return; S121[s.dataset.v121] = s.dataset.v121 === 'cin' ? s.value : +s.value; setTimeout(uiCapture, 0); ui121(); });
+  }
+  const L = lim121(), mt = mime121(), c = cnt121();
+  document.querySelectorAll('[data-v121]').forEach(s => { s.value = String(S121[s.dataset.v121]); });
+  const rb = document.getElementById('recB121'), cb = document.getElementById('cinB121'), tt = document.getElementById('recT121');
+  if (rb) { rb.textContent = RC121 && !RC121.cine ? '⏹ Stop & simpan' : '⏺ Rekam (manual)'; rb.setAttribute('aria-pressed', String(!!(RC121 && !RC121.cine))); }
+  if (cb) { cb.textContent = CN121 ? '⏹ Hentikan sinematik' : '🎥 Sinematik otomatis'; cb.setAttribute('aria-pressed', String(!!CN121)); }
+  if (tt) tt.style.display = RC121 ? '' : 'none';
+  if (!RC121 && !(RC121last && document.getElementById('dl121'))) msg121(`Format: ${!mt ? 'tidak didukung browser ini' : /mp4/.test(mt) ? 'MP4' : 'WebM (browser ini belum bisa MP4)'} · batas durasi ${L.sec} s · unduh ${L.day}×/hari (terpakai ${c.n})${L.pro ? ' · PRO' : ' · PRO: 180 s & 15×/hari'}. Rekam manual: putar/zoom kapal dengan kursor atau jari selama merekam.`);
+}
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { if (!RC121) ui121(); } catch (e) {} }; }
+{ const _s = size3; size3 = function () { if (RC121) return; return _s.apply(this, arguments); }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s121 = Object.assign({}, S121); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v && typeof v === 'object') Object.assign(S121, v); ui121(); } catch (e) {} }; }
+(function loop121() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  try { if (CN121) cineTick121(dt); if (RC121) frame121(); } catch (e) { console.warn('v121', e); } }; requestAnimationFrame(st); })();
+try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v) Object.assign(S121, v); } catch (e) {}
 </script>
 </body></html>
