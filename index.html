@@ -8758,7 +8758,7 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 #tPod th.khg{background:#FFF3E0;color:#7A3E00;text-align:center;border-left:2px solid #E0A060}
 #tPod th.kht{background:#FFF8EE;text-align:center;white-space:nowrap;border-left:2px solid #E0A060}
 #tPod th.kht button,#tPod th.khp button{border:1px solid #C9853A;background:#fff;color:#8A4B00;border-radius:5px;font:800 11px Arial;padding:0 5px;margin-left:4px;cursor:pointer}
-#tPod th.khs{background:#FFF8EE;text-align:center;font-size:10.5px}
+#tPod th.khs{background:#FFF8EE;text-align:center;font-size:10.5px;vertical-align:top;padding:3px 2px}#tPod .khsz{display:flex;align-items:center;justify-content:center;gap:4px}#tPod .khb{border:1px solid #C9853A;background:#fff;color:#8A4B00;border-radius:5px;font:800 12px/1 Arial;padding:2px 5px;cursor:pointer}#tPod .khbx{display:block;margin:3px auto 0;font-size:11px}
 #tPod td.khc{background:#FFF8EE}#tPod td.khc.l{border-left:2px solid #E0A060}#tPod td.khc input{min-width:42px;width:48px}
 #tPod th.khp{background:#FFF3E0;text-align:center}
 #tPod small.khsb{display:block;font:600 10.5px Arial;color:#8A4B00;text-align:right;white-space:nowrap}
@@ -8790,6 +8790,8 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   const isMtT = t => /EMPTY|(^|[\s-])MT($|[\s-])/.test(t);
   function kh() { const k = S.kh = S.kh || {}; if (!Array.isArray(k.cols)) k.cols = ['RF']; if (!Array.isArray(k.rows)) k.rows = []; for (const r of k.rows) { r.t = String(r.t || '').toUpperCase(); r.sz = SZ.includes(String(r.sz)) ? String(r.sz) : '20'; r.n = Math.max(0, Math.round(+r.n || 0)); if (r.pi == null) r.pi = -1; r.m = !!r.m; if (r.t && !k.cols.includes(r.t)) k.cols.push(r.t); } return k; }
   window.khCfg = kh;
+  /* ukuran yang tampil per jenis: bawaan 20', ditambah dengan +; ukuran yang berisi data selalu tampil */
+  function khVis(t) { const k = kh(), z = (k.sz = k.sz || {}), has = SZ.filter(s => k.rows.some(r => r.t === t && r.sz === s && r.n > 0)); const v = SZ.filter(s => (z[t] || ['20']).includes(s) || has.includes(s)); return v.length ? v : ['20']; }
   const podOk = i => i >= 0 && S.pod && S.pod[i] && S.pod[i].name;
   const sumRows = (i, t, sz) => kh().rows.filter(r => r.pi === i && r.t === t && r.sz === sz).reduce((a, r) => a + r.n, 0);
   /* RF 20'/40' di p.frf/p.frf40 adalah acuan; baris RF disesuaikan */
@@ -8829,20 +8831,20 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   }
 
   function tableSurgery() {
-    const tb = $('#tPod'); if (!tb || tb.querySelector('th.khg')) return; const k = kh(), C = k.cols, NK = C.length * 3 + 1, rows = [...tb.rows];
+    const tb = $('#tPod'); if (!tb || tb.querySelector('th.khg')) return; const k = kh(), C = k.cols, V = {}; C.forEach(t => V[t] = khVis(t)); const NK = C.reduce((a, t) => a + V[t].length, 0) + 1, rows = [...tb.rows];
     const hd = rows[0]; const hs = [...hd.cells]; const iRF = hs.findIndex(c => /^RF 20/.test(c.textContent.trim())); if (iRF < 0) return;
     for (const r of rows) { if (r.classList.contains('pun')) continue; const off = r.classList.contains('sum') ? 1 : 0; const a = iRF - off; if (r.cells[a + 1]) r.cells[a + 1].remove(); if (r.cells[a]) r.cells[a].remove(); }
     const iE40 = iRF + 1; /* setelah RF dihapus: Empty 20 = iRF, Empty 40 = iRF+1 */
     [...hd.cells].forEach(c => c.rowSpan = 3);
     hd.cells[iE40].insertAdjacentHTML('afterend', `<th class="khg" colspan="${NK}">Muatan khusus / non standar</th>`);
     const h2 = tb.tHead.insertRow(-1), h3 = tb.tHead.insertRow(-1);
-    h2.innerHTML = C.map(t => `<th class="kht" colspan="3">${esc(t)}<button type="button" data-khx="${esc(t)}" title="Hapus kolom ${esc(t)}">×</button></th>`).join('') + `<th class="khp" rowspan="2"><button type="button" id="khPlus" title="Tambah kolom muatan khusus">+</button></th>`;
-    h3.innerHTML = C.map(() => SZ.map(s => `<th class="khs">${s}'</th>`).join('')).join('');
+    h2.innerHTML = C.map(t => `<th class="kht" colspan="${V[t].length}">${esc(t)}<button type="button" data-khx="${esc(t)}" title="Hapus kolom ${esc(t)}">×</button></th>`).join('') + `<th class="khp" rowspan="2"><button type="button" id="khPlus" title="Tambah kolom muatan khusus">+</button></th>`;
+    h3.innerHTML = C.map(t => V[t].map((s, j) => { const v = V[t], nx = SZ[SZ.indexOf(s) + 1], pv = SZ[SZ.indexOf(s) - 1]; const minus = j > 0 ? `<button type="button" class="khb" data-khz="del" data-t="${esc(t)}" data-s="${v[j - 1]}" title="Hapus kolom ${v[j - 1]}' di kiri">−</button>` : (pv && !v.includes(pv) ? `<button type="button" class="khb" data-khz="add" data-t="${esc(t)}" data-s="${pv}" title="Tambah kolom ${pv}'">+</button>` : ''); const plus = s !== '45' && nx && !v.includes(nx) ? `<button type="button" class="khb" data-khz="add" data-t="${esc(t)}" data-s="${nx}" title="Tambah kolom ${nx}'">+</button>` : ''; const x = s !== '20' ? `<button type="button" class="khb khbx" data-khz="del" data-t="${esc(t)}" data-s="${s}" title="Hapus kolom ${s}' ini">×</button>` : ''; return `<th class="khs"><div class="khsz">${minus}<span>${s}'</span>${plus}</div>${x}</th>`; }).join('')).join('');
     for (const r of tb.tBodies[0].rows) {
       if (r.classList.contains('pun')) { const c = r.cells[1]; c.colSpan = c.colSpan - 2 + NK; continue; }
-      if (r.classList.contains('sum')) { const T = { }; C.forEach(t => SZ.forEach(s => { T[t + s] = (S.pod || []).reduce((a, p, i) => a + (p.name ? sumRows(i, t, s) : 0), 0); })); r.cells[iE40 - 1].insertAdjacentHTML('afterend', C.map(t => SZ.map((s, j) => `<td class="khc${j ? '' : ' l'}"><b>${T[t + s] || ''}</b></td>`).join('')).join('') + '<td class="khc"></td>'); continue; }
+      if (r.classList.contains('sum')) { const T = { }; C.forEach(t => V[t].forEach(s => { T[t + s] = (S.pod || []).reduce((a, p, i) => a + (p.name ? sumRows(i, t, s) : 0), 0); })); r.cells[iE40 - 1].insertAdjacentHTML('afterend', C.map(t => V[t].map((s, j) => `<td class="khc${j ? '' : ' l'}"><b>${T[t + s] || ''}</b></td>`).join('')).join('') + '<td class="khc"></td>'); continue; }
       const i = +r.dataset.i, p = S.pod[i];
-      r.cells[iE40].insertAdjacentHTML('afterend', C.map(t => SZ.map((s, j) => { const v = p && p.name ? sumRows(i, t, s) : 0; return `<td class="khc${j ? '' : ' l'}"><input class="cell" data-khi="${i}" data-kht="${esc(t)}" data-khs="${s}" value="${v || ''}" placeholder="0" inputmode="numeric" aria-label="${esc(t)} ${s} ${esc(p ? p.name : '')}"${p && p.name ? '' : ' disabled'}></td>`; }).join('')).join('') + '<td class="khc"></td>');
+      r.cells[iE40].insertAdjacentHTML('afterend', C.map(t => V[t].map((s, j) => { const v = p && p.name ? sumRows(i, t, s) : 0; return `<td class="khc${j ? '' : ' l'}"><input class="cell" data-khi="${i}" data-kht="${esc(t)}" data-khs="${s}" value="${v || ''}" placeholder="0" inputmode="numeric" aria-label="${esc(t)} ${s} ${esc(p ? p.name : '')}"${p && p.name ? '' : ' disabled'}></td>`; }).join('')).join('') + '<td class="khc"></td>');
       const sb = stdSub(i), cells = { f20: iRF - 2, f40: iRF - 1, e20: iRF, e40: iRF + 1 };
       for (const [f, ci] of Object.entries(cells)) if (sb[f] && r.cells[ci]) { const raw = +p[f] || 0; r.cells[ci].insertAdjacentHTML('beforeend', `<small class="khsb" title="Isian ${raw} dikurangi ${sb[f]} muatan khusus yang dicentang sudah termasuk">−${sb[f]} khusus → ${raw - sb[f]}</small>`); }
     }
@@ -8850,6 +8852,11 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     $$('#tPod [data-khx]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = b.dataset.khx, n = kh().rows.filter(r => r.t === t).reduce((a, r) => a + r.n, 0);
       if (n) { toast59(`Kolom ${t} masih berisi ${n} box. Kosongkan isinya dulu (di tabel atau daftar muatan khusus), lalu klik × lagi.`, 'bad'); return; }
       kh().cols = kh().cols.filter(x => x !== t); kh().rows = kh().rows.filter(r => r.t !== t); save(); renderPod(); });
+    $$('#tPod [data-khz]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = b.dataset.t, sz = b.dataset.s, k = kh(); k.sz = k.sz || {}; const v = khVis(t);
+      if (b.dataset.khz === 'add') { k.sz[t] = SZ.filter(x => v.includes(x) || x === sz); save(); renderPod(); return; }
+      const n = k.rows.filter(r => r.t === t && r.sz === sz).reduce((a, r) => a + r.n, 0); if (n) { toast59(`Kolom ${t} ${sz}' masih berisi ${n} box. Kosongkan dulu, lalu hapus kolomnya.`, 'bad'); return; }
+      if (v.length < 2) { toast59('Minimal satu ukuran. Untuk menghapus jenis ini, klik × di samping nama jenis.', 'bad'); return; }
+      k.sz[t] = v.filter(x => x !== sz); k.rows = k.rows.filter(r => !(r.t === t && r.sz === sz)); save(); renderPod(); });
     const pl = $('#khPlus'); if (pl) pl.onclick = e => { e.stopPropagation(); openPop(pl); };
   }
 
