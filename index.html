@@ -9773,4 +9773,29 @@ try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea) { const ln = Object.a
   try { if ($('#tPod')) renderPod(); } catch (e) {}
 })();
 </script>
+<script>
+/* ====== v100: garis air hasil perhitungan (draft F/M/A, trim, list) di lambung 3D + tanda draft ====== */
+function wl100Build() {
+  if (!V3.inited || !V3.THREE) return; const THREE = V3.THREE, LBP = S.params.lbp, ex = V3.exag ? 5 : 1;
+  const key = [R.dF, R.dA, R.dM, R.listDeg, ex].map(v => Math.round((+v || 0) * 1000)).join('|'); if (V3.wl100 && V3.wl100.userData.key === key) return;
+  if (V3.wl100) { V3.inner.remove(V3.wl100); V3.wl100.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const G = new THREE.Group(); G.userData.lay = 'draft'; G.userData.key = key; V3.inner.add(G); V3.wl100 = G;
+  const tt = Math.tan(Math.atan(R.trim / LBP) * ex), tl = Math.tan((R.listDeg || 0) * D2R * ex), dM = +R.dM;
+  const yl = (x, z) => dM - (x - LBP / 2) * tt + z * tl;
+  const side = sd => { const pts = []; for (let x = HULL.aft; x <= HULL.stem + 0.01; x += 0.8) { let y = yl(x, 0), hw = hullSecHW(x, y); y = yl(x, sd * hw); hw = hullSecHW(x, y); if (hw > 0.05) pts.push(new THREE.Vector3(x, y, sd * (hw + 0.04))); } return pts; };
+  const m = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  for (const sd of [1, -1]) { const p = side(sd); if (p.length > 3) G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), p.length * 2, 0.09, 6), m)); }
+  const lab = (txt, x) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = 'rgba(0,40,60,.9)'; g.strokeText(txt, 128, 32); g.fillStyle = '#7ff3ff'; g.fillText(txt, 128, 32);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.renderOrder = 9; sp.scale.set(8, 2, 1);
+    const y = yl(x, 0); sp.position.set(x, y + 1.6, Math.max(hullSecHW(x, y), 1) + 0.5); G.add(sp);
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 0.15), m); tk.position.set(x, y + 0.5, Math.max(hullSecHW(x, y), 1) + 0.1); G.add(tk); };
+  lab('A ' + f(R.dA, 2) + ' m', 0); lab('M ' + f(R.dM, 2) + ' m', LBP / 2); lab('F ' + f(R.dF, 2) + ' m', LBP);
+  try { lay3Apply(); } catch (e) {}
+}
+{ const _u100 = update3; update3 = function () { _u100.apply(this, arguments); try { wl100Build(); } catch (e) { console.warn('v100', e); } }; }
+(function () { const s = document.querySelector('#tgSea'); if (s && !document.querySelector('[data-lay="draft"]')) { s.insertAdjacentHTML('afterend', '<button class="btn" data-lay="draft" aria-pressed="true">Garis air &amp; draft</button>');
+  const b = document.querySelector('[data-lay="draft"]'); b.addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.draft = V3.lay.draft === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
+  try { if (V3.inited) wl100Build(); } catch (e) {} })();
+</script>
 </body></html>
