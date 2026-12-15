@@ -6485,7 +6485,7 @@ addSuper = function (THREE, g) {
   { const m = yrails.mesh(yel); A.add(m); }
   { const m = rails.mesh(M(0xE3B23C, 0.6)); RL.add(m); const m2 = wrails.mesh(white); RL.add(m2); }
   /* nama di transom */
-  { const tp = textPlane(THREE, [['HIJAU SEGAR', 0.62], ['SURABAYA', 0.42]], 9.5, 2.6); tp.position.set(-5.08, D - 2.5, 0); tp.rotation.y = -Math.PI / 2; NM.add(tp); }
+  { const tp = textPlane(THREE, [['HIJAU SEGAR', 0.62], ['SURABAYA', 0.42], ['IMO 9190810', 0.36]], 9.5, 3.4); tp.position.set(-5.08, D - 2.8, 0); tp.rotation.y = -Math.PI / 2; NM.add(tp); }
   /* --- lifeboat freefall (port, rangka kuning; posisi tetap seperti sebelumnya) --- */
   const py = D + 6.0; box(SK, -4.4, -0.2, py - 0.1, py + 0.05, -5.9, -1.3, grey);
   { const rb = boxMerge(THREE); railLine(rb, [[-0.2, -5.9], [-4.4, -5.9], [-4.4, -1.3], [-0.2, -1.3]], py + 0.05, 1.4); SK.add(rb.mesh(yel)); }
@@ -6516,10 +6516,7 @@ function addExtras97(THREE, g) {
   /* nama kapal di lambung kanan-kiri, haluan dan buritan; IMO & port of registry di bawah nama buritan */
   const put = (pl, x, y, sd) => { const hw = Math.max(hullSecHW(x - 3, y), hullSecHW(x + 3, y)); pl.position.set(x, y, sd * (hw + 0.06)); if (sd < 0) pl.rotation.y = Math.PI; NM.add(pl); };
   for (const sd of [1, -1]) {
-    put(textPlane(THREE, [['HIJAU SEGAR', 0.8]], 13, 1.9), 103.5, D - 1.5, sd);
-    put(textPlane(THREE, [['HIJAU SEGAR', 0.8]], 11, 1.6), 13.5, D - 1.4, sd);
-    put(textPlane(THREE, [['IMO 9190810', 0.75]], 6.5, 0.9), 13.5, D - 2.65, sd);
-    put(textPlane(THREE, [['SURABAYA', 0.75]], 5.2, 0.8), 13.5, D - 3.55, sd);
+    put(textPlane(THREE, [['HIJAU SEGAR', 0.8]], 10, 1.5), 111.0, D - 1.1, sd); /* v101: nama haluan lebih ke depan, di atas-belakang jangkar */
   }
   /* bulbous bow (FPT di dalamnya) */
   const bm = new THREE.MeshStandardMaterial({ color: 0x8E2F22, roughness: 0.7, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
@@ -9797,5 +9794,180 @@ function wl100Build() {
 (function () { const s = document.querySelector('#tgSea'); if (s && !document.querySelector('[data-lay="draft"]')) { s.insertAdjacentHTML('afterend', '<button class="btn" data-lay="draft" aria-pressed="true">Garis air &amp; draft</button>');
   const b = document.querySelector('[data-lay="draft"]'); b.addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.draft = V3.lay.draft === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
   try { if (V3.inited) wl100Build(); } catch (e) {} })();
+</script>
+<script>
+/* ====== v101: plimsoll mark + draft mark depan/buritan (skala asli), lambung kontras, cuaca (cerah/berawan/hujan), waktu dari jam data, lampu COLREG, horn ====== */
+var S101 = { wx: 'cerah', tm: 'data', nav: 'auto', lamp: 'auto' };
+function canv101(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return new V3.THREE.CanvasTexture(c); }
+/* ---------- lambung kontras: merah di bawah garis summer, hitam di atasnya, batas tajam ---------- */
+function hull101() {
+  const m = V3.hullMat; if (!m || m.userData.h101) return; m.userData.h101 = { uS: { value: 7.8 } };
+  m.onBeforeCompile = sh => { sh.uniforms.uS = m.userData.h101.uS;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY101;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY101 = position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY101;\nuniform float uS;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 c101 = vY101 < uS ? vec3(0.50,0.10,0.07) : (vY101 < uS + 0.12 ? vec3(0.85,0.87,0.86) : vec3(0.035,0.045,0.06)); diffuseColor.rgb = c101; }'); };
+  m.needsUpdate = true;
+}
+/* ---------- draft mark (angka 10 cm tiap 20 cm) dan plimsoll mark ---------- */
+function dmTex101(top) { /* 0..top m, 256 px per m */
+  const ppm = 256; return canv101(160, Math.ceil(top * ppm), (g, w, h) => { g.fillStyle = '#fff'; g.textBaseline = 'bottom'; g.textAlign = 'left';
+    for (let d = 2; d <= Math.round(top * 10); d += 2) { const v = d / 10, y = h - v * ppm, full = d % 10 === 0; g.font = `bold ${Math.round(0.1 * ppm)}px Arial`;
+      g.fillText(full ? (v + 'M') : String(d % 10), 6, y + 1); } }); }
+function marks101() {
+  const THREE = V3.THREE; if (!THREE || V3.mk101) return; const D = HULL.D, LBP = S.params.lbp, LL = loadLines(), Ss = LL.S;
+  const DM = new THREE.Group(); DM.userData.lay = 'dmark'; V3.inner.add(DM);
+  const PL = new THREE.Group(); PL.userData.lay = 'plim'; V3.inner.add(PL); V3.mk101 = { DM, PL };
+  const top = D - 0.4, tex = dmTex101(top), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const put = (grp, mesh, x, y, sd, off) => { const hw = Math.max(0.3, hullSecHW(x, y)), hw2 = Math.max(0.3, hullSecHW(x + 1, y)), ang = Math.atan2(hw2 - hw, 1);
+    mesh.position.set(x, y, sd * (hw + (off || 0.03))); mesh.rotation.y = sd > 0 ? -ang : Math.PI + ang; grp.add(mesh); };
+  /* depan (dekat FP), tengah, buritan (dekat AP/rudder post), kedua sisi */
+  for (const [x, y0] of [[LBP - 1.2, 0.6], [LBP / 2 - 2.5, 0], [1.2, 2.6]]) for (const sd of [1, -1]) {
+    const h = top - y0, g = new THREE.PlaneGeometry(0.62, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / top + y0 / top);
+    put(DM, new THREE.Mesh(g, mat), x, y0 + h / 2, sd); }
+  /* plimsoll mark di tengah kapal (ILLC 1966): garis geladak 300×25 mm, cincin Ø300 tebal 25 mm, garis 450 mm, garis muat 230 mm pada garis tegak 540 mm di depan pusat cincin */
+  const ppm = 400, W = 2.2, H = Math.max(1.6, D - Ss + 0.7), y0 = Ss - 0.7;
+  const tx = sd => canv101(Math.round(W * ppm), Math.round(H * ppm), (g, w, h) => { const Y = v => h - (v - y0) * ppm, X0 = v => (v + 0.75) * ppm, X = v => sd > 0 ? X0(v) : w - X0(v), mm = v => v / 1000 * ppm; g.fillStyle = '#fff'; g.strokeStyle = '#fff'; const fr = g.fillRect.bind(g); g.fillRect = (x, y, ww, hh) => fr(sd > 0 ? x : x - ww, y, ww, hh);
+    const dy = Y(D); g.fillRect(X(-0.15), dy, mm(300), mm(25)); /* garis geladak, tepi atas = geladak */
+    g.lineWidth = mm(25); g.beginPath(); g.arc(X(0), Y(Ss) + mm(12.5), mm(150) - mm(12.5), 0, Math.PI * 2); g.stroke();
+    g.fillRect(X(-0.225), Y(Ss), mm(450), mm(25)); /* tepi atas = summer */
+    g.font = `bold ${Math.round(mm(115))}px Arial`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('B', X(-0.2 * sd), Y(Ss) - mm(6)); g.fillText('K', X(0.2 * sd), Y(Ss) - mm(6));
+    const xv = X(0.54); g.fillRect(xv - sd * mm(25), Y(LL.rows[0][2] + 0.03), mm(25), (LL.rows[0][2] - LL.rows[4][2] + 0.06) * ppm);
+    g.font = `bold ${Math.round(mm(80))}px Arial`; g.textBaseline = 'bottom';
+    for (const [k, , v] of LL.rows) { const fwd = k === 'S' || k === 'T' || k === 'W'; const x0 = fwd ? xv : xv - sd * (mm(25) + mm(230)); g.fillRect(x0, Y(v), mm(230), mm(25)); g.textAlign = (fwd ? sd > 0 : sd < 0) ? 'left' : 'right'; g.fillText(k, fwd ? x0 + sd * mm(235) : x0 - sd * mm(5), Y(v) + mm(25)); } });
+  for (const sd of [1, -1]) { const pm = new THREE.MeshBasicMaterial({ map: tx(sd), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pm); put(PL, m, LBP / 2 + (W / 2 - 0.75), y0 + H / 2, sd, 0.035); }
+  if (V3.hullMat && V3.hullMat.userData.h101) V3.hullMat.userData.h101.uS.value = Ss;
+  try { lay3Apply(); } catch (e) {}
+}
+/* ---------- langit, awan, hujan, bintang, matahari ---------- */
+function hour101() {
+  const t = S101.tm; if (t === 'pagi') return 7; if (t === 'siang') return 12; if (t === 'sore') return 17.2; if (t === 'malam') return 21;
+  const m = String((S.info && S.info.time) || '').match(/(\d{1,2})[:.](\d{2})/); if (m) return +m[1] + +m[2] / 60; const d = new Date(); return d.getHours() + d.getMinutes() / 60;
+}
+function phase101(h) { return h < 4.5 || h >= 19 ? 'malam' : h < 6.5 ? 'subuh' : h < 15.5 ? 'siang' : h < 18 ? 'sore' : 'senja'; }
+function sky101Init() {
+  const THREE = V3.THREE, sc = V3.sc; if (V3.sky101) return; const K = V3.sky101 = { G: new THREE.Group() }; sc.add(K.G);
+  sc.traverse(o => { if (o.isHemisphereLight) K.hemi = o; if (o.isDirectionalLight) K.dir = o; });
+  const puff = canv101(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.6, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  K.cloud = new THREE.Group(); K.G.add(K.cloud); const rr = rnd98(21); K.cm = [];
+  for (let c = 0; c < 26; c++) { const cx = (rr() - 0.5) * 1100, cz = (rr() - 0.5) * 900 - 150, cy = 110 + rr() * 90, n = 5 + Math.floor(rr() * 6);
+    for (let k = 0; k < n; k++) { const m = new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }); K.cm.push(m); const s = new THREE.Sprite(m); const sz = 40 + rr() * 50; s.scale.set(sz * 1.6, sz, 1); s.position.set(cx + (rr() - 0.5) * 90, cy + (rr() - 0.5) * 18, cz + (rr() - 0.5) * 40); s.userData.c = c; K.cloud.add(s); } }
+  const sun = canv101(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 6, 64, 64, 62); r.addColorStop(0, 'rgba(255,250,220,1)'); r.addColorStop(0.25, 'rgba(255,236,150,1)'); r.addColorStop(0.5, 'rgba(255,210,90,.45)'); r.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  K.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sun, transparent: true, depthWrite: false, fog: false })); K.sun.scale.set(150, 150, 1); K.sun.renderOrder = -2; K.G.add(K.sun);
+  /* bintang */
+  { const n = 1600, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = rr() * Math.PI * 2, e = 0.08 + rr() * 1.45, r = 950; p.set([Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); K.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, transparent: true })); K.G.add(K.stars); }
+  K.moon = new THREE.Mesh(new THREE.SphereGeometry(14, 20, 14), new THREE.MeshBasicMaterial({ color: 0xf2f0e0, fog: false })); K.moon.position.set(-420, 380, -500); K.G.add(K.moon);
+  /* hujan */
+  { const n = 2600, p = new Float32Array(n * 6); K.rv = []; for (let i = 0; i < n; i++) { const x = (rr() - 0.5) * 420, y = rr() * 120, z = (rr() - 0.5) * 300; p.set([x, y, z, x - 0.4, y - 2.2, z], i * 6); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); K.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xbfd4e6, transparent: true, opacity: 0.55, fog: false })); K.G.add(K.rain); }
+}
+function sky101Sync() {
+  if (!V3.inited) return; sky101Init(); const THREE = V3.THREE, K = V3.sky101, h = hour101(), ph = phase101(h), wx = S101.wx;
+  const C = (a) => new THREE.Color(a);
+  const sky = { siang: '#8ec9ef', subuh: '#e7b98f', sore: '#f2a65a', senja: '#5b4a77', malam: '#0a1228' }[ph];
+  let bg = C(sky); if (wx === 'awan') bg.lerp(C(ph === 'malam' ? '#151a22' : '#7f878f'), 0.75); if (wx === 'hujan') bg.lerp(C(ph === 'malam' ? '#0c1016' : '#5d656d'), 0.85);
+  V3.sc.background = bg; V3.sc.fog = wx === 'cerah' && ph !== 'malam' ? null : new THREE.Fog(bg.getHex(), wx === 'hujan' ? 120 : 220, wx === 'hujan' ? 650 : 1100);
+  const day = { siang: 1, subuh: 0.6, sore: 0.75, senja: 0.4, malam: 0.14 }[ph] * (wx === 'cerah' ? 1 : wx === 'awan' ? 0.7 : 0.55);
+  if (K.hemi) { K.hemi.intensity = 0.85 * day + 0.08; K.hemi.color.set(ph === 'malam' ? '#8fa3d6' : ph === 'sore' ? '#ffd2a1' : '#ffffff'); }
+  if (K.dir) { K.dir.intensity = 0.75 * day * (wx === 'cerah' ? 1 : 0.45); K.dir.color.set(ph === 'sore' || ph === 'subuh' ? '#ffb36b' : ph === 'malam' ? '#9fb2e0' : '#ffffff'); }
+  /* matahari mengikuti jam (timur = haluan kanan… sekadar arah tetap), sebagian tertutup awan saat cerah ⛅ */
+  const el = Math.max(-0.2, Math.sin((h - 6) / 12 * Math.PI)), az = (h - 6) / 12 * Math.PI;
+  K.sun.position.set(Math.cos(az) * 800, 40 + el * 560, -520); K.sun.visible = wx === 'cerah' && ph !== 'malam' && ph !== 'senja';
+  K.sun.material.color.set(ph === 'sore' || ph === 'subuh' ? '#ffb070' : '#ffffff');
+  K.stars.visible = K.moon.visible = ph === 'malam' && wx !== 'hujan'; K.stars.material.opacity = wx === 'awan' ? 0.35 : 1;
+  const cc = wx === 'cerah' ? C('#ffffff') : wx === 'awan' ? C('#6e757c') : C('#4b5259'); if (ph === 'malam') cc.multiplyScalar(0.25); else if (ph === 'sore') cc.lerp(C('#ffc89a'), 0.35);
+  K.cloud.children.forEach(s => { const keep = wx !== 'cerah' || s.userData.c % 3 === 0 || s.userData.c === 1; s.visible = keep; s.material.color.copy(cc); s.material.opacity = wx === 'cerah' ? 0.95 : 0.85; s.position.y = wx === 'cerah' ? s.position.y : Math.min(s.position.y, 120); });
+  /* awan menutupi sebagian matahari saat cerah */
+  { const c1 = K.cloud.children.filter(s => s.userData.c === 1); const n = c1.length; c1.forEach((s, i) => { s.position.set(K.sun.position.x * 0.9 + (i - n / 2) * 28 + 40, K.sun.position.y * 0.9 - 30 + (i % 2) * 14, K.sun.position.z * 0.9 + 30); }); }
+  K.rain.visible = wx === 'hujan';
+  if (V3.wat) { const m = V3.wat.material; m.color.setHex(BF98[S98.on ? S98.bf : 0][1] ? 0x2F7FB8 : 0x8fd0ee).multiplyScalar(day < 0.3 ? 0.35 : wx !== 'cerah' ? 0.75 : 1); }
+  lights101Sync(ph, day);
+  const i = $('#s101Info'); if (i) i.textContent = `Jam ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')} → ${ph}${S101.tm === 'data' ? ' (dari jam di data)' : ''} · lampu ${V3.lt101 && V3.lt101.on ? 'menyala' : 'mati'} · status lampu: ${navMode101()}`;
+}
+/* ---------- lampu kapal (COLREG) ---------- */
+function navMode101() { if (S101.nav === 'tow') return 'menunda (towing)'; if (S101.nav === 'ditow') return 'ditunda (being towed)'; const m = S98.mode; return m === 'layar' ? 'berlayar (kapal tenaga)' : m === 'labuh' ? 'berlabuh' : m === 'sandar' ? 'sandar' : 'berlayar (kapal tenaga)'; }
+function lights101Init() {
+  const THREE = V3.THREE; if (V3.lt101) return; const L = V3.lt101 = { G: new THREE.Group(), n: {} }; V3.inner.add(L.G);
+  const glow = canv101(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const D = HULL.D, yR = D + 5 * 2.8; let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} xf = Math.min(xf, HULL.stem - 3.2);
+  const mk = (k, col, x, y, z, sz) => { const g = new THREE.Group(); g.position.set(x, y, z);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: col })));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sz || 6, sz || 6, 1); g.add(s); L.G.add(g); L.n[k] = g; return g; };
+  const W = 0xfff4d6, my = D + 6 * 2.8;
+  mk('mastF', W, xf, D + 13.45, 0); mk('mastA', W, 6.4, my + 6.7, 0);
+  mk('mastA2', W, 6.4, my + 4.7, 0);
+  mk('sideP', 0xff2a1a, 8.6, yR + 1.4, -10.55); mk('sideS', 0x22ff66, 8.6, yR + 1.4, 10.55);
+  mk('stern', W, -5.2, D + 2.2, 0); mk('tow', 0xffc21a, -5.2, D + 4.2, 0);
+  mk('ancF', W, HULL.stem - 0.5, D + 7.5, 0, 8); mk('ancA', W, -5.2, D + 3.0, 0.8, 8);
+  /* lampu geladak (sorot) */
+  L.deck = []; for (const [x, y, z] of [[xf, D + 11.9, 0], [62, D + 17, 0], [10.2, D + 3 * 2.8, 0]]) { const p = new THREE.PointLight(0xffe2a8, 0, 70, 1.6); p.position.set(x, y, z); V3.inner.add(p); L.deck.push(p); mk('dk' + L.deck.length, 0xffe2a8, x, y, z, 4); }
+  /* bola jangkar (siang, berlabuh) dan lampu jendela akomodasi */
+  L.ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a })); L.ball.position.set(xf + 0.1, D + 10.6, 0); V3.inner.add(L.ball);
+  L.win = []; V3.inner.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshBasicMaterial && m.map && m.map.image && m.map.image.width === 256 && m.map.image.height === 64 && o.geometry.type === 'PlaneGeometry') L.win.push(o); });
+  L.winLit = canv101(256, 64, g => { g.fillStyle = '#ffd77a'; for (let k = 0; k < 4; k++) g.fillRect(14 + k * 64, 16, 34, 30); g.fillStyle = 'rgba(255,240,190,.9)'; for (let k = 0; k < 4; k++) g.fillRect(20 + k * 64, 20, 10, 8); });
+  L.winLit.wrapS = THREE.RepeatWrapping;
+}
+function lights101Sync(ph, day) {
+  if (!V3.inited) return; lights101Init(); const L = V3.lt101, dark = day < 0.45 || ph === 'malam' || ph === 'senja';
+  L.on = S101.lamp === 'on' || (S101.lamp === 'auto' && dark);
+  const nm = navMode101(), set = {};
+  if (L.on) { if (/towing\)/.test(nm) && !/being/.test(nm)) Object.assign(set, { mastF: 1, mastA: 1, mastA2: 1, sideP: 1, sideS: 1, stern: 1, tow: 1 });
+    else if (/being/.test(nm)) Object.assign(set, { sideP: 1, sideS: 1, stern: 1 });
+    else if (nm === 'berlabuh') Object.assign(set, { ancF: 1, ancA: 1 });
+    else if (nm === 'sandar') {}
+    else Object.assign(set, { mastF: 1, mastA: 1, sideP: 1, sideS: 1, stern: 1 }); }
+  for (const k of Object.keys(L.n)) L.n[k].visible = !!set[k] || (L.on && /^dk/.test(k) && (nm === 'berlabuh' || nm === 'sandar' || dark));
+  const deckOn = L.on && (nm === 'berlabuh' || nm === 'sandar' || dark); L.deck.forEach(p => p.intensity = deckOn ? 1.3 : 0);
+  L.ball.visible = nm === 'berlabuh' && !dark;
+  for (const o of L.win) { if (!o.userData.map0) o.userData.map0 = o.material.map; if (L.on) { if (!o.userData.mapL) { o.userData.mapL = L.winLit.clone(); o.userData.mapL.needsUpdate = true; o.userData.mapL.repeat.copy(o.userData.map0.repeat); } o.material.map = o.userData.mapL; } else o.material.map = o.userData.map0; o.material.needsUpdate = true; }
+}
+/* ---------- horn kapal (bunyi panjang ±5 detik, disintesis) ---------- */
+function horn101(sec) {
+  try { if (V3.hornOn) return; const A = V3.ac101 = V3.ac101 || new (window.AudioContext || window.webkitAudioContext)(); if (A.state === 'suspended') A.resume();
+    const t = A.currentTime, d = sec || 5, out = A.createGain(), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.8; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.35, t + 0.25); out.gain.setValueAtTime(0.35, t + d - 0.6); out.gain.linearRampToValueAtTime(0, t + d);
+    lp.connect(out); out.connect(A.destination); const os = [];
+    for (const [fq, g0] of [[98, 0.5], [147, 0.35], [196, 0.18]]) { const o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(fq * 0.96, t); o.frequency.linearRampToValueAtTime(fq, t + 0.3); g.gain.value = g0; o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + 0.05); os.push(o); }
+    const v = A.createOscillator(), vg = A.createGain(); v.frequency.value = 5.5; vg.gain.value = 1.2; v.connect(vg); os.forEach(o => vg.connect(o.frequency)); v.start(t); v.stop(t + d);
+    V3.hornOn = true; setTimeout(() => { V3.hornOn = false; }, d * 1000); const b = $('#hornBtn'); if (b) { b.setAttribute('aria-pressed', 'true'); setTimeout(() => b.setAttribute('aria-pressed', 'false'), d * 1000); }
+  } catch (e) { console.warn('horn', e); }
+}
+/* ---------- UI ---------- */
+function ui101() {
+  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
+  const sea = $('#tgSea'); if (sea && !document.querySelector('[data-lay="dmark"]')) { sea.insertAdjacentHTML('afterend', '<button class="btn" data-lay="dmark" aria-pressed="true">Draft mark depan &amp; buritan</button><button class="btn" data-lay="plim" aria-pressed="true">Plimsoll mark</button>');
+    for (const k of ['dmark', 'plim']) document.querySelector(`[data-lay="${k}"]`).addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay[k] = V3.lay[k] === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
+  if (!$('#s101Row')) {
+    const ref = $('#s98Info') || hdr.lastElementChild;
+    ref.insertAdjacentHTML('beforebegin', `<div class="row v3row" id="s101Row"><span class="v3cap">Cuaca &amp; waktu</span>
+      <select class="btn" data-v101="wx" aria-label="Cuaca"><option value="cerah">Cerah ⛅</option><option value="awan">Berawan (mendung)</option><option value="hujan">Hujan</option></select>
+      <select class="btn" data-v101="tm" aria-label="Waktu"><option value="data">Waktu: ikuti jam di data</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="sore">Sore</option><option value="malam">Malam 🌃</option></select>
+      <select class="btn" data-v101="nav" aria-label="Status lampu navigasi"><option value="auto">Lampu navigasi: ikut kondisi (berlayar/berlabuh/sandar)</option><option value="tow">Lampu navigasi: menunda (towing)</option><option value="ditow">Lampu navigasi: ditunda (being towed)</option></select>
+      <select class="btn" data-v101="lamp" aria-label="Lampu"><option value="auto">Lampu: otomatis (nyala saat gelap)</option><option value="on">Lampu: nyala</option><option value="off">Lampu: mati</option></select>
+      <button class="btn" id="hornBtn" aria-pressed="false" title="Bunyi horn/suling kapal panjang">📯 Horn</button></div>`);
+    hdr.addEventListener('change', e => { const el = e.target.closest('[data-v101]'); if (!el) return; S101[el.dataset.v101] = el.value; sky101Sync(); setTimeout(uiCapture, 0); });
+    $('#hornBtn').addEventListener('click', () => horn101(5));
+  }
+  document.querySelectorAll('[data-v101]').forEach(el => { el.value = S101[el.dataset.v101]; });
+  if (!$('#s101Info')) { const i = $('#s98Info'); if (i) i.insertAdjacentHTML('afterend', '<div class="muted" id="s101Info" style="font-size:12px"></div>'); }
+}
+/* klik kapal (tanpa geser) = bunyi horn */
+function click101() {
+  if (!V3.inited || V3.c101) return; V3.c101 = 1; const el = V3.r.domElement; let p0 = null;
+  el.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
+  el.addEventListener('pointerup', e => { if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 5) return; const r = el.getBoundingClientRect(), THREE = V3.THREE, rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), V3.cam);
+    const hit = rc.intersectObject(V3.inner, true).find(h => h.object.visible && !h.object.isSprite); if (hit) horn101(5); });
+}
+function all101() { ui101(); if (!V3.inited) return; hull101(); marks101(); click101(); sky101Sync(); }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { all101(); } catch (e) { console.warn('v101', e); } }; }
+{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { if (V3.sky101) sky101Sync(); } catch (e) {} }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.w101 = Object.assign({}, S101); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const w = S.ui && S.ui.v3 && S.ui.v3.w101; if (w) Object.assign(S101, w); all101(); } catch (e) {} }; }
+/* hujan bergerak */
+(function () { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  const K = V3.sky101; if (!K || !K.rain.visible || !V3.el || !V3.el.offsetParent) return; const p = K.rain.geometry.attributes.position, a = p.array;
+  for (let i = 0; i < a.length; i += 6) { a[i + 1] -= 38 * dt; a[i + 4] -= 38 * dt; a[i] -= 6 * dt; a[i + 3] -= 6 * dt; if (a[i + 4] < -1) { a[i + 1] += 120; a[i + 4] += 120; a[i] += 0.0; } }
+  p.needsUpdate = true; if (K.cloud) K.cloud.position.x = (K.cloud.position.x + dt * 1.5) % 200; }; requestAnimationFrame(st); })();
+try { const w = S.ui && S.ui.v3 && S.ui.v3.w101; if (w) Object.assign(S101, w); all101(); } catch (e) { console.warn('v101 init', e); }
 </script>
 </body></html>
