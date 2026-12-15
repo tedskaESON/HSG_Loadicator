@@ -8318,4 +8318,97 @@ function wipeDlg() {
 try { const so = $('#bfAs'); if (so) { const nb = document.createElement('span'); nb.style.cssText = 'display:contents'; nb.innerHTML = '<button class="btn" id="bfReset">Mulai dari kosong…</button><button class="btn danger" id="bfWipe">Hapus data aplikasi…</button>'; so.after(nb); $('#bfReset').onclick = resetDlg; $('#bfWipe').onclick = wipeDlg; } } catch (e) {}
 try { if (sessionStorage.getItem(RESETK)) { sessionStorage.removeItem(RESETK); setTimeout(() => { fdlg('<h3 style="margin-top:0">✅ Isian sudah kosong</h3><p>Silakan mulai dari menu <b>Data</b> (info pelayaran), lalu Bayplan, Tangki, dan seterusnya. Isian sebelumnya ada di Berkas &gt; Lihat riwayat.</p><div class="row"><button class="btn pri" id="rsOk">Tutup</button></div>'); const d = $('#fdlg'); if (d) d.style.zIndex = '100000'; $('#rsOk').onclick = fclose; }, 900); } } catch (e) {}
 </script>
+<style>/* v85 susunan halaman Bayplan + tombol gulir melayang */
+#pcCard #podRec{max-width:none;overflow-x:auto;-webkit-overflow-scrolling:touch}@media (max-width:640px){#pcCard table.rec td.ks{min-width:170px}}#pcCard table.rec td.ks{white-space:normal;font-family:inherit;max-width:560px;text-align:left;font-size:12px;line-height:1.35;color:#5b2a00;min-width:220px}
+#pcCard table.rec th.ks{text-align:left;white-space:normal}#pcCard table.rec td.ks ul{margin:0;padding-left:16px}
+#destSum{overflow-x:auto;max-width:100%}#bpInHead{margin-top:14px}#bpInHead h2{margin:0}
+#bpGo{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:55;display:none;align-items:center;gap:6px;max-width:min(78vw,340px);padding:10px 14px;border:0;border-radius:999px;background:#0E6B62;color:#fff;font:600 13px/1.25 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer;text-align:left}
+#bpGo:hover{background:#0B5A52}#bpGo .ar{font-size:16px;line-height:1}#bpGo.pc{background:#8A4B00}
+body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+@media print{#bpGo{display:none!important}}
+</style>
+<script>/* v85 halaman Bayplan: urutan (1) judul, (2) muatan per tujuan, (3) rekap per tujuan dari bayplan, (4) pencocokan + keterangan selisih,
+   (5) ringkasan per bay, (6) tiga total tonase, (7) info lain, lalu input bayplan. Tombol gulir melayang: input → bay berikut → pencocokan. */
+(() => {
+  const q = s => document.querySelector(s), N = n => (+n || 0);
+  /* ---------- keterangan selisih di tabel pencocokan ---------- */
+  function ketSelisih() {
+    const by = bayByDest(), C = R.cargo, T = podTot(S.pod.filter(p => p.name || podBox(p)));
+    const B = { f20: 0, r20: 0, e20: 0, f40: 0, r40: 0, e40: 0 };
+    for (const o of Object.values(by)) { B.f20 += o.n20; B.r20 += o.r20; B.e20 += o.e20; B.f40 += o.n40; B.r40 += o.r40; B.e40 += o.e40; }
+    const M = { f20: N(T.f20), r20: N(T.frf), e20: N(T.e20), f40: N(T.f40), r40: N(T.frf40), e40: N(T.e40) };
+    const lim = { 20: String((window.MT_LIM || {}).s20 ?? 2.3).replace('.', ','), 40: String((window.MT_LIM || {}).s40 ?? 4.2).replace('.', ',') };
+    const per = sz => { const L = [], dF = M['f' + sz] - B['f' + sz], dE = M['e' + sz] - B['e' + sz], dR = M['r' + sz] - B['r' + sz];
+      if (dE > 0 && dF < 0) L.push(`${Math.min(dE, -dF)} box ${sz}' <b>empty</b> di manifest terbaca <b>full</b> di bayplan (berat &gt; ${lim[sz]} t). Periksa berat atau tulis EMPTY/MT di keterangan sel.`);
+      if (dE < 0 && dF > 0) L.push(`${Math.min(-dE, dF)} box ${sz}' <b>full</b> di manifest terbaca <b>empty</b> di bayplan (berat ≤ ${lim[sz]} t). Periksa berat atau tulis FULL di keterangan sel.`);
+      if (dR > 0 && (dF < 0 || dE < 0)) L.push(`${Math.min(dR, Math.max(-dF, -dE))} box RF ${sz}' belum ditandai RF di sel bayplan (terbaca kontainer biasa).`);
+      if (dR < 0 && (dF > 0 || dE > 0)) L.push(`${Math.min(-dR, Math.max(dF, dE))} sel bayplan ditandai RF ${sz}' padahal manifest mencatatnya bukan RF.`);
+      return L; };
+    const m20 = M.f20 + M.r20 + M.e20, m40 = M.f40 + M.r40 + M.e40, d20 = m20 - C.n20, d40 = m40 - C.n40, X = [];
+    if (d20 < 0 && d40 > 0) { const k = -d20 === 2 * d40 ? d40 : -d20 === d40 ? d40 : 0;
+      if (-d20 === 2 * d40) X.push(`Kemungkinan ${k} box 40' masih terbaca <b>2 box 20'</b> (berat diisi di dua bay ganjil). Isi berat di satu bay dan ketik X di bay pasangannya.`);
+      else if (-d20 === d40) X.push(`Kemungkinan ${k} box 40' terbaca <b>1 box 20'</b> (X belum diketik di bay pasangan).`);
+      else X.push(`Bayplan kelebihan ${-d20} box 20' dan kekurangan ${d40} box 40': periksa 40' yang terbaca sebagai 20' (X di bay pasangan).`); }
+    if (d20 > 0 && d40 < 0) X.push(`Bayplan kelebihan ${-d40} box 40' dan kekurangan ${d20} box 20': periksa 20' yang terbaca sebagai 40' (X berlebih di bay pasangan atau 20' diisi di bay genap).`);
+    const sisa = (d, sz) => { if (!d || (d20 * d40 < 0)) return ''; return d > 0 ? `${d} box ${sz}' di manifest belum ada di bayplan (belum diinput).` : `${-d} box ${sz}' di bayplan tidak ada di manifest (cek manifest atau sel berlebih).`; };
+    const r20 = d20 || per(20).length ? [...X, ...per(20), sisa(d20, 20)].filter(Boolean) : [], r40 = d40 || per(40).length ? [...X, ...per(40), sisa(d40, 40)].filter(Boolean) : [];
+    const tot = []; const un = by['–'] || { n: 0 }; if (un.n) tot.push(`${un.n} box di bayplan belum diberi tujuan.`);
+    for (const p of S.pod) { if (!p.name) continue; const b = (by[p.name] || { n: 0 }).n, m = podBox(p); if (b !== m) tot.push(`${esc(p.name)}: manifest ${m} · bayplan ${b} (${m - b > 0 ? 'kurang ' + (m - b) : 'lebih ' + (b - m)} di bayplan).`); }
+    for (const d of Object.keys(by)) if (d !== '–' && !S.pod.some(p => p.name === d)) tot.push(`Tujuan ${esc(d)} ada di bayplan (${by[d].n} box) tetapi tidak ada di manifest.`);
+    if (tot.length && T.bx === C.n20 + C.n40) tot.unshift('Total sama, tetapi per tujuan berbeda (tanda tujuan di sel bayplan perlu dicek):');
+    const teu = (T.teu - C.teu) ? ['Mengikuti selisih 20\' dan 40\' di atas (40\' = 2 TEU).'] : [];
+    return [r20, r40, tot, teu];
+  }
+  const ul = a => a.length ? (a.length === 1 ? a[0] : '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>') : '<span class="muted">—</span>';
+  if (typeof renderPod === 'function') { const _rp85 = renderPod; renderPod = function () { _rp85.apply(this, arguments); try {
+    const t = q('#podRec table.rec'); if (!t || t.dataset.ks) return; t.dataset.ks = 1; const K = ketSelisih(), tr = t.rows;
+    tr[0].insertAdjacentHTML('beforeend', '<th class="ks">Keterangan selisih</th>');
+    for (let i = 1; i < tr.length; i++) tr[i].insertAdjacentHTML('beforeend', `<td class="ks">${i <= 4 ? ul(K[i - 1] || []) : ''}</td>`);
+  } catch (e) { console.warn('v85 ket', e); } }; }
+  /* ---------- susunan halaman ---------- */
+  function arrange() {
+    const w = q('#v-bayplan .wrap'); if (!w) return;
+    let pc = q('#pcCard'); const rec = q('#podRec');
+    if (!pc && rec) { pc = document.createElement('div'); pc.className = 'card'; pc.id = 'pcCard'; pc.innerHTML = '<header><h3>Pencocokan loading list dengan input bayplan</h3><span class="muted">selisih dan dugaan penyebabnya</span></header>'; }
+    if (pc && rec && rec.parentElement !== pc) pc.appendChild(rec);
+    let ih = q('#bpInHead'); if (!ih) { ih = document.createElement('div'); ih.className = 'card'; ih.id = 'bpInHead'; ih.innerHTML = '<header><h2>Input bayplan</h2><span class="muted">Isi berat (ton) per sel. Tombol hijau di kanan bawah menggulir per bay.</span></header>'; }
+    const card = s => { const e = q(s); return e && e.closest('.card'); };
+    const top = [q('#docCard'), card('#tPod'), q('#cgCard'), pc, card('#tBay'), q('#t3A'), card('#bpKpi')].filter(Boolean);
+    const inp = [ih, q('#selBar'), q('#mkBar'), q('#bulkBar'), q('#bayGrid')].filter(Boolean);
+    const known = new Set([...top, ...inp]);
+    // kartu di dalam grid lama dikeluarkan dulu; sisanya (info lain) tetap urut di antara bagian atas dan input
+    const other = [];
+    for (const c of [...w.children]) { if (known.has(c)) continue; if (c.classList.contains('grid')) { const rest = [...c.children].filter(x => !known.has(x)); if (!rest.length) continue; other.push(c); } else other.push(c); }
+    const want = [...top, ...other, ...inp];
+    const cur = [...w.children].filter(c => !(c.classList.contains('grid') && ![...c.children].some(x => !known.has(x))));
+    if (want.length === cur.length && want.every((e, i) => e === cur[i]) && want.every(e => e.parentElement === w)) return;
+    want.forEach(e => w.appendChild(e));
+    for (const c of [...w.children]) if (c.classList.contains('grid') && !c.children.length) c.remove();
+  }
+  let pend = 0; const sched = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { arrange(); } catch (e) {} upd(); }); };
+  try { const w = q('#v-bayplan .wrap'); if (w) new MutationObserver(sched).observe(w, { childList: true }); const g = w && w.querySelector('.grid.g2'); if (g) new MutationObserver(sched).observe(g, { childList: true }); } catch (e) {}
+  /* ---------- tombol gulir melayang ---------- */
+  const btn = document.createElement('button'); btn.id = 'bpGo'; btn.type = 'button'; document.body.appendChild(btn);
+  const off = () => { let h = 0; const t = q('header.top'); if (t) h = Math.max(h, t.getBoundingClientRect().bottom); const a = q('#alarmBar'); if (a && getComputedStyle(a).display !== 'none') h = Math.max(h, a.getBoundingClientRect().bottom); return Math.max(0, h) + 8; };
+  const nm = g => { const t = ((g.querySelector('h2,h3') || {}).textContent || '').match(/\d+/g) || []; return t.length ? 'Bay ' + t.slice(0, 2).join('/') : 'bay'; };
+  let tgt = null;
+  function upd() {
+    const on = ACTIVE() === 'bayplan' && q('#bayGrid') && q('#bayGrid').children.length; btn.style.display = on ? 'flex' : 'none'; if (!on) return;
+    const G = [...q('#bayGrid').children].filter(g => g.offsetHeight > 0), y = off() + 24; if (!G.length) { btn.style.display = 'none'; return; }
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 6;
+    let i = -1; G.forEach((g, k) => { if (g.getBoundingClientRect().top <= y) i = k; });
+    if (i >= 0 && atEnd && i < G.length - 1 && G[G.length - 1].getBoundingClientRect().top < innerHeight) i = G.length - 1;
+    const pc = q('#pcCard');
+    if (i < 0) { tgt = G[0]; btn.className = ''; btn.innerHTML = `<span class="ar">⇣</span><span>Gulir ke input bayplan · ${nm(G[0])}</span>`; }
+    else if (i < G.length - 1) { tgt = G[i + 1]; btn.className = ''; btn.innerHTML = `<span class="ar">⇣</span><span>Gulir ke bay berikut · ${nm(G[i + 1])}</span>`; }
+    else { tgt = pc || q('#tPod'); btn.className = 'pc'; btn.innerHTML = '<span class="ar">⇡</span><span>Gulir ke pencocokan loading list</span>'; }
+    btn.setAttribute('aria-label', btn.textContent.replace(/^[⇣⇡]/, '').trim());
+  }
+  btn.onclick = () => { if (!tgt) upd(); if (!tgt) return; const y = tgt.getBoundingClientRect().top + scrollY - off(); scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); };
+  let sp = 0; addEventListener('scroll', () => { if (sp) return; sp = requestAnimationFrame(() => { sp = 0; upd(); }); }, { passive: true });
+  addEventListener('resize', sched); addEventListener('hashchange', () => setTimeout(sched, 60));
+  const ksCek = () => { try { const t = q('#podRec table.rec'); if (t && !t.dataset.ks && typeof R !== 'undefined' && R) renderPod(); } catch (e) {} };
+  setTimeout(() => { ksCek(); sched(); }, 0); setTimeout(() => { ksCek(); sched(); }, 800); addEventListener('hashchange', () => setTimeout(ksCek, 80));
+})();
+</script>
 </body></html>
