@@ -9821,8 +9821,11 @@ function wl100Build() {
   const G = new THREE.Group(); G.userData.lay = 'draft'; G.userData.key = key; V3.inner.add(G); V3.wl100 = G;
   const tt = Math.tan(Math.atan(R.trim / LBP) * ex), tl = Math.tan((R.listDeg || 0) * D2R * ex), dM = +R.dM;
   const yl = (x, z) => dM - (x - LBP / 2) * tt + z * tl;
-  const side = sd => { const pts = []; for (let x = HULL.aft; x <= HULL.stem + 0.01; x += 0.8) { let y = yl(x, 0), hw = hullSecHW(x, y); y = yl(x, sd * hw); hw = hullSecHW(x, y); if (hw > 0.05) pts.push(new THREE.Vector3(x, y, sd * (hw + 0.04))); } return pts; };
-  const m = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  const side = sd => { const pts = []; for (let x = HULL.aft; x <= HULL.stem + 0.01; x += 0.8) { let y = yl(x, 0), hw = hullSecHW(x, y); y = yl(x, sd * hw); hw = hullSecHW(x, y); if (hw > 0.05) pts.push(new THREE.Vector3(x, y, sd * (hw + 0.04))); }
+    /* v124: garis diteruskan sampai linggi haluan (melewati draft mark haluan), menyambung kiri-kanan */
+    if (pts.length) { let a = pts[pts.length - 1].x, b = Math.min(HULL.stem, a + 8); for (let k = 0; k < 24; k++) { const m = (a + b) / 2, y = yl(m, 0); if (hullSecHW(m, y) > 0.05) a = m; else b = m; } const y = yl(a, 0), hw = hullSecHW(a, y); pts.push(new THREE.Vector3(a, y, sd * (hw + 0.04))); pts.push(new THREE.Vector3(a + 0.12, y, 0)); }
+    return pts; };
+  const m = new THREE.MeshBasicMaterial({ color: 0x1E8FD0 }); /* v124: biru laut, sedikit lebih tua dari air laut */
   for (const sd of [1, -1]) { const p = side(sd); if (p.length > 3) G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), p.length * 2, 0.09, 6), m)); }
   const lab = (txt, x) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 7; g.strokeStyle = 'rgba(0,40,60,.9)'; g.strokeText(txt, 128, 32); g.fillStyle = '#7ff3ff'; g.fillText(txt, 128, 32);
@@ -11772,11 +11775,11 @@ function hold122() {
   for (const h of holes) {
     const sl = R.cargo.slots.filter(s => !s.deck && h.bays.includes(bn(s))); if (!sl.length) continue;
     const yTop = at((h.a + h.b) / 2).y, yb = Math.min(...sl.map(s => s.vcg)) - 1.295;
-    const W = Math.max(...sl.map(s => Math.abs(s.tcg))) + HWc + 0.32, Hh = yTop - yb, xm = (h.a + h.b) / 2, Lx = h.b - h.a, ym = yb + Hh / 2;
+    const W = Math.max(...sl.map(s => Math.abs(s.tcg))) + HWc + 0.32, Hh = yTop - 0.04 - yb, xm = (h.a + h.b) / 2, Lx = h.b - h.a, ym = yb + Hh / 2;
     /* lantai tank top, dinding samping, langit-langit bawah dek, sekat ujung */
     plate(xm, yb - 0.06, 0, Lx, 0.12, 2 * W, mT);
     for (const sd of [1, -1]) { plate(xm, ym, sd * W, Lx, Hh, 0.1, mW);
-      if (W > CZ + 0.05) plate(xm, yTop - 0.06, sd * (CZ + W) / 2, Lx, 0.12, W - CZ, mW);
+      if (W > CZ + 0.05) plate(xm, yTop - 0.1, sd * (CZ + W) / 2, Lx, 0.12, W - CZ, mW); /* 4 cm di bawah pelat deck: tidak berimpit (tidak kelap-kelip) */
       for (let x = h.a + 0.7; x < h.b - 0.3; x += 1.4) rb.box(x, ym, sd * (W - 0.1), 0.1, Hh, 0.14);
       rb.box(xm, yb + Hh * 0.5, sd * (W - 0.12), Lx, 0.12, 0.16); }
     for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1; plate(x, ym, 0, 0.1, Hh, 2 * W, mW); rb.box(x + sx * 0.1, yb + Hh * 0.5, 0, 0.16, 0.12, 2 * W); }
@@ -11803,9 +11806,11 @@ function hold122() {
   G.add(cy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })));
   G.add(sy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }))); G.add(sk.mesh(new THREE.MeshBasicMaterial({ color: 0x15181c })));
   G.add(ln.mesh(new THREE.MeshBasicMaterial({ color: 0xF4F4F0 })));
-  /* digambar setelah permukaan laut transparan agar air laut tidak terlihat di dalam palka */
-  G.traverse(o => { if (o.isMesh) { o.renderOrder = 1; if (!o.material.transparent) { o.material.transparent = true; o.material.opacity = 1; } } });
-  V3.inner.traverse(o => { if (o.isMesh && o.material && o.material.transparent && o.renderOrder === 0 && (o.userData.lay === 'lambung' || (o.parent && o.parent.userData.lay === 'lambung'))) o.renderOrder = 2; }); /* lambung tembus pandang digambar sesudah ruang palka */
+  /* stencil: piksel ruang palka ditandai 1, permukaan laut tidak digambar di atasnya (air laut tidak tampak di dalam palka) */
+  G.traverse(o => { if (o.isMesh && !o.material.transparent) { const m = o.material; m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } });
+  for (const o of V3.sc.children) if (o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width >= 400) { const m = o.material; m.stencilWrite = true; m.stencilWriteMask = 0; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.needsUpdate = true; }
+  /* lambung yang tergambar di depan ruang palka menghapus tanda stencil (laut tetap tampak di luar lambung) */
+  V3.inner.traverse(o => { if (o.isMesh && o.material && !o.material.isMeshBasicMaterial && (o.userData.lay === 'lambung' || (o.parent && o.parent.userData.lay === 'lambung'))) { const m = o.material; if (m.stencilWrite) return; m.stencilWrite = true; m.stencilRef = 0; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } });
   btn122(); if (typeof lay3Apply === 'function') try { lay3Apply(); } catch (e) {}
 }
 function deck122Apply() { const d = V3.deck112, q = V3.deck122; if (!d || !q || !q.full) return; const on = !(V3.lay && V3.lay.inhold === false); const want = on ? q.hole : q.full; if (d.geometry !== want) d.geometry = want; }
@@ -11823,7 +11828,7 @@ function person123(o) {
   const B = (w, h, d, m, x, y, z, p) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); (p || g).add(q); return q; };
   const Cap = (r1, r2, h, m, x, y, z, par) => { const q = new THREE.Group(); q.position.set(x, y, z); (par || g).add(q); const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 14, 1, true), m); q.add(c);
     const s1 = new THREE.Mesh(new THREE.SphereGeometry(r1, 14, 8), m); s1.position.y = h / 2; q.add(s1); const s2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 14, 8), m); s2.position.y = -h / 2; q.add(s2); return q; };
-  const PR = [[-0.05, 0.19], [0.05, 0.2], [0.16, 0.185], [0.26, 0.178], [0.38, 0.2], [0.48, 0.215], [0.56, 0.214], [0.62, 0.19], [0.655, 0.13], [0.67, 0.05]];
+  const PR = [[-0.05, 0.19], [0.05, 0.2], [0.16, 0.185], [0.26, 0.178], [0.38, 0.2], [0.48, 0.215], [0.56, 0.222], [0.61, 0.205], [0.645, 0.15], [0.67, 0.05]];
   const rAt = y => { for (let i = 0; i < PR.length - 1; i++) { const [y0, r0] = PR[i], [y1, r1] = PR[i + 1]; if (y >= y0 && y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return y < 0 ? PR[0][1] : PR[PR.length - 1][1]; };
   const Lathe = (y0, y1, k, m, close, par) => { const pts = []; if (close) pts.push(new THREE.Vector2(0.001, y0)); for (let i = 0; i <= 8; i++) { const y = y0 + (y1 - y0) * i / 8; pts.push(new THREE.Vector2(rAt(y) * k, y)); } if (close) pts.push(new THREE.Vector2(0.001, y1));
     const q = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), m); q.scale.set(0.66 * fat, 1, fat); m.side = THREE.DoubleSide; (par || g).add(q); return q; };
@@ -11834,7 +11839,7 @@ function person123(o) {
   if (o.strip) for (const y of [0.18, 0.4]) Lathe(y - 0.022, y + 0.022, 1.03, mt120(0xdfe6e9, { emissive: 0x333333 }), false, bd); /* garis reflektif wearpack */
   if (o.harness) { const hm = mt120(0xF2C200); for (const s of [1, -1]) B(0.3 * fat, 0.06, 0.06, hm, 0, 0.33, s * 0.12, bd).rotation.x = s * 0.5; Lathe(0.05, 0.11, 1.08, hm, false, bd); }
   if (o.ht) { B(0.05, 0.16, 0.08, dark, 0.06, 0.1, 0.23 * fat, bd); B(0.015, 0.12, 0.015, dark, 0.06, 0.24, 0.25 * fat, bd); }
-  const arms = []; for (const s of [1, -1]) { const a = new THREE.Group(); a.position.set(0, 0.58, s * 0.29 * fat); bd.add(a); Cap(0.064, 0.052, 0.52, suit, 0, -0.3, 0, a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), skin); h.position.y = -0.64; a.add(h); arms.push(a); }
+  const arms = []; for (const s of [1, -1]) { const a = new THREE.Group(); a.position.set(0, 0.56, s * 0.245 * fat); bd.add(a); const dl = new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 10), suit); dl.scale.set(1.05, 1.1, 0.95); a.add(dl); /* pangkal lengan menyatu dengan bahu */ Cap(0.064, 0.052, 0.52, suit, 0, -0.3, 0, a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), skin); h.position.y = -0.64; a.add(h); arms.push(a); }
   if (o.ep) for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.2), new THREE.MeshStandardMaterial({ map: ep120(o.ep) })); e.position.set(0, 0.645, s * 0.21 * fat); e.rotation.y = Math.PI / 2; bd.add(e); }
   const hd = new THREE.Group(); hd.position.y = 0.72; bd.add(hd); const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 12), skin); nk.position.y = -0.02; hd.add(nk);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), skin); head.position.y = 0.12; head.scale.set(1, 1.12, 0.95 + (fat - 1) * 0.6); hd.add(head);
@@ -11845,7 +11850,7 @@ function person123(o) {
   const smG = new THREE.TorusGeometry(0.03, 0.007, 4, 10, Math.PI), mS = new THREE.Mesh(smG, mt120(0x6b2b20)); mS.rotation.set(Math.PI / 2, Math.PI / 2, 0); mS.rotation.order = 'YXZ'; mS.position.set(0.117, -0.045, 0); F.add(mS);
   const mF = mS.clone(); mF.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mF.position.y = -0.075; F.add(mF);
   if (o.glasses) { for (const s of [1, -1]) B(0.012, 0.045, 0.055, mt120(0x111111, { roughness: 0.2 }), 0.13, 0.025, s * 0.045, F); B(0.012, 0.012, 0.03, bl, 0.13, 0.03, 0, F); }
-  if (o.helm) { const hm = mt120(o.helm, { roughness: 0.35 }); const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hm); h.position.y = 0.16; hd.add(h); B(0.36, 0.02, 0.32, hm, 0.03, 0.165, 0, hd);
+  if (o.helm) { const hm = mt120(o.helm, { roughness: 0.35 }); const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), hm); h.position.y = 0.16; h.scale.set(1.08, 0.95, 1); hd.add(h); const br = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.018, 28), hm); br.scale.set(0.17, 1, 0.158); br.position.set(0.012, 0.164, 0); hd.add(br); const pk = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.016, 20, 1, false, 0, Math.PI), hm); pk.scale.set(0.09, 1, 0.13); pk.rotation.y = Math.PI / 2; pk.position.set(0.15, 0.163, 0); hd.add(pk); /* helm bulat: kubah + tepi lingkar + pet depan */
     if (o.logo) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.065), new THREE.MeshBasicMaterial({ map: logo120(), transparent: true })); l.position.set(0.14, 0.22, 0); l.rotation.set(0, Math.PI / 2, 0); l.rotateX(-0.45); hd.add(l); } }
   if (o.cap) { const wc = mt120(0xffffff, { roughness: 0.4 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.09, 18), wc); c.position.y = 0.26; hd.add(c); const bnd = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), bl); bnd.position.y = 0.205; hd.add(bnd);
     const v = B(0.1, 0.015, 0.2, bl, 0.15, 0.19, 0, hd); v.rotation.z = -0.25; B(0.01, 0.04, 0.06, mt120(0xE8B830, { metalness: 0.6, roughness: 0.3 }), 0.135, 0.23, 0, hd); }
@@ -11885,5 +11890,34 @@ function snap123(p) { const w = wk123(p); if (w) { p.y = w.y; p.z = w.z; } retur
     if (a.g.visible && wk123(a.pos)) for (let j = 0; j < i; j++) { const b = A[j]; if (b.g.visible && Math.abs(b.pos.y - a.pos.y) < 0.5 && Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) < 2.6 * r && Math.sign(b.pos.z) === Math.sign(a.pos.z)) { tgt = 0.9 * r; break; } }
     a.off123 = a.off123 || 0; const st = 1.4 * dt; a.off123 += Math.max(-st, Math.min(st, tgt - a.off123));
     if (a.off123 > 0.001) { a.g.position.z = a.pos.z - Math.sign(a.pos.z) * a.off123; } } }; }
+</script>
+<script>
+/* ====== v124: (1) garis air/draft biru laut, (2) lambung haluan dilebarkan halus agar ruang palka (InHold) di dalam lambung ====== */
+const _fl124 = flareY116;
+function base124(x, y) { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), bt = hullBot(x), bw = bt[0], yb = bt[1], bh = bt[2]; if (y < yb) return 0; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); return Math.min(bw + (hb - bw) * Math.sqrt(t), hb) + _fl124(x, y); }
+const EX124 = { t: null, x0: -5, dx: 0.5, nx: 271, dy: 0.2, ny: 0 };
+function ex124build() {
+  if (typeof R === 'undefined' || !R || !R.cargo || !R.cargo.slots || !R.cargo.slots.length || typeof PALKA104 === 'undefined') return null;
+  const D = HULL.D, LX = 7, LY = 2.5, bn = s => parseInt(String(s.bay).replace(/\D/g, ''), 10), cos = u => u >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * Math.max(0, u));
+  const P = []; for (const p of PALKA104) { const sl = R.cargo.slots.filter(s => !s.deck && (bn(s) === p.a || bn(s) === p.b)); if (!sl.length) continue;
+    const xs = sl.map(s => s.lcg); P.push({ W: Math.max(...sl.map(s => Math.abs(s.tcg))) + 1.219 + 0.32 + 0.3, xa: Math.min(...xs) - 3.25, xf: Math.max(...xs) + 3.25, yb: Math.min(...sl.map(s => s.vcg)) - 1.295 - 0.2 }); }
+  const ny = Math.ceil(D / EX124.dy) + 2, t = new Float32Array(EX124.nx * ny); EX124.ny = ny;
+  for (const p of P) { const smp = []; for (let x = p.xa; x <= p.xf + 1e-6; x += 0.5) smp.push(x);
+    const def = {}; const dAt = (x, y) => { const k = x.toFixed(2) + '|' + y.toFixed(2); return def[k] !== undefined ? def[k] : (def[k] = Math.max(0, p.W - base124(x, y))); };
+    for (let i = 0; i < EX124.nx; i++) { const x = EX124.x0 + i * EX124.dx; if (x < p.xa - LX || x > p.xf + LX) continue;
+      for (let j = 0; j < ny; j++) { const y = j * EX124.dy; if (y > D) continue; const yc = Math.max(p.yb, y), fy = y < p.yb ? cos((p.yb - y) / LY) : 1; if (!fy) continue;
+        const fd = y > D - 1.2 ? cos((y - (D - 1.2)) / 1.2) : 1; let m = 0;
+        for (const xp of smp) { const f = cos(Math.abs(x - xp) / LX); if (f) m = Math.max(m, dAt(xp, yc) * f); }
+        const v = m * fy * fd; if (v > t[i * ny + j]) t[i * ny + j] = v; } } }
+  /* penampang tetap melebar ke atas (tanpa benjolan): lebar total dibuat tidak turun terhadap tinggi */
+  for (let i = 0; i < EX124.nx; i++) { let run = 0, any = false; for (let j = 0; j < ny; j++) if (t[i * ny + j] > 0) { any = true; break; } if (!any) continue; const x = EX124.x0 + i * EX124.dx;
+    for (let j = 0; j < ny; j++) { const y = j * EX124.dy; if (y > D) break; const b = base124(x, y); if (b <= 0) continue; const tot = b + t[i * ny + j]; run = Math.max(run, tot); t[i * ny + j] = Math.max(0, run - b); if (y > D - 1.2) { const f = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (y - (D - 1.2)) / 1.2)); t[i * ny + j] *= f; } } }
+  return t;
+}
+function ex124(x, y) { if (!EX124.t) { EX124.t = ex124build(); if (!EX124.t) return 0; }
+  const fx = (x - EX124.x0) / EX124.dx, fy = y / EX124.dy, i = Math.floor(fx), j = Math.floor(fy), ny = EX124.ny; if (i < 0 || i >= EX124.nx - 1 || j < 0 || j >= ny - 1) return 0;
+  const u = fx - i, v = fy - j, T = EX124.t, a = T[i * ny + j], b = T[(i + 1) * ny + j], c = T[i * ny + j + 1], d = T[(i + 1) * ny + j + 1];
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; }
+flareY116 = function (x, y) { return _fl124(x, y) + ex124(x, y); };
 </script>
 </body></html>
