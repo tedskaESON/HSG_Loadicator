@@ -10274,8 +10274,8 @@ function bulw108(THREE, g) {
   { const w = hw(ax); out.box(ax - 0.01, y0 + H / 2, 0, 0.03, H, 2 * w); inn.box(ax + 0.05, y0 + H / 2, 0, 0.03, H, 2 * w); cap.box(ax + 0.02, y0 + H + 0.04, 0, 0.16, 0.08, 2 * w); }
   { const pts = []; for (let x = ax; x <= xe + 1e-6; x += 0.5) pts.push(new THREE.Vector2(x, hw(x) - 0.04)); for (let x = xe; x >= ax - 1e-6; x -= 0.5) pts.push(new THREE.Vector2(x, -(hw(x) - 0.04)));
     const tri = THREE.ShapeUtils.triangulateShape(pts, []), pp = []; for (const v of pts) pp.push(v.x, y0 + 0.03, v.y); const gd = new THREE.BufferGeometry(); gd.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gd.setIndex(tri.flat()); gd.computeVertexNormals();
-    LB.add(new THREE.Mesh(gd, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.85, side: THREE.DoubleSide }))); } /* lantai poop deck (hijau pine) */
-  LB.add(out.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); LB.add(inn.mesh(new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7 }))); LB.add(cap.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 })));
+    LB.add(new THREE.Mesh(gd, new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.85, side: THREE.DoubleSide }))); } /* lantai poop deck (hijau Caledon) */
+  LB.add(out.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); LB.add(inn.mesh(new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.7 }))); LB.add(cap.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 })));
   /* panama chock: lubang lonjong berbingkai di dinding bulwark */
   const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
   const chock = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, y0 + 0.55, z); q.rotation.y = ry; LB.add(q);
@@ -10292,7 +10292,7 @@ function bow108(THREE, g) {
     if (sd > 0) quad(P(a, 0), P(b, 0), P(b, 1), P(a, 1)); else quad(P(b, 0), P(a, 0), P(a, 1), P(b, 1)); }
   { const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); gm.computeVertexNormals();
     LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6, side: THREE.FrontSide })));
-    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7, side: THREE.BackSide }))); }
+    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.7, side: THREE.BackSide }))); }
   { const cp = boxMerge(THREE); for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; wall108(cp, a, sd * (hw(a) + fl), b, sd * (hw(b) + fl), D + Hb - 0.02, 0.06, 0.12); }
     LB.add(cp.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); }
   /* platform ujung haluan setinggi bulwark (1,2 m): bentuk bulan sabit, depan ±1 m, sisi dalam ±2 m */
@@ -10302,10 +10302,10 @@ function bow108(THREE, g) {
   const contour = [...outer, ...inner].map(([x, z]) => new THREE.Vector2(x, z)), tri = THREE.ShapeUtils.triangulateShape(contour, []), pp = [];
   for (const v of contour) pp.push(v.x, yP, v.y);
   { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gp.setIndex(tri.flat()); gp.computeVertexNormals();
-    RL.add(new THREE.Mesh(gp, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7, side: THREE.DoubleSide }))); }
+    RL.add(new THREE.Mesh(gp, new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.7, side: THREE.DoubleSide }))); }
   { const ed2 = boxMerge(THREE); for (let i = 0; i < inner.length - 1; i++) { const [a1, b1] = inner[i], [a2, b2] = inner[i + 1]; wall108(ed2, a1, b1, a2, b2, yP - 0.25, 0.25, 0.06); }
     for (const sd of [1, -1]) { ed2.box(126.4, D + 0.6, sd * 0.55, 0.12, 1.2, 0.12); } /* tiang penopang */
-    RL.add(ed2.mesh(new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7 }))); }
+    RL.add(ed2.mesh(new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.7 }))); }
   /* pagar lengkung 1 m di tepi luar platform (±5 m) */
   { const rb = boxMerge(THREE), pts = []; for (let x = xb - 0.1; x <= tip - 0.05; x += 0.45) pts.push([x, -(ed(x) - 0.05)]); pts.push([tip - 0.02, 0]); for (let x = tip - 0.05; x >= xb - 0.1; x -= 0.45) pts.push([x, ed(x) - 0.05]);
     railLine(rb, pts, yP, 0.9); RL.add(rb.mesh(new THREE.MeshStandardMaterial({ color: 0xE8E8E8, roughness: 0.5 }))); }
@@ -10381,7 +10381,7 @@ var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
-  const mach = M(0x1F5C46), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
+  const mach = M(0x01796F), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G);
   const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = z > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(q); /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
     const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
@@ -10475,7 +10475,7 @@ function breakwater110(THREE, g) {
 var WL111 = { x: 116.6, z: 2.6, hx: 118.6, hz: 3.2, gx: 117.85 };
 function windlass111(THREE, g) {
   const fc = HULL.D + 2.6, M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
-  const mach = M(0x1F5C46), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
+  const mach = M(0x01796F), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G); const CH = new THREE.Group(); CH.userData.lay = 'jangkar'; g.add(CH);
   const add = (p, m, x, y, z) => { m.position.set(x, y, z); p.add(m); return m; };
   for (const sd of [1, -1]) { const z = sd * WL111.z, x = WL111.x, gy = fc + 0.6;
@@ -10547,7 +10547,7 @@ function walk112(THREE, g) {
 }
 { const _as112 = addSuper; addSuper = function (THREE, g) { _as112.apply(this, arguments); try { mast112(THREE, g); } catch (e) { console.warn('v112 mast', e); } }; }
 { const _bc112 = buildCranes; buildCranes = function (THREE, g) { _bc112.apply(this, arguments); try { walk112(THREE, g); } catch (e) { console.warn('v112 walk', e); }
-    try { g.traverse(o => { const m = o.material; if (o.isMesh && m && !o.userData.deck112 && m.transparent && Math.abs(m.opacity - 0.25) < 1e-3 && m.color && m.color.getHex() === 0x8c9a9a) { o.userData.deck112 = true; m.color.setHex(0x01796F); V3.deck112 = o; } }); } catch (e) {} }; }
+    try { g.traverse(o => { const m = o.material; if (o.isMesh && m && !o.userData.deck112 && m.transparent && Math.abs(m.opacity - 0.25) < 1e-3 && m.color && m.color.getHex() === 0x8c9a9a) { o.userData.deck112 = true; m.color.setHex(0x1F5C46); V3.deck112 = o; } }); } catch (e) {} }; }
 { const _u = update3; update3 = function () { _u.apply(this, arguments); try { const d = V3.deck112; if (d) { const see = !!V3.showTank; d.material.opacity = see ? 0.3 : 0.94; d.material.depthWrite = !see; d.material.needsUpdate = true; } } catch (e) {} }; }
 </script>
 <script>
