@@ -6355,7 +6355,7 @@ document.addEventListener('keydown', e => {
 function pasteMatrix(M, td, force, src) {
   ensureMeta(); const tb = td.closest('table'), rowsT = [...tb.rows]; let r0 = rowsT.indexOf(td.parentElement), c0 = td.cellIndex, nr = M.length, nc = Math.max(...M.map(r => r.length)), tile = false;
   if (SEL.on && SEL.tb === tb && r0 >= SEL.r0 && r0 <= SEL.r1 && c0 >= SEL.c0 && c0 <= SEL.c1) { r0 = SEL.r0; c0 = SEL.c0; const sr = SEL.r1 - SEL.r0 + 1, sc = SEL.c1 - SEL.c0 + 1; if ((sr > nr || sc > nc) && sr % nr === 0 && sc % nc === 0) { tile = true; nr = sr; nc = sc; } }
-  const h = M.length, items = [], over = [], lost = [], cut = src === 'clip' && CLIP.cut || new Set();
+  const h = M.length, items = [], over = [], lost = [], cut = (src === 'clip' || src === 'ton') && CLIP.cut || new Set();
   for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
     const x = (M[i % h] || [])[j % (M[i % h] || []).length] || null, tr = rowsT[r0 + i], t = tr && tr.cells[c0 + j], inp = t && t.querySelector('input[data-c]'), has = x && x.v != null && x.v !== '';
     if (!inp) { if (has && !tile) lost.push({ k: x.k, v: x.v }); continue; } if (!x) continue;
@@ -6370,7 +6370,7 @@ function pasteMatrix(M, td, force, src) {
   }
   snapUndo(tile ? `tempel ke ${items.length} sel` : 'tempel'); let n = 0; const done = new Set();
   for (const { inp, k, x } of items) { if (x.v == null || x.v === '') delete S.slots[k]; else S.slots[k] = x.v; inp.value = x.v ?? ''; if (src === 'clip') { if (x.m) S.meta[k] = clone(x.m); else delete S.meta[k]; } done.add(k); n++; }
-  if (src === 'clip' && CLIP.cut) { for (const k of CLIP.cut) if (!done.has(k)) { delete S.slots[k]; delete S.meta[k]; const i = $(`#bayGrid input[data-c="${k}"]`); if (i) i.value = ''; } CLIP.cut = null; CLIP.keys = null; try { clipMark(); clipBar(); } catch (e) {} }
+  if ((src === 'clip' || src === 'ton') && CLIP.cut) { for (const k of CLIP.cut) if (!done.has(k)) { delete S.slots[k]; if (src === 'clip') delete S.meta[k]; const i = $(`#bayGrid input[data-c="${k}"]`); if (i) i.value = ''; } CLIP.cut = null; CLIP.keys = null; try { clipMark(); clipBar(); } catch (e) {} }
   $$('#bayGrid input').forEach(paintCell); save(); schedule(); renderDestSum();
   toast59(`Tempel: ${n} sel${tile ? ' (mengisi semua sel terpilih)' : ''}${lost.length ? `, ${lost.length} tidak muat` : ''}. Ctrl+Z untuk urungkan.`, 'ok');
 }
@@ -6410,7 +6410,7 @@ document.addEventListener('paste', e => {
   const td = inSel ? selTopTd() : (t.inp ? t.inp.closest('td') : curBayTd()); if (!td) return;
   e.preventDefault(); e.stopImmediatePropagation(); if (t.kb) { const b = kbBox(); setTimeout(() => b.blur(), 0); }
   if (!SEL.on) selSet(td, td);
-  if (internal) pasteMatrix(CLIP.rows, td, false, 'clip'); else pasteMatrix(textMatrix(txt), td, false, 'ext');
+  if (internal) pasteMatrix(CLIP.rows, td, false, CLIP.ton ? 'ton' : 'clip'); else pasteMatrix(textMatrix(txt), td, false, 'ext');
 }, true);
 /* menu Salin bawaan browser (klik kanan di luar sel) tetap mengisi salinan sel */
 document.addEventListener('copy', e => { const ae = document.activeElement; if (ae && ae.id === 'kb59') return; const t = kbTarget(); if (!t || t.inp || !SEL.on) return; if (copySel()) { try { e.clipboardData.setData('text/plain', CLIP.sig); } catch (er) {} e.preventDefault(); } }, true);
@@ -6467,7 +6467,7 @@ function selAddArea() { /* simpan area aktif (atau sel yang sedang diklik) sebag
 { const _pm61 = pasteMatrix; pasteMatrix = function (M, td, force, src) {
   if (!SELX.length || !SEL.on || !td.classList.contains('sel')) return _pm61.apply(this, arguments);
   ensureMeta(); const h = M.length, w = Math.max(...M.map(r => r.length)), areas = SELX.concat([{ tb: SEL.tb, r0: SEL.r0, r1: SEL.r1, c0: SEL.c0, c1: SEL.c1 }]).filter(A => A.tb && A.tb.isConnected);
-  const items = [], over = [], lost = [], cut = src === 'clip' && CLIP.cut || new Set(), used = new Set();
+  const items = [], over = [], lost = [], cut = (src === 'clip' || src === 'ton') && CLIP.cut || new Set(), used = new Set();
   for (const A of areas) {
     const sr = A.r1 - A.r0 + 1, sc = A.c1 - A.c0 + 1, tile = sr % h === 0 && sc % w === 0, nr = tile ? sr : h, nc = tile ? sc : w, rowsT = [...A.tb.rows];
     for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
@@ -6483,7 +6483,7 @@ function selAddArea() { /* simpan area aktif (atau sel yang sedang diklik) sebag
   }
   snapUndo(`tempel ke ${items.length} sel (${areas.length} area)`); const done = new Set();
   for (const { inp, k, x } of items) { if (x.v == null || x.v === '') delete S.slots[k]; else S.slots[k] = x.v; inp.value = x.v ?? ''; if (src === 'clip') { if (x.m) S.meta[k] = clone(x.m); else delete S.meta[k]; } done.add(k); }
-  if (src === 'clip' && CLIP.cut) { for (const k of CLIP.cut) if (!done.has(k)) { delete S.slots[k]; delete S.meta[k]; const i = $(`#bayGrid input[data-c="${k}"]`); if (i) i.value = ''; } CLIP.cut = null; CLIP.keys = null; try { clipMark(); clipBar(); } catch (e) {} }
+  if ((src === 'clip' || src === 'ton') && CLIP.cut) { for (const k of CLIP.cut) if (!done.has(k)) { delete S.slots[k]; if (src === 'clip') delete S.meta[k]; const i = $(`#bayGrid input[data-c="${k}"]`); if (i) i.value = ''; } CLIP.cut = null; CLIP.keys = null; try { clipMark(); clipBar(); } catch (e) {} }
   $$('#bayGrid input').forEach(paintCell); save(); schedule(); renderDestSum();
   toast59(`Tempel: ${items.length} sel di ${areas.length} area${lost.length ? `, ${lost.length} tidak muat` : ''}. Ctrl+Z untuk urungkan.`, 'ok');
 }; }
@@ -8546,6 +8546,116 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     inner.style.transform = 'scale(' + sc + ')'; inner.style.marginLeft = Math.max(0, (aw - best.nw * sc) / 2) + 'px'; bx.dataset.sc = sc.toFixed(3); bx.dataset.cols = best.c;
   };
   fitPages = function () { const r = base.apply(this, arguments); try { document.querySelectorAll('#rpt .fitbox').forEach(fitGrid); } catch (e) {} return r; };
+})();
+</script>
+<style id="v91cm">/* v91: menu klik kanan sel bayplan (rute, satu kolom keterangan, hapus & salin terpilih), pop-up tempel kecil, alarm ringkas */
+#cmenu .rtb{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+#cmenu .rtc{border:2px solid transparent;border-radius:7px;padding:4px 8px;font:800 12px Arial;color:#fff;cursor:pointer;text-shadow:0 0 2px #0008}
+#cmenu .rtc.on{border-color:#111;box-shadow:0 0 0 2px #fff inset}
+#cmenu .rtc.rt0{background:#ECEFF1;color:#37474F;text-shadow:none;border-color:#B0BEC5}
+#cmenu .rtc.rt0.on{border-color:#111}
+#cmenu .rtw{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:2px}
+#cmenu .rtw input[type=color]{width:34px;height:24px;padding:0;border:1px solid #0003;border-radius:5px;background:none}
+#cmenu .cmgp{border-top:1px solid #0002;padding-top:6px;margin-top:6px}
+#cmenu .cmgp>b{display:block;font-size:11.5px;color:var(--muted,#5A6A70);margin-bottom:4px}
+#cmenu .cmgp .cmbs{display:flex;gap:5px;flex-wrap:wrap}
+#cmenu .cmgp .btn{padding:5px 8px;font-size:12px}
+#hzd{background:rgba(0,0,0,.45)!important;animation:none!important;padding:16px}
+#hzd .hzb{max-width:420px;border:4px solid #111;border-radius:12px;box-shadow:0 0 0 4px #FFD400,0 10px 30px rgba(0,0,0,.35);max-height:80vh}
+#hzd .hzt{font-size:15px;padding:8px 10px}
+#hzd .hzc{font-size:13px;padding:8px 12px}#hzd .hzc p{margin:4px 0}
+#hzd .hza{padding:8px 12px 12px;gap:8px}#hzd button{padding:9px;font-size:13px;border-width:2px}
+#crit .rkdbtn{display:block;width:100%;margin:0 0 10px;padding:10px;border:2px solid currentColor;border-radius:8px;background:#fff;color:#B3261E;font:800 14px Arial;cursor:pointer}
+#crit .rkdet[hidden]{display:none}
+</style>
+<script>/* v91: menu klik kanan sel bayplan.
+   - Pilihan tujuan diganti RUTE berkode pelabuhan (asal-tujuan, mis. SUB-PAL) dari tabel Muatan per tujuan; warna rute = warna tujuan (bisa diubah di menu).
+     Data sel tetap menyimpan nama tujuan (meta.d), jadi semua perhitungan, rekap, dan laporan tidak berubah.
+   - Keterangan muatan + komentar jadi satu kolom (disimpan di meta.c); kata FULL/EMPTY/MT di kolom itu tetap berlaku seperti di keterangan.
+   - Hapus terpilih: tonase saja, tanda muatan khusus saja, keterangan saja, rute saja, atau semua.
+   - Salin/tempel: semua data sel atau hanya tonase. */
+(function () {
+  function rtFrom(n) { let prev = String((S.info && S.info.pol) || '').trim(); for (const p of (S.pod || [])) { const to = String(p.name || '').trim(); if (!to) continue; const fr = String(p.org || '').trim() || prev; if (to === n) return fr; prev = to; } return ''; }
+  window.rtLbl = function (n) { if (!n) return ''; const a = rtFrom(n), pa = a ? pCode(a) : '', pb = pCode(n); return pa && pa !== pb ? pa + '-' + pb : pb; };
+  const KET_SEP = '\n';
+  function repaintAll() { try { $$('#bayGrid input').forEach(paintCell); } catch (e) {} try { renderDestSum(); } catch (e) {} try { if ($('#tPod')) renderPod(); } catch (e) {} try { renderMkBar(); } catch (e) {} }
+  function cleanMeta(k) { const m = S.meta[k]; if (m && !Object.keys(m).length) delete S.meta[k]; }
+  function codesOnly(t) { const P = parseT(t); return CT.filter(c => P.k[c[0]]).map(c => c[0]).join(' '); }
+  function done(label, n) { save(); schedule(); try { renderDestSum(); } catch (e) {} closeCm(); toast59(`${label}: ${n} sel. Ctrl+Z untuk urungkan.`, 'ok'); }
+
+  /* salin hanya tonase / tempel hanya tonase */
+  { const _cs = copySel; copySel = function () { CLIP.ton = 0; return _cs.apply(this, arguments); }; }
+  pasteAt = function (td, force) { if (!CLIP.rows) { toast59('Belum ada yang disalin.', 'bad'); return; } pasteMatrix(CLIP.rows, td, force, CLIP.ton ? 'ton' : 'clip'); };
+  function pasteTon(td) { if (!CLIP.rows) { toast59('Belum ada yang disalin.', 'bad'); return; } pasteMatrix(CLIP.rows, td, false, 'ton'); }
+  function copyTon(td, k, inSel, el) { cpApply('cp', td, k, inSel, el); if (!CLIP.rows) return; CLIP.ton = 1; CLIP.rows.forEach(r => r.forEach(x => { if (x) x.m = null; })); setTimeout(() => toast59(`Disalin ${CLIP.keys ? CLIP.keys.length : ''} sel: HANYA TONASE (warna, rute, tanda muatan khusus, dan keterangan sel tujuan tidak berubah saat ditempel).`, 'ok'), 0); }
+  { const _cc = clipCancel; clipCancel = function () { CLIP.ton = 0; return _cc.apply(this, arguments); }; }
+  { const _cd = clipDesc; clipDesc = function () { return _cd.apply(this, arguments) + (CLIP.ton ? ' · hanya tonase' : ' · semua data sel'); }; }
+
+  /* kata FULL / EMPTY / MT di kolom keterangan-komentar tetap menentukan empty/full */
+  { const _mt = isMtCell; isMtCell = function (k) {
+    const m = (S.meta && S.meta[k]) || {}; if (!m.c) return _mt(k); const v = S.slots[k]; if (typeof v !== 'number' || !(v > 0)) return false;
+    const tt = String(m.t || '').toUpperCase().split(/[\s,\/]+/); if (tt.includes('FULL')) return false;
+    const toks = String(m.c).replace(DOORPH, ' ').toUpperCase().split(/[\s,\/.;:()]+/).filter(Boolean);
+    if (toks.includes('FULL')) return false; if (toks.some(x => /^(EMPTY|MTY|MT|KOSONG)$/.test(x) || /^FT-?MT\d?$/.test(x))) return true; return _mt(k); }; }
+
+  const _ocm = openCm;
+  openCm = function (td, x, y) {
+    _ocm.apply(this, arguments); const el = $('#cmenu'); if (!el) return; const inp = td.querySelector('input'); if (!inp) return;
+    const k = inp.dataset.c, m = S.meta[k] || {}, P = parseT(m.t), inSel = SEL.on && td.classList.contains('sel');
+    const cg = $('#cmCargo', el), nt = $('#cmNote', el), ds = $('#cmDest', el);
+    /* satu kolom keterangan / komentar */
+    if (cg && nt) {
+      const lc = cg.closest('label'), ln = nt.closest('label'), val = [P.cargo, m.c || ''].filter(s => String(s).trim()).join(KET_SEP);
+      lc.style.display = 'none'; ln.style.display = 'none';
+      ln.insertAdjacentHTML('afterend', `<label class="cmf">Keterangan / komentar <span class="muted" style="font-weight:400">(arang, oli, FULL/EMPTY, pintu hadap depan, catatan…)</span><textarea id="cmKet" rows="2">${esc(val)}</textarea></label>`);
+      const kt = $('#cmKet', el), sync = () => { cg.value = ''; nt.value = kt.value; }; sync(); kt.addEventListener('input', sync);
+    }
+    /* rute berkode pelabuhan + warna */
+    if (ds) {
+      const ld = ds.closest('label'); ld.style.display = 'none'; const D = S.dests || [];
+      ld.insertAdjacentHTML('afterend', `<div class="cmf"><b>Rute</b> <span class="muted" style="font-weight:400">(dari tabel Muatan per tujuan: asal-tujuan)</span><div class="rtb">${D.map(d => `<button type="button" class="rtc${m.d === d.n ? ' on' : ''}" data-rt="${esc(d.n)}" style="background:${d.c}" title="${esc((rtFrom(d.n) || '?') + ' - ' + d.n)}">${esc(rtLbl(d.n))}</button>`).join('')}<button type="button" class="rtc rt0${m.d ? '' : ' on'}" data-rt="">Tanpa rute</button></div><div class="rtw" id="cmRtW"${m.d ? '' : ' hidden'}>Warna rute <b id="cmRtN">${esc(rtLbl(m.d))}</b><input type="color" id="cmRtCol" value="${esc(m.d ? dcol(m.d) : '#888888')}"></div></div>`);
+      el.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.rtc'); if (!b || !el.contains(b)) return; ev.preventDefault(); ev.stopPropagation(); ds.value = b.dataset.rt; $$('.rtc', el).forEach(q => q.classList.toggle('on', q === b));
+        const w = $('#cmRtW', el); w.hidden = !b.dataset.rt; if (b.dataset.rt) { $('#cmRtN', el).textContent = rtLbl(b.dataset.rt); $('#cmRtCol', el).value = dcol(b.dataset.rt); } }, true);
+      $('#cmRtCol', el).addEventListener('change', e => { const n = ds.value, d = (S.dests || []).find(q => q.n === n); if (!d) return; d.c = e.target.value; const b = el.querySelector(`.rtc[data-rt="${CSS.escape(n)}"]`); if (b) b.style.background = d.c; $$('#cmenu .dsd').forEach(q => { if (q.dataset.dd === n) q.style.background = d.c; }); save(); repaintAll(); });
+    }
+    /* label rute pada tombol rute massal */
+    $$('.dsx', el).forEach(bx => { const b = bx.querySelector(':scope > b'); if (b && /tujuan/.test(b.textContent)) b.textContent = 'Setel rute untuk:'; });
+    $$('.dsd', el).forEach(b => { if (b.dataset.dd) { b.textContent = rtLbl(b.dataset.dd); b.title = b.dataset.dd; } else b.textContent = 'Hapus rute'; });
+    { const sv = $('#cmSv', el); if (sv) { const l = sv.closest('label'); if (l && l.firstChild && l.firstChild.nodeType === 3) l.firstChild.textContent = 'Tampilkan keterangan / komentar'; } }
+    /* tombol: simpan, salin/tempel, hapus */
+    const cma = $('.cma', el);
+    if (cma) {
+      const has = !!CLIP.rows, ton = !!CLIP.ton;
+      cma.outerHTML = `<div class="cma"><button class="btn pri" data-a="ok">Simpan</button></div>
+      <div class="cmgp"><b>Salin / tempel</b><div class="cmbs"><button class="btn" data-a="cp" title="Tonase, rute, warna, tanda muatan khusus, keterangan">Salin semua data sel</button><button class="btn" data-a="cpt">Salin hanya tonase</button><button class="btn" data-a="ct">Potong</button>${has && !ton ? '<button class="btn" data-a="ps">Tempel semua data sel</button>' : ''}${has ? '<button class="btn" data-a="pst">Tempel hanya tonase</button>' : ''}${has ? '<button class="btn danger" data-a="cc">Batal salin</button>' : ''}</div>${has && ton ? '<div class="muted" style="font-size:11.5px;margin-top:3px">Salinan aktif hanya berisi tonase.</div>' : ''}</div>
+      <div class="cmgp"><b>Hapus</b><div class="cmbs"><button class="btn" data-a="dton" title="Rute, warna, tanda khusus, dan keterangan tetap">Hapus tonase</button><button class="btn" data-a="dkt" title="Hanya tanda muatan khusus (DG, RF, FR, …)">Hapus tanda khusus</button><button class="btn" data-a="dket">Hapus keterangan</button><button class="btn" data-a="drt">Hapus rute</button><button class="btn danger" data-a="wipe" title="Hapus tonase, rute, tanda khusus, dan keterangan">Hapus semua</button></div></div>`;
+    }
+    el.addEventListener('click', ev => {
+      const a = ev.target.dataset && ev.target.dataset.a; if (!['cpt', 'pst', 'dton', 'dkt', 'dket', 'drt'].includes(a)) return; ev.stopPropagation();
+      const targets = inSel ? selAllInputs().map(q => q.inp) : [inp]; ensureMeta();
+      if (a === 'cpt') { copyTon(td, k, inSel, el); closeCm(); return; }
+      if (a === 'pst') { closeCm(); pasteTon(td); return; }
+      if (a === 'dton') { snapUndo('hapus tonase'); let n = 0; for (const t of targets) { const kk = t.dataset.c; if (S.slots[kk] != null) n++; delete S.slots[kk]; t.value = ''; paintCell(t); } return done('Tonase dihapus (rute, warna, tanda khusus, keterangan tetap)', n); }
+      let n = 0; snapUndo(a === 'dkt' ? 'hapus tanda khusus' : a === 'dket' ? 'hapus keterangan' : 'hapus rute');
+      for (const t of targets) { const kk = t.dataset.c, mm = S.meta[kk]; if (!mm) continue;
+        if (a === 'dkt') { const c0 = codesOnly(mm.t); if (!c0) continue; const rest = parseT(mm.t).cargo; if (rest) mm.t = rest; else delete mm.t; n++; }
+        if (a === 'dket') { const rest = parseT(mm.t).cargo; if (!mm.c && !rest) continue; delete mm.c; const c0 = codesOnly(mm.t); if (c0) mm.t = c0; else delete mm.t; if (!mm.t) delete mm.sv; n++; }
+        if (a === 'drt') { if (!mm.d) continue; delete mm.d; n++; }
+        cleanMeta(kk); paintCell(t); }
+      done(a === 'dkt' ? 'Tanda muatan khusus dihapus' : a === 'dket' ? 'Keterangan dihapus' : 'Rute dihapus', n);
+    }, true);
+    if (!el.classList.contains('sheet')) el.style.top = Math.max(8, Math.min(y, innerHeight - el.offsetHeight - 10)) + 'px';
+  };
+
+  /* pop-up alarm: ringkas dulu, daftar lengkap setelah klik Periksa detail */
+  const _rp = renderPop;
+  renderPop = function (items) {
+    _rp.apply(this, arguments); const e = $('#crit'); if (!e) return; const ul = e.querySelector('.cbd > ul'); if (!ul) return; const why = e.querySelector('.cbd > .rkwhy');
+    const box = document.createElement('div'); box.className = 'rkdet'; ul.before(box); box.appendChild(ul); if (why) box.appendChild(why);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rkdbtn'; box.before(b);
+    const set = o => { POP.det = !!o; box.hidden = !o; b.textContent = o ? 'Sembunyikan detail ▴' : `Periksa detail · ${items.length} temuan terdeteksi ▾`; }; set(POP.det); b.onclick = () => set(!POP.det);
+  };
+  { const _cp = closePop; closePop = function () { POP.det = false; return _cp.apply(this, arguments); }; }
 })();
 </script>
 </body></html>
