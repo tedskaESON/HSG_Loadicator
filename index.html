@@ -11739,4 +11739,80 @@ function ui121() {
   try { if (CN121) cineTick121(dt); if (RC121) frame121(); } catch (e) { console.warn('v121', e); } }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v) Object.assign(S121, v); } catch (e) {}
 </script>
+<script>
+/* ===== v122: ruang palka 3D. Lubang palka dibuka pada pelat main deck, lalu di dalamnya dibuat dinding dalam dan lantai tank top ===== */
+const C122 = { wall: 0x9EA4A8, rib: 0x7D8489, top: 0x6B7176, guide: 0x3E4449 };
+function hold122() {
+  const THREE = window.THREE, d = V3.deck112, P4 = V3.pal104;
+  if (!THREE || !d || !P4 || !d.parent || d.userData.hole122) return;
+  const CZ = 8.35, holes = [];
+  for (const k in P4) { const q = P4[k], x1 = q.xh, x2 = q.xh - q.s * 2 * q.L; holes.push({ k, a: Math.min(x1, x2) + 0.13, b: Math.max(x1, x2) - 0.13, bays: q.bays }); }
+  if (!holes.length) return;
+  /* --- 1. pelat main deck dibangun ulang dengan lubang persegi di tiap palka --- */
+  const p = d.geometry.attributes.position.array, st = [];
+  for (let i = 0; i < p.length; i += 6) st.push({ x: p[i], y: p[i + 1], hb: Math.abs(p[i + 2]) });
+  const at = x => { for (let i = 0; i < st.length - 1; i++) { const A = st[i], B = st[i + 1]; if (x >= A.x && x <= B.x) { const t = B.x > A.x ? (x - A.x) / (B.x - A.x) : 0; return { x, y: A.y + (B.y - A.y) * t, hb: A.hb + (B.hb - A.hb) * t }; } } return null; };
+  for (const h of holes) for (const x of [h.a, h.b]) { const s = at(x); if (s) st.push(s); }
+  st.sort((a, b) => a.x - b.x);
+  const inHole = x => holes.some(h => x > h.a && x < h.b);
+  const dp = [], di = [], quad = (A, B, z0A, z1A, z0B, z1B) => { const n = dp.length / 3; dp.push(A.x, A.y, z0A, A.x, A.y, z1A, B.x, B.y, z1B, B.x, B.y, z0B); di.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (let i = 0; i < st.length - 1; i++) { const A = st[i], B = st[i + 1]; if (B.x - A.x < 1e-4) continue;
+    if (inHole((A.x + B.x) / 2)) { const ca = Math.min(CZ, A.hb), cb = Math.min(CZ, B.hb); quad(A, B, ca, A.hb, cb, B.hb); quad(A, B, -A.hb, -ca, -B.hb, -cb); }
+    else quad(A, B, -A.hb, A.hb, -B.hb, B.hb); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); g.setIndex(di); g.computeVertexNormals();
+  V3.deck122full = d.geometry; d.geometry = g; d.material.side = THREE.DoubleSide; d.userData.hole122 = true;
+  /* --- 2. ruang palka (InHold): ukuran dari data cell Bayplan --- */
+  V3.deck122 = { full: V3.deck122full || null, hole: g };
+  if (V3.hold122 && V3.hold122.parent) V3.hold122.parent.remove(V3.hold122);
+  const G0 = new THREE.Group(); G0.userData.lay = 'inhold'; G0.name = 'hold122'; V3.inner.add(G0); V3.hold122 = G0; const G = new THREE.Group(); G0.add(G); V3.hold122in = G;
+  const mW = new THREE.MeshStandardMaterial({ color: C122.wall, roughness: 0.85, side: THREE.DoubleSide }), mT = new THREE.MeshStandardMaterial({ color: C122.top, roughness: 0.9 });
+  const rb = boxMerge(THREE), cg = boxMerge(THREE), cy = boxMerge(THREE), sy = boxMerge(THREE), sk = boxMerge(THREE), ln = boxMerge(THREE), pd = boxMerge(THREE), bn = s => parseInt(String(s.bay).replace(/\D/g, ''), 10);
+  const plate = (cx, cy, cz, sx, sy, sz, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(cx, cy, cz); G.add(o); };
+  const HWc = 1.219, HLc = 3.029; /* setengah lebar & setengah panjang kontainer 20' */
+  for (const h of holes) {
+    const sl = R.cargo.slots.filter(s => !s.deck && h.bays.includes(bn(s))); if (!sl.length) continue;
+    const yTop = at((h.a + h.b) / 2).y, yb = Math.min(...sl.map(s => s.vcg)) - 1.295;
+    const W = Math.max(...sl.map(s => Math.abs(s.tcg))) + HWc + 0.32, Hh = yTop - yb, xm = (h.a + h.b) / 2, Lx = h.b - h.a, ym = yb + Hh / 2;
+    /* lantai tank top, dinding samping, langit-langit bawah dek, sekat ujung */
+    plate(xm, yb - 0.06, 0, Lx, 0.12, 2 * W, mT);
+    for (const sd of [1, -1]) { plate(xm, ym, sd * W, Lx, Hh, 0.1, mW);
+      if (W > CZ + 0.05) plate(xm, yTop - 0.06, sd * (CZ + W) / 2, Lx, 0.12, W - CZ, mW);
+      for (let x = h.a + 0.7; x < h.b - 0.3; x += 1.4) rb.box(x, ym, sd * (W - 0.1), 0.1, Hh, 0.14);
+      rb.box(xm, yb + Hh * 0.5, sd * (W - 0.12), Lx, 0.12, 0.16); }
+    for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1; plate(x, ym, 0, 0.1, Hh, 2 * W, mW); rb.box(x + sx * 0.1, yb + Hh * 0.5, 0, 0.16, 0.12, 2 * W); }
+    /* per row: dasar terendah, pedestal bila dasar row lebih tinggi dari tank top, cell guide di kedua sekat ujung, garis & label row */
+    const rows = {}; for (const s of sl) { const r = rows[s.row] = rows[s.row] || { tcg: s.tcg, bot: 1e9, bays: {} }; r.bot = Math.min(r.bot, s.vcg - 1.295);
+      const k = bn(s); const q = r.bays[k] = r.bays[k] || { x: s.lcg, y: 1e9 }; q.y = Math.min(q.y, s.vcg - 1.295); }
+    for (const rw in rows) { const r = rows[rw], z = r.tcg;
+      for (const k in r.bays) { const q = r.bays[k];
+        if (q.y > yb + 0.05) pd.box(q.x, (yb + q.y) / 2, z, 2 * HLc + 0.1, q.y - yb, 2 * HWc + 0.1); /* pedestal / tank top bertingkat */
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const x = q.x + ex * 2.87, zz = z + ez * 1.1; sy.box(x, q.y - 0.035, zz, 0.34, 0.07, 0.24); sk.box(x, q.y - 0.03, zz, 0.2, 0.075, 0.07); }
+        ln.box(q.x, q.y + 0.006, z, 2 * HLc - 0.8, 0.01, 0.08); }
+      const gy0 = r.bot, gh = yTop - 0.15 - gy0;
+      for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1;
+        for (const ez of [-1, 1]) { const zc = z + ez * (HWc + 0.06), xc = x + sx * 0.14;
+          cg.box(xc, gy0 + gh / 2, zc, 0.16, gh, 0.03); cg.box(x + sx * 0.07, gy0 + gh / 2, zc + ez * 0.07, 0.03, gh, 0.16); /* siku cell guide */
+          cy.box(xc + sx * 0.06, yTop - 0.45, zc + ez * 0.06, 0.22, 0.5, 0.22); } /* entry guide atas */
+        cg.box(x + sx * 0.06, yTop - 0.9, z, 0.12, 0.14, 2 * HWc + 0.3); } /* palang penghubung antar guide */
+      const lb = yText104(THREE, 'ROW ' + rw.replace(/^O/, '0'), 2.0, 0.55); lb.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+      const xs = Object.values(r.bays).sort((a, b) => b.x - a.x)[0]; lb.position.set(xs.x + HLc - 0.55, xs.y + 0.02, z); G.add(lb); }
+    const t = yText104(THREE, 'PALKA ' + h.k + ' · INHOLD', 6.5, 1.0); t.position.set(h.b - 0.1, yb + Hh * 0.72, 0); t.rotation.y = -Math.PI / 2; G.add(t);
+  }
+  G.add(rb.mesh(new THREE.MeshStandardMaterial({ color: C122.rib, roughness: 0.8 })));
+  G.add(pd.mesh(mT)); G.add(cg.mesh(new THREE.MeshStandardMaterial({ color: C122.guide, roughness: 0.6 })));
+  G.add(cy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })));
+  G.add(sy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }))); G.add(sk.mesh(new THREE.MeshBasicMaterial({ color: 0x15181c })));
+  G.add(ln.mesh(new THREE.MeshBasicMaterial({ color: 0xF4F4F0 })));
+  /* digambar setelah permukaan laut transparan agar air laut tidak terlihat di dalam palka */
+  G.traverse(o => { if (o.isMesh) { o.renderOrder = 1; if (!o.material.transparent) { o.material.transparent = true; o.material.opacity = 1; } } });
+  V3.inner.traverse(o => { if (o.isMesh && o.material && o.material.transparent && o.renderOrder === 0 && (o.userData.lay === 'lambung' || (o.parent && o.parent.userData.lay === 'lambung'))) o.renderOrder = 2; }); /* lambung tembus pandang digambar sesudah ruang palka */
+  btn122(); if (typeof lay3Apply === 'function') try { lay3Apply(); } catch (e) {}
+}
+function deck122Apply() { const d = V3.deck112, q = V3.deck122; if (!d || !q || !q.full) return; const on = !(V3.lay && V3.lay.inhold === false); const want = on ? q.hole : q.full; if (d.geometry !== want) d.geometry = want; }
+{ const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); try { deck122Apply(); } catch (e) {} }; }
+function btn122() { const tg = document.querySelector('[data-lay="coam"]'); if (tg && !document.querySelector('[data-lay="inhold"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="inhold" aria-pressed="true" title="Ruang palka: dinding, tank top, cell guide per row, socket sepatu kontainer">InHold (ruang palka)</button>');
+  document.querySelector('[data-lay="inhold"]').addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.inhold = V3.lay.inhold === false; lay3Apply(); setTimeout(uiCapture, 0); }); lay3Apply(); } }
+btn122();
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { hold122(); if (V3.hold122in) V3.hold122in.visible = !V3.showTank; } catch (e) { console.warn('hold122', e); } }; }
+</script>
 </body></html>
