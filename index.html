@@ -10726,4 +10726,87 @@ function show114() {
 `; document.head.appendChild(st); })();
 setTimeout(() => { try { reloc114(); } catch (e) {} }, 0);
 </script>
+<style id="v115bk">#blkDlg{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#blkDlg .k{background:#fff;color:#111;border:4px solid #111;border-radius:12px;max-width:440px;width:100%;box-shadow:0 0 0 4px #FFD400,0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13.5px/1.45 system-ui,sans-serif}
+#blkDlg .h{background:repeating-linear-gradient(45deg,#FFD400 0 14px,#111 14px 28px);padding:8px 10px;text-align:center}#blkDlg .h b{background:#FFD400;color:#111;padding:2px 8px;border-radius:4px;font:800 15px Arial}
+#blkDlg .c{padding:10px 14px;max-height:55vh;overflow:auto}#blkDlg ul{margin:6px 0;padding-left:18px}#blkDlg li{margin:3px 0}
+#blkDlg .r{padding:0 14px 12px}#blkDlg button{width:100%;padding:9px;border:2px solid #111;border-radius:8px;background:#111;color:#FFD400;font:800 14px Arial;cursor:pointer}</style>
+<script>/* v115 (bayplan): pasangan 40' dan larangan muat.
+   - X = ujung kedua kontainer 40'. Pasangan bay: 01-03, 07-09, 11-13, 17-19, 21-23, 27-29, 31-33 (row dan tier sama). X boleh di bay mana pun dari pasangan;
+     berat di bay pasangannya otomatis terbaca 40' (sudah di cargoCalc). Data sel (rute, jenis, keterangan) otomatis disamakan antara sel berat dan sel X.
+   - Input DITOLAK (dikembalikan) dengan pemberitahuan bila membuat: X tanpa sel pasangan, ISO tank di palka, FT bermuatan di palka, apa pun di atas FT bermuatan,
+     dua 40' bertumpuk di palka row 06/08. Kondisi yang sudah ada saat berkas dibuka tidak ditolak (alarm tetap menandai).
+   - DG di palka: level alarm 2 atau 3 menurut kelas IMDG (ringkasan referensi di penjelasan alarm). */
+(function () {
+  const IDX = {}, COL = {}; for (const [k, s] of Object.entries(SLOT)) { IDX[s.bay + '|' + s.tier + '|' + s.row] = k; const ck = s.bay + '|' + s.row + '|' + (s.deck ? 'D' : 'H'); (COL[ck] = COL[ck] || []).push(k); }
+  for (const a of Object.values(COL)) a.sort((x, y) => +SLOT[x].tier - +SLOT[y].tier);
+  const bn = k => String(SLOT[k].bay).replace(/\D/g, '');
+  const partner = k => { const s = SLOT[k]; if (!s) return null; const pb = PAIRB[bn(k)]; return pb ? IDX['BAY ' + pb + '|' + s.tier + '|' + s.row] || null : null; };
+  window.pair40 = partner;
+  const isXv = v => typeof v === 'string' && v.trim().toUpperCase() === 'X', isW = v => typeof v === 'number' && v > 0, occV = v => isW(v) || isXv(v);
+  const above = k => { const s = SLOT[k], a = COL[s.bay + '|' + s.row + '|' + (s.deck ? 'D' : 'H')], i = a.indexOf(k); return i >= 0 ? a[i + 1] || null : null; };
+  const pos = k => { const s = SLOT[k]; return `Bay ${bn(k)} tier ${s.tier} row ${String(s.row).replace('O', '0')} (${s.deck ? 'O/D' : 'I/H'})`; };
+  const toks = m => String((m && m.t) || '').toUpperCase().split(/[\s,\/]+/).filter(Boolean);
+  const ftLoaded = m => toks(m).some(x => /^FT-/.test(x) && !/^FT-?MT\d?$/.test(x) || ['FT-TRUK', 'FT-EKS', 'FT-SP'].includes(CT_ALIAS[x]));
+  const isIso = m => toks(m).some(x => x === 'ISO' || CT_ALIAS[x] === 'ISO');
+  function viol(SL, ME) {
+    const v = {}, is40 = k => { const p = partner(k); return !!p && ((isW(SL[k]) && isXv(SL[p])) || (isXv(SL[k]) && isW(SL[p]))); };
+    for (const k of Object.keys(SL)) { const val = SL[k]; if (!occV(val) || !SLOT[k]) continue; const s = SLOT[k], m = ME[k];
+      if (isXv(val) && !partner(k)) v['np|' + k] = `${pos(k)}: X (40') tidak punya pasangan. Bay ${bn(k)} tidak berpasangan atau bay pasangannya tidak punya sel di tier/row ini.`;
+      if (!s.deck && isIso(m)) v['iso|' + k] = `${pos(k)}: ISO tank tidak boleh dimuat di dalam palka.`;
+      if (!s.deck && ftLoaded(m)) v['fth|' + k] = `${pos(k)}: flatrack bermuatan (${esc(cellCodes(m.t) || 'FT')}) tidak boleh di dalam palka.`;
+      if (ftLoaded(m)) { const a = above(k); if (a && occV(SL[a])) v['ftt|' + a] = `${pos(a)}: tidak boleh ada muatan di atas flatrack bermuatan (${pos(k)}).`; }
+      const r = String(s.row).replace('O', '0'); if (!s.deck && (r === '06' || r === '08') && is40(k) && isW(val)) { const a = above(k); if (a && is40(a)) v['h40|' + a] = `${pos(a)}: dua kontainer 40' bertumpuk di palka row ${r}. Di row 06/08 palka: tier bawah 20' (02-04-06), 40' HC hanya di lapis teratas.`; }
+    }
+    return v;
+  }
+  window.v115viol = () => viol(S.slots || {}, S.meta || {});
+  /* samakan data sel 40' (berat <-> X) */
+  const PS = {}; const J = o => JSON.stringify(o || {});
+  function pairSync() {
+    ensureMeta(); const done = new Set(); let ch = 0;
+    for (const k of Object.keys(S.slots)) { if (!isXv(S.slots[k]) || done.has(k)) continue; const p = partner(k); if (!p || !isW(S.slots[p])) continue; done.add(k); done.add(p);
+      const key = p + '|' + k, a = J(S.meta[p]), b = J(S.meta[k]); if (a === b) { PS[key] = { a, b }; continue; }
+      const pr = PS[key]; let fromW = true; if (pr) { if (a === pr.a && b !== pr.b) fromW = false; } else if (a === '{}') fromW = false;
+      const src = fromW ? S.meta[p] : S.meta[k], dst = fromW ? k : p; if (src && Object.keys(src).length) S.meta[dst] = clone(src); else delete S.meta[dst];
+      const n = J(S.meta[p]); PS[key] = { a: n, b: n }; ch++; const i = $(`#bayGrid input[data-c="${dst}"]`); if (i) try { paintCell(i); } catch (e) {} }
+    return ch;
+  }
+  window.v115pairSync = pairSync;
+  function dlg(list) {
+    let d = $('#blkDlg'); if (d) d.remove(); d = document.createElement('div'); d.id = 'blkDlg'; d.setAttribute('role', 'alertdialog');
+    d.innerHTML = `<div class="k"><div class="h"><b>⚠ TIDAK BISA DIMUAT</b></div><div class="c">Isian dibatalkan karena melanggar aturan muat:<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul></div><div class="r"><button type="button">MENGERTI</button></div></div>`;
+    document.body.appendChild(d); try { beep(); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    d.querySelector('button').onclick = () => d.remove();
+  }
+  let LAST = null, busy = false;
+  const _sv = save; save = function () {
+    if (busy || (typeof SVSWAP !== 'undefined' && SVSWAP)) return _sv.apply(this, arguments);
+    busy = true;
+    try {
+      try { pairSync(); } catch (e) { console.warn('v115 pair', e); }
+      const now = viol(S.slots || {}, S.meta || {});
+      if (LAST) { const nu = Object.keys(now).filter(k => !LAST.v[k]);
+        if (nu.length) { S.slots = clone(LAST.slots); S.meta = clone(LAST.meta); try { refreshForms(); $$('#bayGrid input').forEach(paintCell); renderDestSum(); } catch (e) {} setTimeout(() => dlg(nu.map(k => now[k])), 0); busy = false; return _sv.apply(this, arguments); } }
+      LAST = { slots: clone(S.slots || {}), meta: clone(S.meta || {}), v: now };
+    } finally { busy = false; }
+    return _sv.apply(this, arguments);
+  };
+  { const _as = applyState; applyState = function () { LAST = null; const r = _as.apply(this, arguments); setTimeout(() => { try { LAST = { slots: clone(S.slots || {}), meta: clone(S.meta || {}), v: viol(S.slots || {}, S.meta || {}) }; } catch (e) {} }, 0); return r; }; }
+  try { LAST = { slots: clone(S.slots || {}), meta: clone(S.meta || {}), v: viol(S.slots || {}, S.meta || {}) }; } catch (e) {}
+  /* pemberitahuan ringan: X yang belum ada berat di pasangannya */
+  document.addEventListener('change', e => { const i = e.target; if (!i.matches || !i.matches('#bayGrid input[data-c]')) return; const k = i.dataset.c; setTimeout(() => { if (!isXv(S.slots[k])) return; const p = partner(k); if (p && !occV(S.slots[p])) toast59(`X di ${pos(k)}: isi berat kontainer 40' di Bay ${bn(p)} (row dan tier sama). Data sel otomatis disamakan.`, 'ok'); }, 50); });
+
+  /* DG di palka: level menurut kelas */
+  const LV3 = ['1', '2.1', '2.3', '3', '4.1', '4.2', '4.3', '5.1', '5.2', '6.1', '6.2', '7'], LV2 = ['2.2', '8', '9'];
+  const REF = ' <b>Referensi (ringkas, cek IMDG Code edisi berlaku):</b> (1) IMDG Code 7.1.3: kategori stowage A sampai E di kolom 16a Dangerous Goods List; untuk kapal kargo kategori A, B, E boleh di dek atau di bawah dek, kategori C dan D hanya di dek. (2) Ketentuan stowage di kolom yang sama, misalnya "clear of living quarters", "protected from sources of heat", dan "away from sources of heat", membatasi posisi dekat akomodasi, kamar mesin, genset, dan tangki panas (relevan untuk Bay 29, 31, 33). (3) SOLAS II-2 Reg. 19: ruang muat yang dipakai untuk DG harus punya Document of Compliance, ventilasi mekanis, deteksi kebakaran, dan pemadam tetap sesuai kelasnya; tanpa itu DG hanya di dek. (4) IMDG 7.2: segregasi antar kelas (away from, separated from, dst.). (5) Circular SIGAP perusahaan: DG diutamakan on deck, row terluar, mudah diawasi.';
+  const _df = dgFind; dgFind = function (kind) {
+    const r = _df.apply(this, arguments); if (!r) return r;
+    if (kind === 'hold') { const cl = r.dgItems.map(i => i.cls || '?'); const hi = cl.some(c => c === '?' || LV3.includes(c) || LV3.includes(String(c).split('.')[0]) && !LV2.includes(c));
+      r.lv = hi ? 3 : 2; r.why += ` Level ${r.lv}: ${hi ? 'ada kelas yang berisiko tinggi di ruang tertutup (gas mudah terbakar/beracun, cairan atau padatan mudah terbakar, self-heating, oksidator, peroksida, beracun, radioaktif) atau kelas belum diisi' : 'kelas berisiko lebih rendah di ruang tertutup (2.2, 8, 9), tetap perlu ventilasi dan pengawasan'}.` + REF; }
+    if (kind === 'aft') r.why += REF;
+    return r;
+  };
+})();
+</script>
 </body></html>
