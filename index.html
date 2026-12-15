@@ -10550,4 +10550,86 @@ function walk112(THREE, g) {
     try { g.traverse(o => { const m = o.material; if (o.isMesh && m && !o.userData.deck112 && m.transparent && Math.abs(m.opacity - 0.25) < 1e-3 && m.color && m.color.getHex() === 0x8c9a9a) { o.userData.deck112 = true; m.color.setHex(0x01796F); V3.deck112 = o; } }); } catch (e) {} }; }
 { const _u = update3; update3 = function () { _u.apply(this, arguments); try { const d = V3.deck112; if (d) { const see = !!V3.showTank; d.material.opacity = see ? 0.3 : 0.94; d.material.depthWrite = !see; d.material.needsUpdate = true; } } catch (e) {} }; }
 </script>
+<script>
+/* ====== v113: rest boom ship crane di cross deck (antara Palka 2 & 3), tombol "Lihat 3D" di Bayplan, tombol pintas di Visual 3D + kembali ke posisi sebelumnya ====== */
+function restBoom113(THREE, g) {
+  const D = HULL.D, lc = n => { const a = R.cargo.slots.filter(s => s.deck && parseInt(String(s.bay).replace(/\D/g, ''), 10) === n).map(s => s.lcg); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
+  const x13 = lc(13), x17 = lc(17); if (x13 == null || x17 == null) return; const xa = x17 + 3.05, xb = x13 - 3.05, xc = (xa + xb) / 2, Lf = xb - xa, yR = D + 13.4 - 0.95;
+  const G = new THREE.Group(); G.userData.lay = 'restb'; g.add(G); const blk = new THREE.MeshStandardMaterial({ color: 0x15181f, roughness: 0.6 }), wh = new THREE.MeshStandardMaterial({ color: 0xF2F2F0, roughness: 0.5 });
+  const bm = boxMerge(THREE), wm = boxMerge(THREE);
+  for (const sd of [1, -1]) { const z = sd * CR.Zs, hw = hullSecHW(xc, D), zo = sd * (hw - 0.25), zi = sd * 8.5, yF = D + 2.25;
+    /* pondasi selebar cross deck, menyatu dengan stanchion ujung Palka 2 & 3 di sisi luar */
+    bm.box(xc, D + yF / 2 - D / 2 + 0.0, (zo + zi) / 2, Lf, yF - D, Math.abs(zo - zi));
+    bm.box(xc, yF + 0.06, (zo + zi) / 2, Lf + 0.3, 0.12, Math.abs(zo - zi) + 0.2);
+    /* tiang rest boom, mengecil ke atas */
+    const h = yR - yF, nS = 6; for (let k = 0; k < nS; k++) { const t0 = k / nS, t1 = (k + 1) / nS, w0 = 1.3 - 0.5 * t0, w1 = 1.3 - 0.5 * t1, y0 = yF + h * t0, y1 = yF + h * t1; const tgt = y1 > yR - 1.0 ? wm : bm;
+      if (y1 > yR - 1.0 && y0 < yR - 1.0) { bm.box(xc, (y0 + yR - 1.0) / 2, z, (w0 + w1) / 2, yR - 1.0 - y0, (w0 + w1) / 2); wm.box(xc, (yR - 1.0 + y1) / 2, z, (w0 + w1) / 2, y1 - (yR - 1.0), (w0 + w1) / 2); }
+      else tgt.box(xc, (y0 + y1) / 2, z, (w0 + w1) / 2, y1 - y0, (w0 + w1) / 2); }
+    /* sadel (dudukan boom) putih di puncak */
+    wm.box(xc, yR + 0.08, z, 1.1, 0.16, 1.1); for (const dz of [-0.48, 0.48]) wm.box(xc, yR + 0.45, z + dz, 0.9, 0.6, 0.12);
+    /* penguat miring ke pondasi */
+    for (const dx of [-1, 1]) bm.seg(xc + dx * 0.4, yF + 0.1, z, xc + dx * (Lf / 2 - 0.2), yF + 0.1, z, 0.18); }
+  G.add(bm.mesh(blk)); G.add(wm.mesh(wh));
+}
+{ const _bc113 = buildCranes; buildCranes = function (THREE, g) { _bc113.apply(this, arguments); try { restBoom113(THREE, g); } catch (e) { console.warn('v113 rest', e); } }; }
+/* sembunyikan tiang rest lama (hanya muncul saat parkir) bila rest boom permanen ditampilkan */
+{ const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); try { if (V3.cr) for (const c of V3.cr) if (c.sp) c.sp.visible = false; } catch (e) {} }; }
+function ui113() {
+  const tg = document.querySelector('[data-lay="crane"]'); if (tg && !document.querySelector('[data-lay="restb"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="restb" aria-pressed="true">Rest boom crane</button>');
+    document.querySelector('[data-lay="restb"]').addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.restb = V3.lay.restb === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
+}
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { ui113(); } catch (e) {} }; }
+/* ---------- navigasi pintas dengan riwayat "kembali" ---------- */
+var NAV113 = [];
+(function () {
+  const css = document.createElement('style'); css.textContent = `
+#nv113{position:fixed;right:12px;z-index:56;display:none;flex-direction:column;gap:5px;align-items:flex-end}
+#nv113 .tg{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:min(92vw,640px)}
+#nv113 button,#bp3d113,#bk113{border:0;border-radius:999px;padding:7px 12px;font:600 12.5px/1.2 system-ui,sans-serif;color:#fff;background:#0E6B62;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+#nv113 button.alt{background:#1F4E79}#nv113 button.bk,#bk113{background:#8A4B00}#nv113 .tog{background:#334}
+#nv113.min .tg{display:none}
+#bp3d113{position:fixed;z-index:55;display:none;bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:10px 14px;font-size:13px;background:#334155}
+body.hasBn #bp3d113{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#bk113{position:fixed;left:12px;z-index:56;display:none;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+body.hasBn #bk113{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+@media print{#nv113,#bp3d113,#bk113{display:none!important}}`; document.head.appendChild(css);
+  const off = () => { let h = 0; const t = document.querySelector('header.top'); if (t) h = Math.max(h, t.getBoundingClientRect().bottom); const a = document.querySelector('#alarmBar'); if (a && getComputedStyle(a).display !== 'none') h = Math.max(h, a.getBoundingClientRect().bottom); return Math.max(0, h) + 8; };
+  const scrollToEl = (sel, tries) => { const el = typeof sel === 'function' ? sel() : document.querySelector(sel); if (!el || !el.offsetParent) { if ((tries || 0) < 12) setTimeout(() => scrollToEl(sel, (tries || 0) + 1), 150); return; }
+    scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - off()), behavior: 'smooth' }); };
+  const cur = () => (location.hash || '#ringkasan').replace('#', '');
+  window.go113 = (hash, sel) => { NAV113.push({ h: cur(), y: scrollY }); if (NAV113.length > 20) NAV113.shift(); if (cur() !== hash) location.hash = hash; setTimeout(() => sel ? scrollToEl(sel) : scrollTo({ top: 0, behavior: 'smooth' }), 260); upd(); };
+  window.back113 = () => { const p = NAV113.pop(); if (!p) return; if (cur() !== p.h) location.hash = p.h; setTimeout(() => scrollTo({ top: p.y, behavior: 'smooth' }), 300); setTimeout(upd, 400); };
+  const optRow = () => { const b = document.querySelector('#v-visual [data-lay="akom"]'); return b && b.closest('.row'); };
+  const nv = document.createElement('div'); nv.id = 'nv113'; nv.innerHTML = `<div class="tg">
+    <button type="button" data-n="opt" title="Gulir ke tombol pilihan tampilan 3D">⚙ Opsi 3D</button>
+    <button type="button" data-n="view" title="Gulir ke gambar 3D">⬒ Gambar 3D</button>
+    <button type="button" data-n="laut" class="alt" title="Laut, mode berlayar/berlabuh/sandar, cuaca & waktu">🌊 Laut & cuaca</button>
+    <button type="button" data-n="bp" class="alt" title="Buka halaman input bayplan">▦ Input bayplan</button>
+    <button type="button" data-n="tk" class="alt" title="Buka halaman input tangki">⛽ Input tangki</button>
+    <button type="button" data-n="port" class="alt" title="Isi pelabuhan, tanggal dan jam (dipakai siang/malam di 3D)">🕑 Pelabuhan & waktu</button>
+    <button type="button" data-n="crane" class="alt" title="Atur sudut boom ship crane">🏗 Ship crane</button>
+    <button type="button" data-n="back" class="bk" title="Kembali ke posisi sebelumnya">↩ Kembali</button></div><button type="button" data-n="min" class="tog" title="Sembunyikan/tampilkan tombol pintas">☰ Pintas</button>`;
+  document.body.appendChild(nv);
+  nv.addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; const n = b.dataset.n;
+    if (n === 'min') { nv.classList.toggle('min'); try { localStorage.setItem('hsgNv113', nv.classList.contains('min') ? '1' : ''); } catch (er) {} return; }
+    if (n === 'opt') { NAV113.push({ h: cur(), y: scrollY }); scrollToEl(optRow); }
+    else if (n === 'view') { NAV113.push({ h: cur(), y: scrollY }); scrollToEl('#v3d'); }
+    else if (n === 'laut') { NAV113.push({ h: cur(), y: scrollY }); scrollToEl(() => document.querySelector('#s98Row') || document.querySelector('#s101Row')); }
+    else if (n === 'bp') go113('bayplan', '#bayGrid');
+    else if (n === 'tk') go113('tangki', () => document.querySelector('#v-tangki input') && document.querySelector('#v-tangki input').closest('.card'));
+    else if (n === 'port') go113('data', () => { const i = document.querySelector('#in-pol') || document.querySelector('#in-time'); return i && i.closest('.card'); });
+    else if (n === 'crane') go113('setelan', () => document.querySelector('#bmRes') && document.querySelector('#bmRes').closest('.card'));
+    else if (n === 'back') back113(); upd(); });
+  try { if (localStorage.getItem('hsgNv113')) nv.classList.add('min'); } catch (e) {}
+  const b3 = document.createElement('button'); b3.id = 'bp3d113'; b3.type = 'button'; b3.textContent = '🧊 Lihat 3D'; b3.title = 'Lihat Visual 3D muatan'; document.body.appendChild(b3);
+  b3.onclick = () => go113('visual', '#v3d');
+  const bk = document.createElement('button'); bk.id = 'bk113'; bk.type = 'button'; document.body.appendChild(bk); bk.onclick = () => back113();
+  function upd() { const h = cur(); nv.style.display = h === 'visual' ? 'flex' : 'none'; nv.style.top = off() + 'px';
+    const bb = nv.querySelector('[data-n="back"]'); if (bb) bb.style.display = NAV113.length ? '' : 'none';
+    const go = document.querySelector('#bpGo'); const onBp = h === 'bayplan' && go && go.style.display !== 'none'; b3.style.display = onBp ? 'block' : 'none'; if (onBp) b3.style.right = (14 + go.offsetWidth + 8) + 'px';
+    const p = NAV113[NAV113.length - 1]; bk.style.display = h !== 'visual' && p ? 'block' : 'none'; if (p) bk.textContent = '↩ Kembali ke ' + ({ visual: 'Visual 3D', bayplan: 'Bayplan', tangki: 'Tangki', data: 'Data', setelan: 'Setelan' }[p.h] || p.h); }
+  let sp = 0; const sch = () => { if (sp) return; sp = requestAnimationFrame(() => { sp = 0; upd(); }); };
+  addEventListener('scroll', sch, { passive: true }); addEventListener('resize', sch); addEventListener('hashchange', () => setTimeout(sch, 80)); setInterval(sch, 1500); setTimeout(sch, 300);
+})();
+</script>
 </body></html>
