@@ -11815,4 +11815,75 @@ function btn122() { const tg = document.querySelector('[data-lay="coam"]'); if (
 btn122();
 { const _u = update3; update3 = function () { _u.apply(this, arguments); try { hold122(); if (V3.hold122in) V3.hold122in.visible = !V3.showTank; } catch (e) { console.warn('hold122', e); } }; }
 </script>
+<script>
+/* ====== v123: kru berbentuk tubuh orang (badan lengkung: pinggang-dada-bahu, lengan & kaki bulat, sepatu), langkah kaki menapak,
+   jalur patroli di atas walkway hitam-kuning (mengikuti lengkung lambung). Saat berpapasan, salah satu menepi keluar walkway. ====== */
+function person123(o) {
+  const THREE = V3.THREE, g = new THREE.Group(), fat = o.fat || 1, skin = mt120(0xC68E62), suit = mt120(o.suit), pants = mt120(o.pants || o.suit), dark = mt120(0x1a1a1a);
+  const B = (w, h, d, m, x, y, z, p) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); (p || g).add(q); return q; };
+  const Cap = (r1, r2, h, m, x, y, z, par) => { const q = new THREE.Group(); q.position.set(x, y, z); (par || g).add(q); const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 14, 1, true), m); q.add(c);
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(r1, 14, 8), m); s1.position.y = h / 2; q.add(s1); const s2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 14, 8), m); s2.position.y = -h / 2; q.add(s2); return q; };
+  const PR = [[-0.05, 0.19], [0.05, 0.2], [0.16, 0.185], [0.26, 0.178], [0.38, 0.2], [0.48, 0.215], [0.56, 0.214], [0.62, 0.19], [0.655, 0.13], [0.67, 0.05]];
+  const rAt = y => { for (let i = 0; i < PR.length - 1; i++) { const [y0, r0] = PR[i], [y1, r1] = PR[i + 1]; if (y >= y0 && y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return y < 0 ? PR[0][1] : PR[PR.length - 1][1]; };
+  const Lathe = (y0, y1, k, m, close, par) => { const pts = []; if (close) pts.push(new THREE.Vector2(0.001, y0)); for (let i = 0; i <= 8; i++) { const y = y0 + (y1 - y0) * i / 8; pts.push(new THREE.Vector2(rAt(y) * k, y)); } if (close) pts.push(new THREE.Vector2(0.001, y1));
+    const q = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), m); q.scale.set(0.66 * fat, 1, fat); m.side = THREE.DoubleSide; (par || g).add(q); return q; };
+  const hp = new THREE.Group(); hp.position.y = 0.92; g.add(hp); const legs = [];
+  for (const s of [1, -1]) { const l = new THREE.Group(); l.position.set(0, 0, s * 0.11 * fat); hp.add(l); Cap(0.088 * Math.sqrt(fat), 0.062, 0.8, pants, 0, -0.42, 0, l); const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark); sh.scale.set(0.15, 0.085, 0.075); sh.position.set(0.05, -0.91, 0); l.add(sh); const so = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.025, 14), dark); so.scale.set(0.15, 1, 0.075); so.position.set(0.05, -0.905, 0); l.add(so); legs.push(l); }
+  const bd = new THREE.Group(); hp.add(bd); Lathe(0.02, 0.67, 1, suit, true, bd); Lathe(-0.07, 0.09, 1.03, pants, true, bd);
+  if (o.vest) { Lathe(0.1, 0.6, 1.045, mt120(0xFF7A00, { emissive: 0x331500 }), false, bd); for (const y of [0.24, 0.42]) Lathe(y - 0.025, y + 0.025, 1.065, mt120(0xdfe6e9, { emissive: 0x444444 }), false, bd); }
+  if (o.strip) for (const y of [0.18, 0.4]) Lathe(y - 0.022, y + 0.022, 1.03, mt120(0xdfe6e9, { emissive: 0x333333 }), false, bd); /* garis reflektif wearpack */
+  if (o.harness) { const hm = mt120(0xF2C200); for (const s of [1, -1]) B(0.3 * fat, 0.06, 0.06, hm, 0, 0.33, s * 0.12, bd).rotation.x = s * 0.5; Lathe(0.05, 0.11, 1.08, hm, false, bd); }
+  if (o.ht) { B(0.05, 0.16, 0.08, dark, 0.06, 0.1, 0.23 * fat, bd); B(0.015, 0.12, 0.015, dark, 0.06, 0.24, 0.25 * fat, bd); }
+  const arms = []; for (const s of [1, -1]) { const a = new THREE.Group(); a.position.set(0, 0.58, s * 0.29 * fat); bd.add(a); Cap(0.064, 0.052, 0.52, suit, 0, -0.3, 0, a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), skin); h.position.y = -0.64; a.add(h); arms.push(a); }
+  if (o.ep) for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.2), new THREE.MeshStandardMaterial({ map: ep120(o.ep) })); e.position.set(0, 0.645, s * 0.21 * fat); e.rotation.y = Math.PI / 2; bd.add(e); }
+  const hd = new THREE.Group(); hd.position.y = 0.72; bd.add(hd); const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 12), skin); nk.position.y = -0.02; hd.add(nk);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), skin); head.position.y = 0.12; head.scale.set(1, 1.12, 0.95 + (fat - 1) * 0.6); hd.add(head);
+  const F = new THREE.Group(); F.position.y = 0.12; hd.add(F); const wh = mt120(0xffffff), bl = mt120(0x111111);
+  const brows = []; for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), wh); e.position.set(0.105, 0.025, s * 0.045); F.add(e); const p = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), bl); p.position.set(0.124, 0.025, s * 0.045); F.add(p); const b = B(0.012, 0.012, 0.05, mt120(0x2a1a10), 0.118, 0.07, s * 0.045, F); b.userData.s = s; brows.push(b); }
+  B(0.03, 0.035, 0.025, skin, 0.128, -0.005, 0, F);
+  const mN = B(0.01, 0.01, 0.05, mt120(0x6b2b20), 0.118, -0.055, 0, F), mO = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mt120(0x4a1010)); mO.scale.set(0.4, 0.8, 1.2); mO.position.set(0.112, -0.06, 0); F.add(mO);
+  const smG = new THREE.TorusGeometry(0.03, 0.007, 4, 10, Math.PI), mS = new THREE.Mesh(smG, mt120(0x6b2b20)); mS.rotation.set(Math.PI / 2, Math.PI / 2, 0); mS.rotation.order = 'YXZ'; mS.position.set(0.117, -0.045, 0); F.add(mS);
+  const mF = mS.clone(); mF.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mF.position.y = -0.075; F.add(mF);
+  if (o.glasses) { for (const s of [1, -1]) B(0.012, 0.045, 0.055, mt120(0x111111, { roughness: 0.2 }), 0.13, 0.025, s * 0.045, F); B(0.012, 0.012, 0.03, bl, 0.13, 0.03, 0, F); }
+  if (o.helm) { const hm = mt120(o.helm, { roughness: 0.35 }); const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hm); h.position.y = 0.16; hd.add(h); B(0.36, 0.02, 0.32, hm, 0.03, 0.165, 0, hd);
+    if (o.logo) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.065), new THREE.MeshBasicMaterial({ map: logo120(), transparent: true })); l.position.set(0.14, 0.22, 0); l.rotation.set(0, Math.PI / 2, 0); l.rotateX(-0.45); hd.add(l); } }
+  if (o.cap) { const wc = mt120(0xffffff, { roughness: 0.4 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.09, 18), wc); c.position.y = 0.26; hd.add(c); const bnd = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), bl); bnd.position.y = 0.205; hd.add(bnd);
+    const v = B(0.1, 0.015, 0.2, bl, 0.15, 0.19, 0, hd); v.rotation.z = -0.25; B(0.01, 0.04, 0.06, mt120(0xE8B830, { metalness: 0.6, roughness: 0.3 }), 0.135, 0.23, 0, hd); }
+  /* properti tangan kanan */
+  const R = arms[0], P = {}; const prop = (k, fn) => { const q = new THREE.Group(); q.position.y = -0.64; R.add(q); fn(q); q.visible = false; P[k] = q; };
+  prop('cig', q => { B(0.08, 0.014, 0.014, mt120(0xffffff), 0.04, 0, 0, q); B(0.014, 0.016, 0.016, mt120(0xff5a1a, { emissive: 0xff3300 }), 0.085, 0, 0, q); });
+  prop('broom', q => { const s = B(0.03, 1.35, 0.03, mt120(0xb08850), 0, -0.45, 0, q); B(0.12, 0.08, 0.45, mt120(0x6b4a2a), 0.0, -1.12, 0, q); q.rotation.z = 0.5; });
+  prop('roll', q => { B(0.03, 0.55, 0.03, mt120(0x888888), 0, -0.27, 0, q); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 10), mt120(0xf2f2f2)); r.rotation.x = Math.PI / 2; r.position.y = -0.56; q.add(r); });
+  prop('pole', q => { B(0.03, 3.2, 0.03, mt120(0xc0c0c0), 0, -1.5, 0, q); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 10), mt120(0xB03A2E)); r.rotation.x = Math.PI / 2; r.position.y = -3.1; q.add(r); });
+  prop('clip', q => { B(0.03, 0.3, 0.22, mt120(0x8b5a2b), 0.05, 0.1, 0, q); B(0.032, 0.25, 0.18, mt120(0xffffff), 0.055, 0.1, 0, q); });
+  const bn = new THREE.Group(); bn.position.set(0.17, 0.14, 0); hd.add(bn); for (const s of [1, -1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.14, 10), bl); c.rotation.z = Math.PI / 2; c.position.z = s * 0.04; bn.add(c); } bn.visible = false; P.binoc = bn;
+  const es = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); es.position.y = 2.45; es.scale.set(0.95, 0.57, 1); es.visible = false; g.add(es);
+  g.userData = { hp, bd, legs, arms, hd, brows, mN, mO, mS, mF, P, es, fat };
+  return g;
+}
+person120 = person123;
+/* kaki tumpu tetap menapak: pinggul turun sesuai sudut langkah */
+{ const _p = pose120; pose120 = function (A, k, t) { _p.apply(this, arguments); if (k === 'walk' || k === 'wp') { const u = A.g.userData, w = Math.sin(t * 7.5), th = 0.45 * Math.abs(w);
+  u.hp.position.y = 0.92 * Math.cos(th) + 0.005; } }; }
+/* jalur di walkway: titik di main deck, geladak Bay 01-03 dan poop digeser ke tengah walkway, lalu dipadatkan tiap 2 m */
+function wk123(p) { if (!p || typeof HULL === 'undefined') return null; const D = HULL.D, xs = typeof stepX110 === 'function' ? stepX110() : 99.2, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5, PP = D + (typeof POOP105 === 'number' ? POOP105 : 2.8);
+  const s = Math.sign(p.z) || 1;
+  if (Math.abs(p.y - D) < 0.05 && p.x > GEO97.xf + 1.0 && p.x < xs - 0.2 && Math.abs(p.z) >= 8.5) return { lv: 'm', y: D + 0.02, z: s * (hullSecHW(p.x, D) - 0.55) };
+  if (Math.abs(p.y - (D + 2.6)) < 0.05 && p.x > xs - 1.2 && p.x < xm && Math.abs(p.z) >= 7.5) return { lv: 'f', y: D + 2.62, z: s * (hullSecHW(Math.max(p.x, xs + 0.4), D + 2.6) - 0.55) };
+  if (Math.abs(p.y - PP) < 0.05 && p.x > -1.25 && p.x < GEO97.xf + 2.8 && Math.abs(p.z) >= 7.8) return { lv: 'p', y: D + 2.82, z: s * (hullSecHW(Math.min(p.x, GEO97.xf + 0.8), D + 2.8) - 0.55) };
+  return null; }
+function snap123(p) { const w = wk123(p); if (w) { p.y = w.y; p.z = w.z; } return p; }
+{ const _W = W; W = function (pts, sp) { const o = _W(pts, sp); try { const out = []; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], w0 = wk123(p);
+    if (i > 0) { const q = o.pts[i - 1], w1 = wk123(q); if (w0 && w1 && w0.lv === w1.lv && Math.sign(p.z) === Math.sign(q.z) && Math.abs(p.x - q.x) > 2.5) { const n = Math.floor(Math.abs(p.x - q.x) / 2);
+      for (let j = 1; j < n; j++) out.push(snap123(q.clone().lerp(p, j / n))); } }
+    out.push(snap123(p.clone())); }
+  o.pts = out; } catch (e) {} return o; }; }
+{ const _T = TP; TP = function (p, show) { return _T(p && p.clone ? snap123(p.clone()) : p, show); }; }
+/* berpapasan: yang datang belakangan menepi 0,9 m ke dalam (keluar walkway), lalu kembali */
+{ const _u = upd120; upd120 = function (dt) { _u.apply(this, arguments); if (!C120 || !C120.A || !C120.G || !C120.G.visible) return; const A = C120.A, r = S120.sz || 1;
+  for (let i = 0; i < A.length; i++) { const a = A[i]; let tgt = 0;
+    if (a.g.visible && wk123(a.pos)) for (let j = 0; j < i; j++) { const b = A[j]; if (b.g.visible && Math.abs(b.pos.y - a.pos.y) < 0.5 && Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) < 2.6 * r && Math.sign(b.pos.z) === Math.sign(a.pos.z)) { tgt = 0.9 * r; break; } }
+    a.off123 = a.off123 || 0; const st = 1.4 * dt; a.off123 += Math.max(-st, Math.min(st, tgt - a.off123));
+    if (a.off123 > 0.001) { a.g.position.z = a.pos.z - Math.sign(a.pos.z) * a.off123; } } }; }
+</script>
 </body></html>
