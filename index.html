@@ -9104,7 +9104,7 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   function kh() { const k = S.kh = S.kh || {}; if (!Array.isArray(k.cols)) k.cols = ['RF']; if (!Array.isArray(k.rows)) k.rows = []; for (const r of k.rows) { r.t = String(r.t || '').toUpperCase(); r.sz = SZ.includes(String(r.sz)) ? String(r.sz) : '20'; r.n = Math.max(0, Math.round(+r.n || 0)); if (r.pi == null) r.pi = -1; r.m = !!r.m; if (r.t && !k.cols.includes(r.t)) k.cols.push(r.t); } return k; }
   window.khCfg = kh;
   /* ukuran yang tampil per jenis: bawaan 20', ditambah dengan +; ukuran yang berisi data selalu tampil */
-  function khVis(t) { const k = kh(), z = (k.sz = k.sz || {}), has = SZ.filter(s => k.rows.some(r => r.t === t && r.sz === s && r.n > 0)); const v = SZ.filter(s => (z[t] || ['20']).includes(s) || has.includes(s)); return v.length ? v : ['20']; }
+  function khVis(t) { const k = kh(), z = (k.sz = k.sz || {}), has = SZ.filter(s => k.rows.some(r => r.t === t && r.sz === s && r.n > 0)); const v = SZ.filter(s => (z[t] || ['20']).includes(s) || has.includes(s)); return v.length ? v : ['20']; } window.khVis = khVis;
   const podOk = i => i >= 0 && S.pod && S.pod[i] && S.pod[i].name;
   const sumRows = (i, t, sz) => kh().rows.filter(r => r.pi === i && r.t === t && r.sz === sz).reduce((a, r) => a + r.n, 0);
   /* RF 20'/40' di p.frf/p.frf40 adalah acuan; baris RF disesuaikan */
@@ -9705,5 +9705,72 @@ function tick98(t, dt) {
 (function loop98() { let t0 = performance.now(), T = 0; const step = () => { requestAnimationFrame(step); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
   if (!V3.inited || !V3.s98 || !V3.el || !V3.el.offsetParent) return; T += dt; try { tick98(T, dt); } catch (e) { if (!V3.e98) { V3.e98 = 1; console.warn('v98 tick', e); } } }; requestAnimationFrame(step); })();
 try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea) { const ln = Object.assign({}, S98.ln, sea.ln || {}); Object.assign(S98, sea); S98.ln = ln; } sea98UI(); if (V3.inited) sea98Sync(); } catch (e) { console.warn('v98 init', e); }
+</script>
+<style id="v99pd">/* v99: rincian pencocokan manifest vs input bayplan per tujuan dan per jenis kontainer */
+#pcDet{grid-column:1/-1;margin-top:10px}#pcDet h4{margin:0 0 4px;font-size:14px}
+#pcDet .scroll{overflow-x:auto}#pcDet table{border-collapse:collapse;font-size:12px;min-width:100%}
+#pcDet th,#pcDet td{border:1px solid #D5DDE1;padding:3px 6px;text-align:right;white-space:nowrap}#pcDet th{background:#EEF3F5;font-size:10.5px;text-align:center}
+#pcDet th.g{background:#DDE8EC}#pcDet th.k{background:#FFF3E0;color:#7A3E00}#pcDet td.t,#pcDet th.t{text-align:left}
+#pcDet td.m{background:#FAFCFD}#pcDet td.b{border-right:2px solid #B8C7CE}#pcDet td.x{background:#FDECEA;color:#B3261E;font-weight:700}#pcDet td.ok{color:#1C7F47}
+#pcDet td.x small{display:block;font-size:10px;font-weight:600}
+#pcDet tr.sum td{font-weight:800;background:#F3F6F7}#pcDet tr.un td{color:#8A4B00;background:#FFF8EE}
+#pcDet .ket{font-size:12px;margin:6px 0 0;padding-left:18px}#pcDet .ket li{margin:2px 0}#pcDet .ket .w{color:#B3261E}
+</style>
+<script>/* v99: Pencocokan loading list: tabel rincian per tujuan. Setiap jenis kontainer dibagi dua kolom: Manifest (Muatan per tujuan) dan Bayplan (input sel).
+   Kolom muatan khusus mengikuti kolom Muatan khusus di tabel Muatan per tujuan. Di bawah: total, lalu keterangan selisih (belum ditandai tujuan, belum ditandai RF/DG, dst.). */
+(function () {
+  const KEY = { 'RF': 'RF', 'RF EMPTY': 'RF EMPTY', 'DG': 'C:DG', 'FT EMPTY': 'C:FT-MT', 'FT-TRUK': 'C:FT-TRUK', 'FT-EKS': 'C:FT-EKS', 'FT-SP': 'C:FT-SP', 'FR': 'C:FR', 'OD': 'C:OD', '21 FEET': 'C:21', 'ISO TANK': 'C:ISO', 'TRUK': 'C:TRUK', 'EKS': 'C:EKS', 'KAYU': 'C:KAYU', 'OFFICE': 'C:OFFICE' };
+  const isMtT = t => /EMPTY|(^|[\s-])MT($|[\s-])/.test(t);
+  function bpCount() {
+    const o = {}; let sz = {}; try { sz = szMap(); } catch (e) {} ensureMeta();
+    for (const [c, v] of Object.entries(S.slots || {})) { if (typeof v !== 'number' || !(v > 0)) continue; const sl = sz[c]; if (!sl) continue;
+      const m = S.meta[c] || {}, d = m.d || '–', s = sl.size === 40 ? '40' : '20', codes = cellCodes(m.t).split(' ').filter(Boolean), mt = isMtCell(c), a = (o[d] = o[d] || {}), inc = k => { a[k] = (a[k] || 0) + 1; };
+      inc('tot'); const rf = codes.includes('RF'); if (mt) inc('e' + s); else if (rf) inc('RF' + s); else inc('f' + s);
+      for (const cd of codes) { if (cd === 'RF') { if (mt) inc('RF EMPTY' + s); continue; } inc('C:' + cd + s); } }
+    return o;
+  }
+  function manRow(p, i) {
+    const R = (khCfg().rows || []).filter(r => r.pi === i && r.n), add = (pred, sz) => R.filter(r => pred(r) && (sz === '20' ? r.sz === '20' : r.sz !== '20') && !r.m && !(r.t === 'RF' || r.t === 'RF EMPTY')).reduce((a, r) => a + r.n, 0);
+    const rfE = sz => R.filter(r => r.t === 'RF EMPTY' && (sz === '20' ? r.sz === '20' : r.sz !== '20') && !r.m).reduce((a, r) => a + r.n, 0);
+    const o = { tot: podBox(p), f20: podN(p, 'f20') + add(r => !isMtT(r.t), '20'), f40: podN(p, 'f40') + add(r => !isMtT(r.t), '40'), e20: podN(p, 'e20') + add(r => isMtT(r.t), '20') + rfE('20'), e40: podN(p, 'e40') + add(r => isMtT(r.t), '40') + rfE('40') };
+    for (const r of R) { const k = r.t + '|' + r.sz; o[k] = (o[k] || 0) + r.n; }
+    o['RF|20'] = podN(p, 'frf'); o['RF|40'] = podN(p, 'frf40'); return o;
+  }
+  function cols() {
+    const C = [['tot', 'Total muatan', 'g'], ['f20', "Full 20'", 'g'], ['e20', "Empty 20'", 'g'], ['f40', "Full 40'", 'g'], ['e40', "Empty 40'", 'g']];
+    for (const t of (khCfg().cols || [])) for (const s of khVis(t)) C.push([t + '|' + s, `${t} ${s}'`, 'k']);
+    return C;
+  }
+  const bpKey = (key, bc) => { if (['tot', 'f20', 'f40', 'e20', 'e40'].includes(key)) return bc[key] || 0; const [t, s] = key.split('|'); if (s === '45') return null; const k = KEY[t] || ('C:' + t); return bc[k + s] || 0; };
+  function html() {
+    const BP = bpCount(), C = cols(), P = (S.pod || []).map((p, i) => [p, i]).filter(([p]) => p.name);
+    const rows = P.map(([p, i]) => ({ n: p.name, lab: (rtLbl(p.name) + ' · ' + podBase(p.name)), c: dcol(p.name), M: manRow(p, i), B: BP[p.name] || {} }));
+    for (const d of Object.keys(BP)) if (d !== '–' && !rows.some(r => r.n === d)) rows.push({ n: d, lab: podBase(d) + ' (tidak ada di manifest)', c: dcol(d), M: {}, B: BP[d] });
+    const un = BP['–']; if (un) rows.push({ n: '–', lab: 'Belum ditandai tujuan', c: '', M: {}, B: un, un: 1 });
+    const T = {}; for (const [k] of C) { T[k] = { m: 0, b: 0, bn: false }; for (const r of rows) { T[k].m += +r.M[k] || 0; const b = bpKey(k, r.B); if (b == null) T[k].bn = true; else T[k].b += b; } }
+    const cell = (m, b, isUn) => { if (b == null) return `<td class="m">${m || 0}</td><td class="b">—</td>`; const d = b - (m || 0); return `<td class="m">${isUn ? '' : (m || 0)}</td><td class="b ${isUn ? '' : d ? 'x' : 'ok'}">${b}${!isUn && d ? `<small>${d > 0 ? '+' : ''}${d}</small>` : ''}</td>`; };
+    let h = `<div class="scroll"><table><thead><tr><th class="t" rowspan="2">Rute · tujuan</th>${C.map(([k, l, g]) => `<th class="${g}" colspan="2">${esc(l)}</th>`).join('')}</tr><tr>${C.map(() => '<th>Manifest</th><th>Bayplan</th>').join('')}</tr></thead><tbody>`;
+    h += rows.map(r => `<tr${r.un ? ' class="un"' : ''}><td class="t"${r.c && !r.un ? ` style="border-left:5px solid ${r.c}"` : ''}>${esc(r.lab)}</td>${C.map(([k]) => cell(r.M[k], bpKey(k, r.B), r.un)).join('')}</tr>`).join('');
+    h += `<tr class="sum"><td class="t">Total (manifest | bayplan)</td>${C.map(([k]) => cell(T[k].m, T[k].bn && !T[k].b ? null : T[k].b, false)).join('')}</tr></tbody></table></div>`;
+    /* keterangan */
+    const K = [], nm = { f20: "Full 20'", e20: "Empty 20'", f40: "Full 40'", e40: "Empty 40'", tot: 'Total muatan' };
+    if (un) K.push(`<span class="w"><b>${un.tot} box belum ditandai tujuan</b> di sel bayplan (${[['f20', "F20'"], ['e20', "E20'"], ['f40', "F40'"], ['e40', "E40'"], ['RF20', "RF20'"], ['RF40', "RF40'"]].filter(([k]) => un[k]).map(([k, l]) => l + ' ' + un[k]).join(', ')}). Tandai lewat klik kanan sel atau Tujuan massal.</span>`);
+    for (const [k, l] of C) { const t = T[k]; if (t.bn && /\|45$/.test(k)) { if (t.m) K.push(`${esc(l)}: manifest ${t.m}. Bayplan kapal ini tidak punya sel 45', jadi tidak bisa dicocokkan.`); continue; } const d = t.b - t.m; if (!d) continue;
+      const [ty] = k.split('|'), sp = k.includes('|');
+      let why = '';
+      if (!sp) why = d < 0 ? (k === 'tot' ? 'belum diinput di bayplan' : `kurang di bayplan${/^e/.test(k) ? ' (cek berat: empty 20\' ≤ 2,3 t, 40\' ≤ 4,2 t, atau tulis EMPTY/MT di keterangan)' : /^f/.test(k) ? ' (cek berat, atau sel full terbaca empty)' : ''}`) : `lebih di bayplan${/^f/.test(k) ? ' (mungkin empty terbaca full: tulis EMPTY/MT di keterangan)' : ''}`;
+      else why = d < 0 ? `${-d} box belum ditandai ${esc(ty)} di sel bayplan (belum termonitor)` : `${d} box ditandai ${esc(ty)} di bayplan lebih banyak dari manifest`;
+      K.push(`<span class="${d < 0 ? 'w' : ''}"><b>${esc(sp ? l : nm[k])}</b>: manifest ${t.m} · bayplan ${t.b} → selisih ${d > 0 ? '+' : ''}${d}: ${why}.</span>`); }
+    if (!K.length) K.push('<span style="color:#1C7F47"><b>✓ Semua kolom sama</b> antara manifest dan input bayplan.</span>');
+    return `<h4>Rincian manifest vs input bayplan per tujuan</h4><div class="muted" style="font-size:11.5px;margin-bottom:4px">Kolom kiri tiap jenis = manifest (Muatan per tujuan), kanan = hitungan dari sel bayplan. Merah = berbeda (angka kecil = bayplan dikurangi manifest). Full/Empty manifest sudah termasuk muatan khusus yang dihitung terpisah.</div>${h}<ul class="ket">${K.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  }
+  window.pcDetHtml = html;
+  const _rp = renderPod; renderPod = function () {
+    const r = _rp.apply(this, arguments);
+    try { const rec = $('#podRec'); if (rec) { let d = $('#pcDet', rec); if (!d) { d = document.createElement('div'); d.id = 'pcDet'; rec.appendChild(d); } d.innerHTML = html(); } } catch (e) { console.warn('v99 pcDet', e); }
+    return r;
+  };
+  try { if ($('#tPod')) renderPod(); } catch (e) {}
+})();
 </script>
 </body></html>
