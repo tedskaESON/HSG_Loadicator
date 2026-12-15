@@ -10827,4 +10827,208 @@ function flareY116(x, y) { const f = flare116(x); if (!f) return 0; const yTop =
 hullHB = x => HB116(x) + flare116(x);
 { const _hb = hullBot; hullBot = function (x) { const r = _hb(x); const S = STEM116, Rr = (HULL.D + 2.6) - S.yR; if (x > S.xT - Rr) { const dx = S.xT - x, yc = S.yR + Math.sqrt(Math.max(0, Rr * Rr - dx * dx)); return [0.2, yc, yc + 0.4]; } return r; }; }
 </script>
+<style id="v117bv">
+/* v117: tampilan Bayplan muat pelabuhan sekarang + ikon teropong */
+#bpGo,#bp3d113,#bpGoM{display:none!important}
+#tp117{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:56;display:none;flex-direction:column-reverse;align-items:center;gap:8px}
+body.hasBn #tp117{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+#tp117 .tpMain{width:58px;height:58px;border-radius:50%;border:2px solid #fff;padding:0;background:#0B3D63;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;position:relative}
+#tp117 .tpMain svg{width:100%;height:100%;display:block}
+#tp117 .tpMain .dot{position:absolute;right:-2px;top:-2px;width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:none}
+#tp117.on .tpMain .dot{display:block}
+#tp117 .tpMenu{display:none;flex-direction:column;gap:7px;align-items:center}
+#tp117.open .tpMenu{display:flex}
+#tp117 .tpMenu button{width:42px;height:42px;border-radius:50%;border:0;background:#1F4E79;color:#fff;font:600 18px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;position:relative}
+#tp117 .tpMenu button.on{background:#E3A93B;color:#1b1b1b;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.3)}
+#tp117 .tpMenu button.nav{background:#0E6B62}
+#tp117 .tpMenu hr{width:26px;border:0;border-top:2px solid rgba(255,255,255,.7);margin:0}
+@keyframes tpSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes tpGlint{0%,70%,100%{opacity:0}80%{opacity:1}}
+#tp117 .sway{transform-origin:32px 40px;animation:tpSway 3.2s ease-in-out infinite}
+#tp117 .gl{animation:tpGlint 3.2s linear infinite}
+@media (prefers-reduced-motion:reduce){#tp117 .sway,#tp117 .gl{animation:none}}
+#tpP117{position:fixed;right:84px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:57;width:min(330px,calc(100vw - 100px));max-height:70vh;overflow:auto;background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccd);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:10px 12px;font:13px/1.35 system-ui,sans-serif;display:none}
+body.hasBn #tpP117{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+#tpP117.open{display:block}
+#tpP117 h4{margin:0 0 6px;font-size:13.5px}
+#tpP117 .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+#tpP117 label.ck{display:flex;gap:6px;align-items:center;margin:3px 0;cursor:pointer}
+#tpP117 select,#tpP117 input[type=text]{font:inherit;padding:4px 6px;border:1px solid var(--line,#ccd);border-radius:6px;background:var(--bg,#fff);color:inherit}
+#tpP117 input[type=text]{width:52px;text-align:center}
+#tpP117 .b{border:0;border-radius:8px;padding:5px 10px;font:600 12.5px/1.2 system-ui,sans-serif;background:#1F4E79;color:#fff;cursor:pointer}
+#tpP117 .b.g{background:#0E6B62}#tpP117 .b.r{background:#9b2c2c}#tpP117 .b.o{background:#6b7280}
+#tpP117 .plus{width:30px;height:30px;border-radius:50%;padding:0;font-size:18px}
+#tpP117 .chip{display:inline-flex;gap:4px;align-items:center;background:#E3A93B33;border:1px solid #E3A93B;border-radius:999px;padding:2px 4px 2px 8px;font-size:12px;margin:2px}
+#tpP117 .chip button{border:0;background:none;color:#9b2c2c;font-weight:700;cursor:pointer;padding:0 4px}
+#tpP117 .muted{color:var(--muted,#667);font-size:12px}
+#tpP117 .warn{color:#9b2c2c;font-size:12px}
+#bpv117{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#0B3D63;color:#fff;font:600 13px/1.35 system-ui,sans-serif;gap:8px;align-items:center;flex-wrap:wrap}
+#bpv117.on{display:flex}
+#bpv117 button{border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#0B3D63;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
+#bayGrid td.vD input{background:#1d232b!important;color:#8b97a3!important}
+#bayGrid td.vF input{opacity:.22;filter:grayscale(1)}
+#bayGrid td.vF,#bayGrid td.vH{cursor:not-allowed}
+#bayGrid td.vH input{visibility:hidden}
+#bayGrid td.vE input{box-shadow:inset 0 0 0 2px #E3A93B}
+#tip117{position:fixed;z-index:9999;pointer-events:none;background:#111827;color:#fff;font:500 12px/1.3 system-ui,sans-serif;padding:5px 9px;border-radius:7px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:0;transform:translateX(8px);transition:opacity .16s,transform .16s}
+#tip117.on{opacity:1;transform:none}
+@media print{#tp117,#tpP117,#bpv117,#tip117{display:none!important}}
+</style>
+<script>/* ====== v117: Bayplan muat di pelabuhan sekarang (ikon teropong).
+   - Pelabuhan sekarang = Pelabuhan muat (POL) di Data, bisa diganti di panel. Sel "sekarang" = sel kosong, sel tanpa rute, sel yang rutenya berasal dari pelabuhan itu, atau sel pengecualian (Bay-Row-Tier).
+   - Sel lain = muatan lanjutan. Mode: semula (semua terbuka), gelapkan, filter (pudar + terkunci), hilangkan (tidak tampil + terkunci).
+   - Ceklis: hanya di sini (Bayplan), Virtual 3D (gelap = hitam, filter = transparan, hilang = tidak digambar), Laporan (aturan sama).
+   - Hanya tampilan: data sel, perhitungan stabilitas dan alarm tidak berubah.
+   - Tombol gulir dan "Lihat 3D" yang melayang dipindah ke menu teropong. Tooltip geser untuk tombol ikon di perangkat yang punya kursor. ====== */
+(function () {
+  const cfg = () => { const d = { mode: 'all', port: '', ex: [], v3: false, rpt: false }; S.bpv = Object.assign(d, S.bpv || {}); if (!Array.isArray(S.bpv.ex)) S.bpv.ex = []; return S.bpv; };
+  const base = n => (window.podBase ? podBase(n) : String(n || '').trim().toUpperCase());
+  const curPort = () => { const c = cfg(); return String(c.port || (S.info && S.info.pol) || '').trim(); };
+  const curCode = () => { const p = curPort(); return p ? pCode(p) : ''; };
+  function origins() { const out = [], seen = new Set(); let prev = String((S.info && S.info.pol) || '').trim(); const push = n => { n = base(n); if (!n) return; const k = pCode(n); if (seen.has(k)) return; seen.add(k); out.push({ n, k }); };
+    if (prev) push(prev); for (const p of (S.pod || [])) { const to = String(p.name || '').trim(); if (!to) continue; const fr = String(p.org || '').trim() || prev; if (fr) push(fr); prev = base(to); } return out; }
+  const partner = c => { try { return window.pair40 ? pair40(c) : null; } catch (e) { return null; } };
+  function routeOrg(c) { let m = (S.meta && S.meta[c]) || {}; if (!m.d && S.slots[c] === 'X') { const p = partner(c); if (p && S.meta && S.meta[p]) m = S.meta[p]; } if (!m.d) return ''; const L = window.rtLbl ? rtLbl(m.d) : ''; return L ? L.split('-')[0] : ''; }
+  const isEx = c => { const ex = cfg().ex; if (ex.includes(c)) return true; const p = partner(c); return !!(p && ex.includes(p)); };
+  /* true = muatan lanjutan (bukan muat di pelabuhan sekarang) */
+  function isL(c) { const v = S.slots[c]; if (v == null || v === '' || v === 0) return false; if (isEx(c)) return false; const o = routeOrg(c); if (!o) return false; const k = curCode(); return !!k && o !== k; }
+  window.bpvIsL = isL;
+  const active = () => cfg().mode !== 'all' && !!curCode();
+  const locked = c => active() && (cfg().mode === 'filter' || cfg().mode === 'hide') && isL(c);
+  const NM = { all: 'Tampilan semula', dark: 'Gelapkan muatan lanjutan', filter: 'Filter muat pelabuhan sekarang', hide: 'Hilangkan muatan lanjutan' };
+  const TOAST = t => { try { toast59(t, 'warn'); } catch (e) { try { msg(t); } catch (er) {} } };
+
+  /* ---------- Bayplan: kelas sel ---------- */
+  function paintOne(inp) { const td = inp.closest('td'); if (!td) return; const c = inp.dataset.c, on = active(), L = on && isL(c), md = cfg().mode;
+    td.classList.toggle('vD', L && md === 'dark'); td.classList.toggle('vF', L && md === 'filter'); td.classList.toggle('vH', L && md === 'hide'); td.classList.toggle('vE', on && isEx(c) && S.slots[c] != null && S.slots[c] !== '');
+    const lk = L && (md === 'filter' || md === 'hide'); if (lk) { inp.readOnly = true; inp.dataset.v117 = '1'; inp.tabIndex = -1; } else if (inp.dataset.v117) { inp.readOnly = false; delete inp.dataset.v117; inp.removeAttribute('tabindex'); } }
+  { const _pc = paintCell; paintCell = function (inp) { const r = _pc.apply(this, arguments); try { paintOne(inp); } catch (e) {} return r; }; }
+  let SNAP = {};
+  function snap() { SNAP = {}; if (!active()) return; for (const c in SLOT) if (locked(c)) { const m = (S.meta && S.meta[c]) || {}; SNAP[c] = { v: S.slots[c], t: m.t, c: m.c }; } }
+  function refreshBP() { document.querySelectorAll('#bayGrid input[data-c]').forEach(paintOne); banner(); snap(); updBtn(); }
+  window.bpvRefresh = refreshBP;
+  /* jaga sel terkunci: bila berubah lewat tempel/isi massal, dikembalikan */
+  { const _sv = save; save = function () { try { if (active()) { let n = 0; for (const c in SNAP) { const o = SNAP[c], m = (S.meta && S.meta[c]) || {}; if (S.slots[c] !== o.v || (m.t || '') !== (o.t || '') || (m.c || '') !== (o.c || '')) { if (o.v == null) delete S.slots[c]; else S.slots[c] = o.v; ensureMeta(); S.meta[c] = Object.assign({}, S.meta[c] || {}, { t: o.t, c: o.c }); if (o.t == null) delete S.meta[c].t; if (o.c == null) delete S.meta[c].c; n++; } }
+        if (n) { TOAST(`🔭 ${n} sel muatan lanjutan terkunci (${NM[cfg().mode]}). Buka lewat teropong: Input khusus atau Tampilan semula.`); document.querySelectorAll('#bayGrid input[data-c]').forEach(i => { if (SNAP[i.dataset.c]) { i.value = S.slots[i.dataset.c] ?? ''; } }); try { schedule(); } catch (e) {} } } } catch (e) {}
+      const r = _sv.apply(this, arguments); clearTimeout(save._t117); save._t117 = setTimeout(() => { try { refreshBP(); } catch (e) {} }, 60); return r; }; }
+  { const _cm = openCm; openCm = function (td, x, y) { const i = td && td.querySelector && td.querySelector('input[data-c]'); if (i && locked(i.dataset.c)) { TOAST('🔭 Sel ini muatan lanjutan dan sedang terkunci. Buka lewat teropong → Input khusus (Bay-Row-Tier) atau Tampilan semula.'); return; } return _cm.apply(this, arguments); }; }
+
+  /* ---------- Virtual 3D ---------- */
+  let ghost = null;
+  function ghostSet(list) { if (typeof V3 === 'undefined' || !V3.inited) return; const T = V3.THREE;
+    if (!ghost) { ghost = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0x9fc3d8, transparent: true, opacity: 0.16, depthWrite: false }), 800); ghost.frustumCulled = false; V3.inner.add(ghost); }
+    const mi = new T.Matrix4(), p = new T.Vector3(), s = new T.Vector3(), q = new T.Quaternion(); let k = 0;
+    for (const sl of list) { if (k >= 800) break; const len = sl.size === 40 ? 12.19 : 6.06; p.set(sl.span ? (sl.span[0] + sl.span[1]) / 2 : sl.lcg, sl.vcg, sl.tcg); s.set(len - 0.18, 2.5, 2.4); mi.compose(p, q, s); ghost.setMatrixAt(k++, mi); }
+    ghost.count = k; ghost.instanceMatrix.needsUpdate = true; ghost.visible = k > 0 && V3.showCont !== false; }
+  const v3On = () => active() && cfg().v3;
+  { const _u3 = update3; update3 = function () {
+      if (!v3On() || typeof R === 'undefined' || !R || !R.cargo) { const r = _u3.apply(this, arguments); try { ghostSet([]); } catch (e) {} return r; }
+      const md = cfg().mode, real = R.cargo, gone = []; let ret;
+      if (md === 'filter' || md === 'hide') { const sl2 = real.slots.filter(sl => { const L = sl.w != null && sl.w > 0 && isL(sl.cell); if (L) gone.push(sl); return !L; }); R.cargo = Object.assign({}, real, { slots: sl2 }); }
+      try { ret = _u3.apply(this, arguments); } finally { R.cargo = real; }
+      try { if (md === 'dark' && V3.instSlots) { const cl = new V3.THREE.Color('#0d0f12'); [V3.inst, V3.inst4].forEach((IM, j) => { if (!IM) return; (V3.instSlots[j] || []).forEach((sl, ii) => { if (sl && isL(sl.cell)) IM.setColorAt(ii, cl); }); if (IM.instanceColor) IM.instanceColor.needsUpdate = true; }); }
+        ghostSet(md === 'filter' ? gone : []); } catch (e) {}
+      try { const lg = document.getElementById('leg3d'); if (lg && !lg.querySelector('.bpv117')) lg.insertAdjacentHTML('beforeend', `<span class="bpv117"><i style="background:${md === 'dark' ? '#0d0f12' : md === 'filter' ? '#9fc3d8' : 'transparent'};border:1px solid #888"></i>🔭 ${esc(NM[md])} (muat di ${esc(curCode())})</span>`); } catch (e) {}
+      return ret; }; }
+
+  /* ---------- Laporan ---------- */
+  const rptOn = () => active() && cfg().rpt;
+  { const _btb = bayTabBlock; bayTabBlock = function (b) { let h = _btb.apply(this, arguments); if (!rptOn()) return h;
+      try { const bm = bayModel(b), ldd = c => { const v = S.slots[c.cell]; return (typeof v === 'number' && v > 0) || v === 'X'; }, dk0 = bm.cells.filter(c => c.deck), dTop = dk0.some(ldd) ? Math.max(...dk0.filter(ldd).map(c => c.tier)) : Math.min(...dk0.map(c => c.tier).concat([1e9])), tiers = [...new Set(bm.cells.filter(c => !c.deck || c.tier <= dTop).map(c => c.tier))].sort((a, c) => c - a), order = [];
+        for (const t of tiers) bm.cells.filter(c => c.tier === t).sort((a, c) => a.n - c.n).forEach(c => order.push(c.cell));
+        const md = cfg().mode, ST = md === 'dark' ? 'background:#1d232b;color:#c9d1d9;' : md === 'filter' ? 'opacity:.22;' : 'visibility:hidden;'; let k = 0;
+        h = h.replace(/<td colspan="2" class="([^"]*)" style="([^"]*)">/g, (m, cls, st) => { const c = order[k++]; if (!c || !/\bld\b/.test(cls) || !isL(c)) return m; return `<td colspan="2" class="${cls}" style="${st}${ST}">`; }); } catch (e) {}
+      return h; }; }
+  { const _pbt = pBayTab; pBayTab = function () { let h = _pbt.apply(this, arguments); if (!rptOn()) return h; const p = curPort(); return h.replace('<div class="lgd">', `<div class="lgd"><span><b>Tampilan muat ${esc(base(p))} (${esc(curCode())})</b>: ${esc(NM[cfg().mode]).toLowerCase()}${cfg().ex.length ? ' · pengecualian ' + cfg().ex.length + ' sel' : ''}</span>`); }; }
+
+  /* ---------- Ikon teropong + panel ---------- */
+  const SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0B3D63"/><path d="M4 50c8-6 16-6 28-6s20 0 28 6v14H4z" fill="#1F4E79"/><path d="M14 64c2-10 9-15 18-15s16 5 18 15z" fill="#fff"/><path d="M22 52l10 7 10-7-3 12H25z" fill="#1F4E79"/>
+  <ellipse cx="32" cy="34" rx="13" ry="14" fill="#F1C7A0"/><path d="M17 22c0-7 7-11 15-11s15 4 15 11z" fill="#fff"/><rect x="17" y="21" width="30" height="5" rx="2" fill="#0B1F33"/><path d="M14 26h36c0 2-3 3-6 3H20c-3 0-6-1-6-3z" fill="#0B1F33"/><circle cx="32" cy="15" r="2" fill="#E3A93B"/>
+  <g class="sway"><rect x="19" y="30" width="11" height="10" rx="3" fill="#222"/><rect x="34" y="30" width="11" height="10" rx="3" fill="#222"/><rect x="29" y="32" width="6" height="5" fill="#333"/><circle cx="24.5" cy="35" r="3.4" fill="#5DB7E8"/><circle cx="39.5" cy="35" r="3.4" fill="#5DB7E8"/><circle class="gl" cx="23.3" cy="33.8" r="1.2" fill="#fff"/><circle class="gl" cx="38.3" cy="33.8" r="1.2" fill="#fff"/><path d="M17 40c2 4 5 5 8 4l2-4z" fill="#F1C7A0"/><path d="M47 40c-2 4-5 5-8 4l-2-4z" fill="#F1C7A0"/></g>
+  <path d="M27 44q5 3 10 0" stroke="#8a4b2a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+  const tp = document.createElement('div'); tp.id = 'tp117';
+  tp.innerHTML = `<button type="button" class="tpMain" data-tip="Teropong: tampilan Bayplan, gulir, dan Lihat 3D" aria-label="Teropong: tampilan Bayplan">${SVG}<span class="dot"></span></button>
+  <div class="tpMenu" role="menu">
+    <button type="button" class="nav" data-a="go" data-tip="Gulir ke bay berikut">⇣</button>
+    <button type="button" class="nav" data-a="pc" data-tip="Gulir ke rincian manifest vs input bayplan">📋</button>
+    <button type="button" class="nav" data-a="v3" data-tip="Lihat Visual 3D muatan">🧊</button>
+    <hr>
+    <button type="button" data-m="all" data-tip="Tampilan semula: semua sel terbuka">🔓</button>
+    <button type="button" data-m="dark" data-tip="Gelapkan muatan lanjutan (rute dari pelabuhan lain)">🌑</button>
+    <button type="button" data-m="filter" data-tip="Filter muat pelabuhan sekarang: lainnya pudar dan terkunci">🔍</button>
+    <button type="button" data-m="hide" data-tip="Hilangkan muatan lanjutan dari tampilan">👻</button>
+    <button type="button" data-a="set" data-tip="Atur: pelabuhan sekarang, ceklis 3D/laporan, pengecualian Bay-Row-Tier">⚙</button>
+  </div>`;
+  document.body.appendChild(tp);
+  const P = document.createElement('div'); P.id = 'tpP117'; document.body.appendChild(P);
+  let FORM = false, EDIT = false;
+  function renderP() { const c = cfg(), md = c.mode, ors = origins(), cur = curPort(), ck = curCode(); let nL = 0; for (const k in S.slots) if (active() && isL(k)) nL++;
+    const opts = ors.map(o => `<option value="${esc(o.n)}"${pCode(cur) === o.k ? ' selected' : ''}>${esc(o.n)} (${esc(o.k)})</option>`).join('') + (cur && !ors.some(o => o.k === ck) ? `<option value="${esc(cur)}" selected>${esc(base(cur))} (${esc(ck)})</option>` : '');
+    const chips = c.ex.map(x => { const s = SLOT[x]; return s ? `<span class="chip">Bay ${bnum(s.bay)} · Row ${rowNo(s.row)} · Tier ${esc(s.tier)}<button type="button" data-rm="${esc(x)}" data-tip="Hapus pengecualian" aria-label="Hapus">×</button></span>` : ''; }).join('');
+    const showForm = FORM && (md !== 'filter' || EDIT);
+    P.innerHTML = `<h4>🔭 ${esc(NM[md])}</h4>
+      <div class="r">Pelabuhan sekarang dimuat: <select id="tpPort">${opts || '<option value="">(isi Pelabuhan muat di Data)</option>'}</select></div>
+      ${ck ? '' : '<div class="warn">Pelabuhan muat (POL) belum diisi di halaman Data.</div>'}
+      <div class="muted">Sel muat sekarang = rute berasal dari ${esc(ck || '…')}, sel tanpa rute, dan pengecualian. ${active() ? nL + ' sel muatan lanjutan.' : ''}</div>
+      <div class="r" style="margin-top:6px"><b>Berlaku di:</b></div>
+      <label class="ck"><input type="checkbox" id="tpOnly" ${!c.v3 && !c.rpt ? 'checked' : ''}> Hanya di sini (halaman Bayplan)</label>
+      <label class="ck"><input type="checkbox" id="tpV3" ${c.v3 ? 'checked' : ''}> <span>Virtual 3D<br><span class="muted">gelap = hitam, filter = transparan, hilang = tidak digambar</span></span></label>
+      <label class="ck"><input type="checkbox" id="tpRpt" ${c.rpt ? 'checked' : ''}> <span>Tampilkan di laporan<br><span class="muted">aturan sama dengan 3D</span></span></label>
+      ${md === 'filter' ? `<div class="r"><button type="button" class="b" id="tpEdit" data-tip="Pilihan: batalkan filter atau input khusus">✎ Edit</button>${EDIT ? '<button type="button" class="b o" id="tpCancel">Batalkan filter</button><button type="button" class="b g" id="tpIk">Input khusus</button>' : ''}</div>` : ''}
+      <div class="r" style="margin-top:6px"><b>Pengecualian</b> <span class="muted">(sel muatan lanjutan yang tetap tampil dan terbuka)</span></div>
+      <div>${chips || '<span class="muted">belum ada</span>'}</div>
+      ${showForm ? `<div class="r"><span>Bay</span><input type="text" id="tpB" inputmode="numeric" maxlength="2" placeholder="07"><span>Row</span><input type="text" id="tpR" inputmode="numeric" maxlength="2" placeholder="02"><span>Tier</span><input type="text" id="tpT" inputmode="numeric" maxlength="2" placeholder="82"></div><div class="r"><button type="button" class="b g" id="tpIn">Input</button><span class="warn" id="tpErr"></span></div>`
+        : (md !== 'filter' || EDIT ? '<div class="r"><button type="button" class="b plus" id="tpPlus" data-tip="Tambah pengecualian Bay-Row-Tier">+</button></div>' : '')}
+      <div class="muted" style="margin-top:6px">Hanya tampilan: data sel, perhitungan, dan alarm tidak berubah.</div>`; }
+  function updBtn() { const c = cfg(); tp.classList.toggle('on', active()); const d = tp.querySelector('.dot'); d.style.background = { dark: '#111', filter: '#5DB7E8', hide: '#E3A93B' }[c.mode] || 'transparent';
+    tp.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === c.mode));
+    const go = document.getElementById('bpGo'), gb = tp.querySelector('[data-a="go"]'); if (go && gb) { const t = (go.getAttribute('aria-label') || go.textContent || '').trim(); if (t) { gb.dataset.tip = t; gb.setAttribute('aria-label', t); } gb.textContent = go.classList.contains('pc') ? '⇡' : '⇣'; } }
+  function banner() { let b = document.getElementById('bpv117'); const g = document.getElementById('bayGrid'); if (!g) return; if (!b) { b = document.createElement('div'); b.id = 'bpv117'; g.parentNode.insertBefore(b, g); b.addEventListener('click', e => { if (e.target.closest('[data-x]')) setMode('all'); else if (e.target.closest('[data-o]')) openP(true); }); }
+    const on = active(); b.classList.toggle('on', on); if (!on) return; const c = cfg(); let n = 0; for (const k in S.slots) if (isL(k)) n++;
+    b.innerHTML = `<span>🔭 ${esc(NM[c.mode])} · muat di ${esc(base(curPort()))} (${esc(curCode())}) · ${n} sel muatan lanjutan${c.ex.length ? ' · ' + c.ex.length + ' pengecualian' : ''}${c.v3 ? ' · 3D' : ''}${c.rpt ? ' · laporan' : ''}</span><button type="button" data-o="1">⚙ Atur</button><button type="button" data-x="1">🔓 Tampilan semula</button>`; }
+  function apply() { refreshBP(); try { if (typeof V3 !== 'undefined' && V3.inited) update3(); } catch (e) {} try { save(); } catch (e) {} if (P.classList.contains('open')) renderP(); }
+  function setMode(m) { const c = cfg(); c.mode = m; EDIT = false; FORM = false; if (m !== 'all' && !curCode()) TOAST('Isi dulu Pelabuhan muat (POL) di halaman Data, atau pilih pelabuhan di ⚙ Atur.'); apply(); if (m !== 'all') openP(true); else openP(false); }
+  function openP(on) { P.classList.toggle('open', on); if (on) renderP(); }
+  function findCell(b, r, t) { const bn = String(+b).padStart(2, '0'), rn = String(+r).padStart(2, '0'), tn = String(+t).padStart(2, '0'); for (const c in SLOT) { const s = SLOT[c]; if (bnum(s.bay).padStart(2, '0') === bn && rowNo(s.row) === rn && String(s.tier).padStart(2, '0') === tn) return c; } return null; }
+  tp.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('tpMain')) { const o = !tp.classList.contains('open'); tp.classList.toggle('open', o); if (!o) openP(false); updBtn(); return; }
+    if (b.dataset.a === 'go') { const g = document.getElementById('bpGo'); if (g) g.click(); return; }
+    if (b.dataset.a === 'pc') { const g = document.getElementById('bpGoM'); if (g) g.click(); else { const d = document.getElementById('pcDet') || document.getElementById('pcCard'); if (d) d.scrollIntoView({ behavior: 'smooth' }); } return; }
+    if (b.dataset.a === 'v3') { const g = document.getElementById('bp3d113'); if (g) g.click(); else location.hash = 'visual'; return; }
+    if (b.dataset.a === 'set') { openP(!P.classList.contains('open')); return; }
+    if (b.dataset.m) setMode(b.dataset.m); });
+  P.addEventListener('change', e => { const c = cfg(), t = e.target;
+    if (t.id === 'tpPort') { c.port = t.value; apply(); }
+    else if (t.id === 'tpOnly') { if (t.checked) { c.v3 = false; c.rpt = false; } apply(); }
+    else if (t.id === 'tpV3') { c.v3 = t.checked; apply(); }
+    else if (t.id === 'tpRpt') { c.rpt = t.checked; apply(); } });
+  P.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = cfg();
+    if (b.dataset.rm) { c.ex = c.ex.filter(x => x !== b.dataset.rm); apply(); return; }
+    if (b.id === 'tpEdit') { EDIT = !EDIT; FORM = false; renderP(); return; }
+    if (b.id === 'tpCancel') { setMode('all'); return; }
+    if (b.id === 'tpIk' || b.id === 'tpPlus') { FORM = true; EDIT = true; renderP(); const i = document.getElementById('tpB'); if (i) i.focus(); return; }
+    if (b.id === 'tpIn') { const v = id => (document.getElementById(id).value || '').trim(), B = v('tpB'), Rw = v('tpR'), T = v('tpT'), er = document.getElementById('tpErr');
+      if (!/^\d{1,2}$/.test(B) || !/^\d{1,2}$/.test(Rw) || !/^\d{1,2}$/.test(T)) { er.textContent = 'Isi Bay, Row, Tier dengan angka.'; return; }
+      const cell = findCell(B, Rw, T); if (!cell) { er.textContent = `Bay ${B} Row ${Rw} Tier ${T} tidak ada di kapal.`; return; }
+      if (!c.ex.includes(cell)) c.ex.push(cell); FORM = false; apply(); } });
+  P.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#tpP117 input[type=text]')) { e.preventDefault(); const b = document.getElementById('tpIn'); if (b) b.click(); } });
+  const ACT = () => (location.hash || '').replace('#', '') === 'bayplan';
+  function vis() { const on = ACT(); tp.style.display = on ? 'flex' : 'none'; if (!on) { P.classList.remove('open'); } else updBtn(); }
+  addEventListener('hashchange', () => setTimeout(() => { vis(); refreshBP(); }, 80)); setInterval(() => { if (ACT()) updBtn(); }, 1500); setTimeout(() => { vis(); refreshBP(); }, 300);
+  { const _as = applyState; applyState = function () { const r = _as.apply(this, arguments); setTimeout(() => { try { refreshBP(); if (typeof V3 !== 'undefined' && V3.inited) update3(); } catch (e) {} }, 120); return r; }; }
+  { const _bb = buildBayplan; buildBayplan = function () { const r = _bb.apply(this, arguments); try { refreshBP(); } catch (e) {} return r; }; }
+
+  /* ---------- Tooltip geser untuk tombol ikon (hanya perangkat dengan kursor) ---------- */
+  const MQ = matchMedia('(hover:hover) and (pointer:fine)');
+  const tip = document.createElement('div'); tip.id = 'tip117'; document.body.appendChild(tip); let tEl = null;
+  function hideTip() { tip.classList.remove('on'); tEl = null; }
+  document.addEventListener('mouseover', e => { if (!MQ.matches) return; const b = e.target.closest && e.target.closest('button,[role="button"],.btn,[data-tip]'); if (!b || b === tEl) return;
+    if (b.hasAttribute('title')) { const t = b.getAttribute('title'); if (t) { b.dataset.tip = t; if (!b.getAttribute('aria-label') && (b.textContent || '').trim().length <= 3) b.setAttribute('aria-label', t); } b.removeAttribute('title'); }
+    const t = b.dataset.tip; if (!t) { hideTip(); return; } tEl = b; tip.textContent = t; tip.classList.remove('on'); const r = b.getBoundingClientRect(); tip.style.left = '0px'; tip.style.top = '0px'; const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.left - w - 10, y = r.top + r.height / 2 - h / 2; if (x < 6) { x = Math.min(innerWidth - w - 6, Math.max(6, r.left + r.width / 2 - w / 2)); y = r.bottom + 8; if (y + h > innerHeight - 6) y = r.top - h - 8; }
+    tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(Math.max(6, y)) + 'px'; requestAnimationFrame(() => tip.classList.add('on')); });
+  document.addEventListener('mouseout', e => { if (tEl && (!e.relatedTarget || !tEl.contains(e.relatedTarget))) hideTip(); });
+  addEventListener('scroll', hideTip, { passive: true }); document.addEventListener('mousedown', hideTip, true); document.addEventListener('click', () => setTimeout(() => { if (tEl && !tEl.isConnected) hideTip(); }, 0), true); setInterval(() => { if (tEl && (!tEl.isConnected || !tEl.matches(':hover'))) hideTip(); }, 400);
+})();
+</script>
 </body></html>
