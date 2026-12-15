@@ -5827,17 +5827,29 @@ function waText() {
     `- Total By Loading Realization : *${tn(D.bp, 1)}T*`, `- /By manifest : ${D.has ? `*${tn(D.mf, 1)}T*` : '*belum diisi*'}${String(T.manNote || '').trim() ? ' (' + String(T.manNote).trim() + ')' : ''}`, `- /By Draft Survey : *${tn(D.sv, 1)}T*`, '-----',
     `Total Ballast : ${tn(D.bal, 1)} T`, `DWT : ${tn(D.dwt, 1)} T`, `Displacement: ${tn(D.disp, 1)} T`, '-----', '*Actual Draft Berangkat* :', `F ${tn(D.F, 2)} mtr `, `M ${tn(D.M, 2)} mtr `, `A  ${tn(D.A, 2)} mtr`, `Trim ${tn(Math.abs(D.trim), 1)} mtr`, '------',
     Math.abs(D.list) < 0.05 ? 'Clino 0° Stedy' : `Clino ${tn(Math.abs(D.list), 1)}° ${D.list > 0 ? 'STBD' : 'PORT'}`, '-----', `*GoM ${tn(D.gm, 2)}M*`, '-----', '_IMO INTACT STABILITY CRITERIA_');
+  { const vy = txVoyage(D.bd).L, gi = L.findIndex(s => /^\*GoM\b/.test(s)); if (vy.length && gi >= 0) L.splice(gi, 0, ...vy, '-----'); }
   D.crit.forEach(c => L.push(txLine(c))); L.push('🙏', '-----');
   if (D.fail) { L.push('*STABILITAS: Kemampuan kapal untuk melawan gaya oleng akibat angin, gelombang, atau pergeseran muatan sedikit kurang dari yang dipersyaratkan.*', ''); const a = String(T.stabAct || '').trim(); L.push('_tindakan yang dilakukan:_'); (a ? a.split('\n').map(s => s.trim()).filter(Boolean).map(s => '- ' + s.replace(/^-\s*/, '')) : ['- (isi tindakan)']).forEach(s => L.push(s)); }
   L.push('_________', ...txFoot(D, true)); return L.join('\n');
 }
+// v88: baris perjalanan (jarak, kecepatan rata-rata, waktu tempuh, ETA OB tujuan) untuk teks email dan WhatsApp.
+// Sumber: menu Estimasi Tiba (S.arr), bisa juga diisi langsung di halaman Teks Laporan. Tidak bergantung pada arrCalc.
+function txVoyage(bd) {
+  const a = arrCfg(), r = arrRoute(), T = txCfg(), dist = arN(a.dist), spd0 = arN(a.speed), hrs = arrTime().hrs, L = [];
+  const spd = spd0 > 0 ? spd0 : (dist > 0 && hrs > 0 ? dist / hrs : NaN), fr = r.from ? pCode(r.from) : '', to = r.to ? pCode(r.to) : '';
+  if (dist > 0) L.push(fr && to ? `Jarak OB ${fr} - OB ${to} = ${tn(dist, 1)} NM` : `Jarak OB tujuan = ${tn(dist, 1)} NM`);
+  if (spd > 0) L.push(`Kecepatan rata-rata : ${tn(spd, 1)} Knots`);
+  let eta = null;
+  if (hrs > 0) { const H = Math.round(hrs), d = Math.floor(H / 24), h = H - d * 24; L.push(`Waktu tempuh : ${d} Hari ${h} Jam`); eta = new Date(bd.getTime() + hrs * 3600e3);
+    L.push(`Update ETA OB ${to || 'tujuan'}${String(T.ob || '').trim() ? ' (' + String(T.ob).trim() + ')' : ''} : tgl ${txPad(eta.getDate())}/ ${txPad(eta.getHours())}.${txPad(eta.getMinutes())} lt`); }
+  return { L, dist, spd, spd0, hrs, eta, fr, to, r };
+}
 function emailSubject() { const D = txData(); return `Tank condition and GM calculation ${String(D.I.ship || 'KM.Hijau Segar').replace(/^MV\.?\s*/i, 'KM.')} ${D.V0.short}${D.route ? ' (' + D.route + ')' : ''}`; }
 function emailText() {
-  const D = txData(), T = D.T, bd = D.bd, L = [], ar = txArr(), r = arrRoute(), a = arrCfg(), dist = arN(a.dist), spd = arN(a.speed), hrs = ar && ar.tm ? ar.tm.hrs : 0;
+  const D = txData(), T = D.T, bd = D.bd, L = [], ar = txArr(), VY = txVoyage(bd), hrs = VY.hrs;
   const dt = `${txPad(bd.getDate())}/${txPad(bd.getMonth() + 1)}/${bd.getFullYear()} - Jam ${txPad(bd.getHours())}.${txPad(bd.getMinutes())}LT`, ship = String(D.I.ship || 'KM.Hijau Segar').replace(/^MV\.?\s*/i, 'KM.'), p = (s, n) => String(s).padEnd(n);
   L.push(`Dear ${String(T.sal || '').trim() || 'Capt / Pihak Terkait'},`, '', txGreet(bd.getHours()) + ',', '', `${ship} : Tanggal ${dt} : B.O.S.V`, '');
-  if (dist > 0 && r.from && r.to) L.push(`Jarak OB ${pCode(r.from)} - OB ${pCode(r.to)} = ${tn(dist, 1)} NM`); if (spd > 0) L.push(`Kecepatan : ${tn(spd, 1)} Knots`);
-  if (hrs > 0) { const d = Math.floor(hrs / 24), h = Math.round(hrs - d * 24); L.push(`Waktu tempuh : ${d} Hari ${h} Jam`); const eta = new Date(bd.getTime() + hrs * 3600e3); L.push(`Update ETA OB ${pCode(r.to)}${String(T.ob || '').trim() ? ' (' + String(T.ob).trim() + ')' : ''} : tgl ${txPad(eta.getDate())}/ ${txPad(eta.getHours())}.${txPad(eta.getMinutes())} lt`); }
+  L.push(...VY.L);
   const sep = '-------------------------------';
   if (L[L.length - 1] !== '') L.push(''); L.push(sep, p('TPC', 12) + ': ' + tn(D.tpc, 2) + ' T/cm', p('Air Draft', 12) + ': ' + tn(D.air, 2) + ' mtr', p('Freeboard', 12) + ': ' + tn(D.fb, 2) + ' mtr', sep,
     p('Cargo By Manifest', 26) + ': ' + (D.has ? tn(D.mf, 1) + ' T' : 'belum diisi'), p('Cargo by Realization', 26) + ': ' + tn(D.bp, 1) + ' T', p('Cargo by Draught Survey', 26) + ': ' + tn(D.sv, 1) + ' T', sep,
@@ -5858,10 +5870,11 @@ function emailText() {
 function renderTeks() {
   const host = $('#teksBody'); if (!host) return; const T = txCfg();
   if (!host.dataset.built) { host.dataset.built = '1';
-    const inp = (k, lb, ph, ty) => `<label class="txf"><span>${lb}</span><input class="cell" data-tx="${k}"${ty ? ' type="' + ty + '"' : ''} placeholder="${esc(ph || '')}" autocomplete="off"></label>`, ck = (k, lb) => `<label class="txc"><input type="checkbox" data-txk="${k}"> ${lb}</label>`;
+    const inp = (k, lb, ph, ty) => `<label class="txf"><span>${lb}</span><input class="cell" data-tx="${k}"${ty ? ' type="' + ty + '"' : ''} placeholder="${esc(ph || '')}" autocomplete="off"></label>`, inp2 = (k, lb, ph) => `<label class="txf"><span>${lb}</span><input class="cell" data-txa="${k}" inputmode="decimal" placeholder="${esc(ph || '')}" autocomplete="off"></label>`, ck = (k, lb) => `<label class="txc"><input type="checkbox" data-txk="${k}"> ${lb}</label>`;
     host.innerHTML = `<div class="card"><header><h2>Teks laporan keberangkatan siap salin</h2><span class="muted" style="font-size:12px">teks terisi otomatis dari data, ubah isian di bawah bila perlu</span></header>
       <details class="txp" open><summary>Isian tambahan untuk teks</summary><div class="txg">${inp('bosv', 'Waktu B.O.S.V (kosong = dari info kapal)', '', 'datetime-local')}${inp('sal', 'Salam kepada (email)', 'Capt ..., (jabatan)')}${inp('ob', 'Keterangan OB tujuan (email)', 'contoh: nama pilot station')}${inp('manNote', 'Catatan manifest (WA)', 'contoh: termuat semua muatan cadangan')}${inp('contact', 'Kontak kapal (email)', 'SAT C / HP')}${inp('mail', 'Email kapal', '')}${inp('anch', 'Catatan jangkar (WA)', 'contoh: PS Stnby keluar alur / SB aman terlashing')}</div>
       <div class="txg">${ck('safe', 'Kondisi kapal aman pelayaran')}${ck('palka', 'Got Palka 1 s/d 4 aman')}${ck('lash', 'Lashingan kontainer aman')}${ck('anchor', 'Lashing jangkar aman')}</div>
+      <div class="txvy" style="border:1px solid #CFE3D4;background:#F4FAF5;border-radius:8px;padding:8px 10px;margin:8px 0"><b style="font-size:13px">Perjalanan ke OB tujuan (jarak, kecepatan rata-rata, waktu tempuh, ETA)</b><div class="txg">${inp2('dist', 'Jarak OB ke OB tujuan (NM)', 'contoh: 420')}${inp2('speed', 'Kecepatan rata-rata (knot)', 'contoh: 10,5')}${inp2('hrs', 'Waktu tempuh (jam, opsional)', 'kosong = jarak ÷ kecepatan')}</div><div class="muted" id="txVyInfo" style="font-size:12px"></div></div>
       <label class="txf"><span>Tindakan yang dilakukan bila ada kriteria IMO gagal (satu baris per tindakan)</span><textarea class="cell" rows="2" data-tx="stabAct"></textarea></label><label class="txf"><span>Baris tambahan di akhir WA (satu baris per poin)</span><textarea class="cell" rows="2" data-tx="extra"></textarea></label></details></div>
       <div class="card" id="txEmail"><header><h2>Email laporan keberangkatan</h2><span class="txst muted"></span></header><label class="txf"><span>Subjek</span><input class="cell" id="txSub" readonly></label><label class="txf"><span>Kepada</span><input class="cell" data-tx="to" placeholder="alamat email penerima"></label><label class="txf"><span>Cc</span><input class="cell" data-tx="cc" placeholder="alamat email cc"></label>
         <textarea class="txa" data-ta="e" rows="26" spellcheck="false"></textarea><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-tact="copyE">Salin teks email</button><button class="btn" data-tact="subE">Salin subjek</button><button class="btn" data-tact="resetE">Perbarui otomatis dari data</button><span class="txm muted"></span></div></div>
@@ -5870,26 +5883,39 @@ function renderTeks() {
   }
   txFill();
 }
+const TX_VK = [/^\s*\*?\s*Jarak OB/i, /^\s*\*?\s*Kecepatan/i, /^\s*\*?\s*Waktu tempuh/i, /^\s*\*?\s*Update ETA/i];
 function txSyncLines(ed, fr) {
   const E = String(ed).split('\n'), F = String(fr).split('\n'), K = [/^\s*\**\s*TOTAL MUATAN\b/i, /^\s*-\s*DG\b/i, /^\s*-\s*Reefer\b/i, /^\s*O\/D\s/i, /^\s*I\/H\s/i, /^\s*-\s*Total By Loading/i, /^\s*-\s*\/By manifest/i, /^\s*-\s*\/By Draft Survey/i, /^\s*Total Ballast/i, /^\s*DWT\s*:/i, /^\s*Displacement\s*:/i,
-    /^Cargo By Manifest/i, /^Cargo by Realization/i, /^Cargo by Draught Survey/i, /^Selisih tonase/i, /^GoM\s*=/i, /^\s*\*GoM\b/i];
+    /^Cargo By Manifest/i, /^Cargo by Realization/i, /^Cargo by Draught Survey/i, /^Selisih tonase/i, /^GoM\s*=/i, /^\s*\*GoM\b/i, ...TX_VK];
   const leg = l => { const m = /^\s*-\s*\*?\(([^)]+)\):\s*\d+\s*Box/.exec(l); return m ? m[1].trim().toUpperCase() : null; };
-  return E.map(l => { const lg = leg(l); if (lg) { const f = F.find(x => leg(x) === lg); return f != null ? f : l; }
-    const k = K.find(r => r.test(l)); if (!k) return l; const f = F.find(x => k.test(x)); return f != null ? f : l; }).join('\n');
+  const O = E.map(l => { const lg = leg(l); if (lg) { const f = F.find(x => leg(x) === lg); return f != null ? f : l; }
+    const k = K.find(r => r.test(l)); if (!k) return l; const f = F.find(x => k.test(x)); return f != null ? f : l; });
+  // v88: baris perjalanan yang belum ada di teks yang diedit manual disisipkan (setelah baris perjalanan yang ada, atau di tempat bakunya)
+  const vk = x => TX_VK.find(k => k.test(x)), miss = F.filter(x => { const k = vk(x); return k && !O.some(y => k.test(y)); });
+  if (miss.length) { let i = -1; O.forEach((l, j) => { if (vk(l)) i = j; });
+    if (i >= 0) O.splice(i + 1, 0, ...miss);
+    else { const b = O.findIndex(l => /B\.O\.S\.V\s*$/.test(l)), g = O.findIndex(l => /^\s*\*GoM\b/.test(l));
+      if (b >= 0) O.splice(b + 1, 0, '', ...miss); else if (g >= 0) O.splice(g, 0, ...miss, '-----'); } }
+  return O.join('\n');
 }
 function txFill() {
   const host = $('#teksBody'); if (!host || !host.dataset.built) return; const T = txCfg(); let e = '', w = '', s = '';
   try { e = emailText(); w = waText(); s = emailSubject(); } catch (er) { e = w = 'Teks gagal dibuat: ' + er.message; }
   const ta = k => host.querySelector('[data-ta="' + k + '"]'), te = ta('e'), tw = ta('w');
   if (T.eEdit == null) { if (te.value !== e) te.value = e; } else { try { T.eEdit = txSyncLines(T.eEdit, e); } catch (er) {} te.value = T.eEdit; } if (T.wEdit == null) { if (tw.value !== w) tw.value = w; } else { try { T.wEdit = txSyncLines(T.wEdit, w); } catch (er) {} tw.value = T.wEdit; }
+  { const a = arrCfg(); host.querySelectorAll('[data-txa]').forEach(el => { if (document.activeElement !== el) el.value = a[el.dataset.txa] || ''; });
+    const inf = host.querySelector('#txVyInfo'); if (inf) { let v = null; try { v = txVoyage(txBosv()); } catch (er) {} const est = (() => { try { return arrEstDist(); } catch (er) { return null; } })();
+      inf.innerHTML = !v ? '' : `Etape: <b>${esc(v.r.from || '?')} → ${esc(v.r.to || '?')}</b> (pilih etape di menu Estimasi Tiba). ` + (v.hrs > 0 ? `Waktu tempuh ${tn(v.hrs, 1)} jam${v.spd0 > 0 ? '' : v.spd > 0 ? ', kecepatan rata-rata dihitung dari jarak ÷ waktu' : ''}; ETA ${txPad(v.eta.getDate())}/${txPad(v.eta.getMonth() + 1)} ${txPad(v.eta.getHours())}.${txPad(v.eta.getMinutes())} LT (dari waktu B.O.S.V).` : '<b style="color:#B42318">Isi jarak dan kecepatan (atau waktu tempuh) agar baris waktu tempuh dan ETA muncul di teks.</b>') + (est && !(v.dist > 0) ? ` Perkiraan jarak ± ${tn(est, 0)} NM <a href="#" id="txUseEst">pakai</a> (bukan jarak resmi).` : ''); } }
   $('#txSub').value = s; host.querySelector('#txEmail .txst').textContent = T.eEdit == null ? 'otomatis dari data' : 'diedit manual'; host.querySelector('#txWa .txst').textContent = T.wEdit == null ? 'otomatis dari data' : 'diedit manual';
 }
 document.addEventListener('input', e => {
   const el = e.target, host = el.closest && el.closest('#teksBody'); if (!host) return; const T = txCfg();
-  if (el.dataset.tx) { T[el.dataset.tx] = el.value; save(); txFill(); } else if (el.dataset.ta) { T[el.dataset.ta === 'e' ? 'eEdit' : 'wEdit'] = el.value; save(); host.querySelector((el.dataset.ta === 'e' ? '#txEmail' : '#txWa') + ' .txst').textContent = 'diedit manual'; }
+  if (el.dataset.txa) { arrCfg()[el.dataset.txa] = el.value; txArr.k = null; save(); txFill(); }
+  else if (el.dataset.tx) { T[el.dataset.tx] = el.value; save(); txFill(); } else if (el.dataset.ta) { T[el.dataset.ta === 'e' ? 'eEdit' : 'wEdit'] = el.value; save(); host.querySelector((el.dataset.ta === 'e' ? '#txEmail' : '#txWa') + ' .txst').textContent = 'diedit manual'; }
 }, true);
 document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.txk && el.closest('#teksBody')) { txCfg().k[el.dataset.txk] = el.checked; save(); txFill(); } }, true);
 document.addEventListener('click', async e => {
+  if (e.target.id === 'txUseEst') { e.preventDefault(); const est = arrEstDist(); if (est) { arrCfg().dist = String(Math.round(est)); txArr.k = null; save(); txFill(); } return; }
   const b = e.target.closest && e.target.closest('[data-tact]'); if (!b) return; const T = txCfg(), host = $('#teksBody'), a = b.dataset.tact, card = b.closest('.card'), m = card.querySelector('.txm');
   if (a === 'resetE') { T.eEdit = null; save(); txFill(); m.textContent = 'Teks email diperbarui dari data.'; return; } if (a === 'resetW') { T.wEdit = null; save(); txFill(); m.textContent = 'Teks WhatsApp diperbarui dari data.'; return; }
   const ta = a === 'subE' ? $('#txSub') : card.querySelector('.txa'); let ok = false; try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (er) { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
