@@ -894,7 +894,7 @@ function critPill() { const n = R.crit.filter(c => !c.ok && !critIsSP(c)).length
 /* v86: GM minimum (Safety Plan, ketentuan kapal) dipindah dari tabel kriteria IMO ke baris paling bawah rincian GM akhir (GoM); keterangan disimpan di S.gmKet (ikut berkas .cld) */
 function critIsSP(c) { return /Safety Plan/i.test(c.k); }
 function gmMinOk() { return R.GM >= S.params.gmMin; }
-/* v87: zona GoM. >= GM min Safety Plan: aman. 0,30 s/d GM min: waspada (alarm L3, bukan kriteria). 0,15 s/d 0,30: tidak diizinkan perusahaan (kriteria initial stability). < 0,15: tidak memenuhi IMO. */
+/* v89: zona GoM. >= GM min Safety Plan: aman. 0,30 s/d GM min: waspada (alarm L3, bukan kriteria). 0,15 s/d 0,30: tidak diizinkan perusahaan (kriteria initial stability). < 0,15: tidak memenuhi IMO. */
 const GM_CO = 0.30, GM_IMO = 0.15;
 function gmZone(gm) { const m = S.params.gmMin; gm = gm == null ? R.GM : gm;
   if (gm >= m) return { z: 'ok', st: 'ok', t: 'LULUS', p: 'PASS', c: '#1F8A4C', d: 'memenuhi GM minimum Safety Plan' };
