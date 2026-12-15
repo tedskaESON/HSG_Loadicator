@@ -759,7 +759,6 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
       { k: 'GZ pada sudut ≥ 30°', v: gz30, lim: 0.20, u: 'm', ok: gz30 >= 0.2, ref: 'IS Code 2008 A/2.2.2' },
       { k: 'Sudut GZ maks', v: angMax, lim: 25, u: '°', ok: angMax >= 25, ref: 'IS Code 2008 A/2.2.3' },
       { k: 'GM₀ awal (terkoreksi FSM)', v: GM, lim: 0.15, u: 'm', ok: GM >= 0.15, ref: 'IS Code 2008 A/2.2.4' },
-      { k: 'GM minimum (Safety Plan)', v: GM, lim: P.gmMin, u: 'm', ok: GM >= P.gmMin, ref: 'Ketentuan kapal' },
     ];
     // propeller & freeboard
     const ID = (dA - P.propTip) / P.propD * 100;
@@ -768,7 +767,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
       cargo, tanks, items, dwt, ls, disp, KG, LCG, TCG, FSM, GG: GGv, KGf, H, GMs, GM, trim, dA, dF, dM, listDeg,
       gz, gz0, gzMax, angMax, gz30, avs, eq, gm5, A030, A040, A3040, thf, crit, knClamp: KNr.clamp,
       ID, idOk: ID >= P.idMin, freeboard: P.depth - dM,
-      allOk: crit.every(c => c.ok),
+      allOk: crit.every(c => c.ok), spGM: { v: GM, lim: P.gmMin, ok: GM >= P.gmMin },
     };
   }
 
@@ -867,7 +866,7 @@ function renderSummary() {
   $('#sumSub').textContent = `${I.date || ''} ${I.time || ''} · ${I.pol || ''}`;
   $('#kpis').innerHTML = [
     kpi('Displacement', f(R.disp, 1), 't', 'DWT ' + f(R.dwt.w, 1) + ' t'),
-    kpi('GM akhir', f(R.GM, 3), 'm', 'min ' + f(S.params.gmMin, 2) + ' m', R.GM >= S.params.gmMin ? 'st ok' : 'st bad'),
+    kpi('GM akhir', f(R.GM, 3), 'm', 'min ' + f(S.params.gmMin, 2) + ' m', 'st ' + gmZone().st),
     kpi('KG / KG fluida', f(R.KG, 3), 'm', "GG' " + f(R.GG, 3) + ' m'),
     kpi('Draft F / M / A', f(R.dF, 2) + ' · ' + f(R.dM, 2) + ' · ' + f(R.dA, 2), 'm', 'trim ' + trimTxt(R.trim), 'sm'),
     kpi('Kemiringan', listTxt(R.listDeg), '', 'TCG ' + f(R.TCG, 3) + ' m', 'sm'),
@@ -895,14 +894,21 @@ function critPill() { const n = R.crit.filter(c => !c.ok && !critIsSP(c)).length
 /* v86: GM minimum (Safety Plan, ketentuan kapal) dipindah dari tabel kriteria IMO ke baris paling bawah rincian GM akhir (GoM); keterangan disimpan di S.gmKet (ikut berkas .cld) */
 function critIsSP(c) { return /Safety Plan/i.test(c.k); }
 function gmMinOk() { return R.GM >= S.params.gmMin; }
+/* v87: zona GoM. >= GM min Safety Plan: aman. 0,30 s/d GM min: waspada (alarm L3, bukan kriteria). 0,15 s/d 0,30: tidak diizinkan perusahaan (kriteria initial stability). < 0,15: tidak memenuhi IMO. */
+const GM_CO = 0.30, GM_IMO = 0.15;
+function gmZone(gm) { const m = S.params.gmMin; gm = gm == null ? R.GM : gm;
+  if (gm >= m) return { z: 'ok', st: 'ok', t: 'LULUS', p: 'PASS', c: '#1F8A4C', d: 'memenuhi GM minimum Safety Plan' };
+  if (gm >= Math.min(GM_CO, m)) return { z: 'wsp', st: 'warn', t: 'WASPADA (L3)', p: 'WASPADA L3', c: '#B54708', d: 'di bawah GM minimum Safety Plan / booklet, waspadai (alarm L3, bukan kriteria gagal)' };
+  if (gm >= GM_IMO) return { z: 'tdi', st: 'bad', t: 'TIDAK DIIZINKAN', p: 'TIDAK DIIZINKAN PERUSAHAAN', c: '#B42318', d: 'GoM 0,15 s/d 0,30 m: kondisi tidak diizinkan perusahaan' };
+  return { z: 'imo', st: 'bad', t: 'GAGAL IMO', p: 'FAIL (IMO)', c: '#B42318', d: 'GoM di bawah 0,15 m: tidak memenuhi syarat IMO' }; }
 function gmKetIn() { return `<div class="gmket"><label>Keterangan GM minimum</label><input class="cell gmKetIn" style="text-align:left;flex:1;min-width:160px" value="${esc(S.gmKet || '')}" placeholder="Ketik keterangan (ikut laporan cetak sebagai teks)…"></div>`; }
 function gmKetBind(root) { $$((root || '') + ' .gmKetIn').forEach(i => i.oninput = e => { S.gmKet = e.target.value; save(); $$('.gmKetIn').forEach(o => { if (o !== e.target) o.value = S.gmKet; }); }); }
-function gmMinPrintRows(cols) { const P = S.params, ok = gmMinOk(), k = String(S.gmKet || '').trim(), st = `<b class="${ok ? 'pas' : 'fal'}" style="color:${ok ? '#1F8A4C' : '#B42318'}">${ok ? 'PASS' : 'FAIL'}</b>`;
+function gmMinPrintRows(cols) { const P = S.params, Z = gmZone(), k = String(S.gmKet || '').trim(), st = `<b class="${Z.z === 'ok' ? 'pas' : 'fal'}" style="color:${Z.c}">${Z.p}</b>`;
   if (cols === 2) return `<tr><td class="t">GM minimum (Safety Plan)<div class="muted" style="font-size:.85em">Ketentuan kapal</div></td><td>≥ ${f(P.gmMin, 2)} m · ${st}</td></tr>` + (k ? `<tr><td class="t">Keterangan</td><td style="text-align:left">${esc(k)}</td></tr>` : '');
   return `<tr><td class="t">Safety Plan GM Min</td><td><b>${f(P.gmMin, 2)}</b></td><td class="t">meter · ${st}</td></tr>` + (k ? `<tr><td class="t">Keterangan</td><td colspan="2" class="t">${esc(k)}</td></tr>` : ''); }
 function renderGmMinBox() {
-  const el = $('#gmMinBox'); if (!el || !R) return; const P = S.params, ok = gmMinOk(), r = (a, b, c, cl) => `<tr${cl ? ` class="${cl}"` : ''}><td class="t">${a}</td><td>${b}</td><td class="t muted">${c || ''}</td></tr>`;
-  el.innerHTML = `<h4 style="margin:10px 0 4px">Rincian perhitungan GM akhir (GoM)</h4><table><tbody>${r('KM', f(R.H.KM, 3) + ' m', 'hidrostatik')}${r('KG', f(R.KG, 3) + ' m', '')}${r('GM solid (KM − KG)', f(R.GMs, 3) + ' m', '')}${r("GG' = ΣFSM / Δ", f(R.GG, 3) + ' m', 'koreksi free surface')}${r('GM akhir (GoM)', '<b>' + f(R.GM, 3) + ' m</b>', '', 'sum')}<tr><td class="t">GM minimum (Safety Plan)<div class="muted" style="font-size:11px">Ketentuan kapal</div></td><td>≥ ${f(P.gmMin, 2)} m</td><td><span class="st ${ok ? 'ok' : 'bad'}">${ok ? 'LULUS' : 'GAGAL'}</span></td></tr></tbody></table>${gmKetIn()}`;
+  const el = $('#gmMinBox'); if (!el || !R) return; const P = S.params, Z = gmZone(), r = (a, b, c, cl) => `<tr${cl ? ` class="${cl}"` : ''}><td class="t">${a}</td><td>${b}</td><td class="t muted">${c || ''}</td></tr>`;
+  el.innerHTML = `<h4 style="margin:10px 0 4px">Rincian perhitungan GM akhir (GoM)</h4><table><tbody>${r('KM', f(R.H.KM, 3) + ' m', 'hidrostatik')}${r('KG', f(R.KG, 3) + ' m', '')}${r('GM solid (KM − KG)', f(R.GMs, 3) + ' m', '')}${r("GG' = ΣFSM / Δ", f(R.GG, 3) + ' m', 'koreksi free surface')}${r('GM akhir (GoM)', '<b>' + f(R.GM, 3) + ' m</b>', '', 'sum')}<tr><td class="t">GM minimum (Safety Plan)<div class="muted" style="font-size:11px">Ketentuan kapal</div></td><td>≥ ${f(P.gmMin, 2)} m</td><td><span class="st ${Z.st}">${Z.t}</span></td></tr>${Z.z === 'ok' ? '' : `<tr><td class="t" colspan="3" style="color:${Z.c};font-size:12px">${Z.d}</td></tr>`}</tbody></table>${gmKetIn()}`;
   gmKetBind('#gmMinBox');
 }
 
@@ -1805,7 +1811,7 @@ function sigapCalc() {
 /* ---------- pemeriksaan otomatis ---------- */
 function checksList0() {
   const L = [], add = (lv, t, d) => L.push({ lv, t, d }), P = S.params, sg = sigapCalc();
-  add(R.GM >= P.gmMin ? 'ok' : 'bad', 'GM akhir', `${f(R.GM, 3)} m (min ${f(P.gmMin, 2)} m)`);
+  { const Z = gmZone(); add(Z.st, 'GM akhir', `${f(R.GM, 3)} m (min Safety Plan ${f(P.gmMin, 2)} m)` + (Z.z === 'ok' ? '' : ': ' + Z.d)); }
   const fail = R.crit.filter(c => !c.ok); add(fail.length ? 'bad' : 'ok', 'Kriteria IMO (2008 IS Code)', fail.length ? 'Gagal: ' + fail.map(c => c.k).join('; ') : 'Semua kriteria lulus');
   add(Math.abs(R.listDeg || 0) <= 1.5 ? 'ok' : 'warn', 'Kemiringan (list)', `${listTxt(R.listDeg)} (disarankan ≤ 1,5°)`);
   add(R.idOk ? 'ok' : 'bad', 'Immersi propeller', `${f(R.ID, 1)} % (min ${f(P.idMin, 0)} %)`);
@@ -2284,7 +2290,7 @@ function applyTitle() { const h = document.querySelector('#v-bayplan .card:nth-c
 function renderGm5() {
   const el = $('#gm5Box'); if (!el || !R) return; const KM = R.H.KM, mx = Math.max(KM, R.GMs, 0.1) * 1.05, w = v => Math.max(0, v / mx * 100).toFixed(1) + '%', ok = R.GM >= S.params.gmMin, d5 = (R.gm5 == null ? 0 : R.gm5) - R.GM;
   const row = (l, v, c, sign) => `<div class="wfr"><span>${l}</span><div class="wft"><i style="width:${w(Math.abs(v))};background:${c}"></i></div><b>${sign || ''}${f(v, 3)} m</b></div>`;
-  el.innerHTML = `<div class="wf">${row('KM', KM, 'var(--accent)')}${row('KG', R.KG, '#141B27', '− ')}${row('GM solid', R.GMs, '#4A8B7F', '= ')}${row("GG' (free surface)", R.GG, '#D69A1B', '− ')}${row('GM akhir (GoM)', R.GM, ok ? '#1F8A4C' : '#B42318', '= ')}<div class="wfr"><span>GM minimum (Safety Plan)<small class="muted" style="display:block;font-size:10.5px">Ketentuan kapal</small></span><div class="wft"><i style="width:${w(S.params.gmMin)};background:#8A94A6"></i></div><b>${f(S.params.gmMin, 2)} m <span class="st ${ok ? 'ok' : 'bad'}">${ok ? 'LULUS' : 'GAGAL'}</span></b></div></div>${gmKetIn()}
+  el.innerHTML = `<div class="wf">${row('KM', KM, 'var(--accent)')}${row('KG', R.KG, '#141B27', '− ')}${row('GM solid', R.GMs, '#4A8B7F', '= ')}${row("GG' (free surface)", R.GG, '#D69A1B', '− ')}${row('GM akhir (GoM)', R.GM, ok ? '#1F8A4C' : '#B42318', '= ')}<div class="wfr"><span>GM minimum (Safety Plan)<small class="muted" style="display:block;font-size:10.5px">Ketentuan kapal</small></span><div class="wft"><i style="width:${w(S.params.gmMin)};background:#8A94A6"></i></div><b>${f(S.params.gmMin, 2)} m <span class="st ${gmZone().st}">${gmZone().t}</span></b></div></div>${gmKetIn()}
   <div class="gmchk"><span>Cek dari kurva GZ pada 5°: <b>${f(R.gm5, 3)} m</b></span><span class="pill ${Math.abs(d5) < 0.02 ? 'ok' : 'warn'}">${Math.abs(d5) < 0.02 ? 'konsisten' : 'selisih ' + f(d5, 3) + ' m'}</span><span class="muted">batas minimal GM ${f(S.params.gmMin, 2)} m</span></div>`;
   gmKetBind('#gm5Box');
 }
@@ -3937,9 +3943,9 @@ const RK_RULES = [
       why: `GoM (GM setelah koreksi free surface) di bawah 0,15 m berarti kapal hampir tidak punya momen pengembali. Gaya kecil saja (gelombang samping, angin, belok tajam, pergeseran muatan, cairan tangki berpindah) dapat membuat kapal miring besar dan tidak kembali tegak, lalu terbalik (capsize). 0,15 m adalah syarat minimum mutlak IMO IS Code 2008.${rkFailTxt(x)}`,
       causes: ['KG terlalu tinggi: muatan berat di tier atas dan dek, palka bawah kosong.', 'Ballast double bottom terlalu sedikit.', `Free surface besar (FSM ${rkF1(R.FSM)} t·m): banyak tangki setengah isi.`, 'Data berat atau KG tidak akurat (tonase muatan, sounding, lightship).'],
       fixes: rkGMfix(x, 0.4).concat([rkFx('Jangan berangkat. Hubungi perusahaan dan class (BV/BKI) untuk perhitungan ulang sebelum melanjutkan.', '')]) } : null },
-  { id: 'gmCrit', grp: 'gm', g: 'Stabilitas', name: 'GoM sangat tipis', lv: 4, v: 0.3, vl: 'GM di bawah', vu: 'm', go: GOS,
-    ev: (c, x) => x.gm < c.v ? { title: 'GoM sangat tipis (' + rkF2(x.gm) + ' m)', val: `GM ${rkF3(x.gm)} m (batas ${rkF2(c.v)} m)`,
-      why: `GM antara 0,15 dan 0,30 m hanya sedikit di atas minimum mutlak. Kapal lambat kembali tegak (periode oleng panjang), sangat sensitif terhadap free surface, angin, belokan dan pergeseran muatan. Cadangan terhadap terbalik sangat tipis.${rkFailTxt(x)}`,
+  { id: 'gmCrit', grp: 'gm', g: 'Stabilitas', name: 'GoM 0,15 s/d 0,30 m: tidak diizinkan perusahaan', lv: 4, v: 0.3, vl: 'GM di bawah', vu: 'm', go: GOS,
+    ev: (c, x) => x.gm < c.v ? { title: 'GoM ' + rkF2(x.gm) + ' m: kondisi tidak diizinkan perusahaan', val: `GM ${rkF3(x.gm)} m (batas ${rkF2(c.v)} m)`,
+      why: `GoM di bawah 0,30 m adalah kondisi yang tidak diizinkan perusahaan (kriteria initial stability). GM antara 0,15 dan 0,30 m hanya sedikit di atas minimum mutlak. Kapal lambat kembali tegak (periode oleng panjang), sangat sensitif terhadap free surface, angin, belokan dan pergeseran muatan. Cadangan terhadap terbalik sangat tipis.${rkFailTxt(x)}`,
       causes: ['KG tinggi (muatan berat di atas), ballast bawah kurang.', 'Free surface tangki besar.', 'Draft besar dengan freeboard kecil.'], fixes: rkGMfix(x, 0.4) } : null },
   { id: 'gmThinFail', grp: 'gm', g: 'Stabilitas', name: 'GoM tipis dan kriteria IMO ada yang gagal', lv: 3, v: 0.4, vl: 'GM di bawah', vu: 'm', go: GOS,
     ev: (c, x) => (x.gm < c.v && x.fail.length) ? { title: 'GoM tipis dan kriteria IMO GAGAL', val: `GM ${rkF3(x.gm)} m (< ${rkF2(c.v)} m) dan ${x.fail.length} kriteria gagal`,
@@ -3953,9 +3959,9 @@ const RK_RULES = [
     ev: (c, x) => { const a = x.gmc; if (!(x.gm < a.gm - c.v)) return null; return { title: 'GM di bawah GM izin booklet (' + rkF2(x.gm) + ' m < ' + rkF2(a.gm) + ' m)', val: `GM ${rkF3(x.gm)} m, izin ${rkF2(a.gm)} m pada draft ${rkF2(a.draft)} m dengan ${a.tiers} tier di dek`,
       why: 'Booklet menetapkan GM minimum yang berubah menurut draft rata-rata dan jumlah tier kontainer di dek (kurva Allowable GM, IMO A.167 dan A.562 kriteria cuaca). GM akhir setelah koreksi free surface harus melampaui kurva itu pada draft yang bersangkutan. Di bawah kurva berarti margin kriteria cuaca (angin dan oleng) tidak cukup walau kriteria IMO biasa mungkin lulus: kapal bisa oleng terlalu jauh pada angin kencang dan kontainer dek menerima gaya lebih besar. Pembacaan kurva dari grafik scan, ketelitian ± 0,05 m (± 0,15 m pada draft di bawah 3,5 m).',
       causes: ['KG terlalu tinggi karena banyak muatan berat di tier atas.', 'Draft rata-rata berada pada bagian kurva yang menuntut GM lebih besar (di atas draft Summer 7,8 m).', 'Free surface tangki besar.'], fixes: rkGMfix(x, a.gm + 0.1) }; } },
-  { id: 'gmThin', grp: 'gm', g: 'Stabilitas', name: 'GoM menipis (kriteria IMO masih lulus)', lv: 1, v: 0.4, vl: 'GM di bawah', vu: 'm', go: GOS,
-    ev: (c, x) => x.gm < c.v ? { title: 'GoM menipis (' + rkF2(x.gm) + ' m)', val: `GM ${rkF3(x.gm)} m (batas ${rkF2(c.v)} m)`,
-      why: 'GM di bawah batas GM minimum (Safety Plan / setelan) tetapi semua kriteria IMO masih lulus. Margin berkurang dan kapal lebih lambat kembali tegak. Perhatikan agar tidak menurun lagi saat bunker dan ballast berubah selama pelayaran.',
+  { id: 'gmThin', grp: 'gm', g: 'Stabilitas', name: 'GoM di bawah GM minimum Safety Plan (waspada)', lv: 3, v: 0.4, vl: 'GM di bawah', vu: 'm', go: GOS,
+    ev: (c, x) => (x.gm < c.v && x.gm >= GM_CO) ? { title: 'Waspada: GoM di bawah GM minimum Safety Plan (' + rkF2(x.gm) + ' m)', val: `GM ${rkF3(x.gm)} m (GM minimum Safety Plan ${rkF2(c.v)} m)`,
+      why: 'GoM di bawah GM minimum Safety Plan / Stability Booklet (zona 0,30 s/d 0,40 m). Ini bukan kriteria gagal, tetapi kondisi yang harus diwaspadai (di bawah GoM yang dikehendaki booklet untuk kondisi aman). Margin berkurang dan kapal lebih lambat kembali tegak. Perhatikan agar tidak menurun lagi saat bunker dan ballast berubah selama pelayaran.',
       causes: ['KG agak tinggi.', 'Free surface bertambah saat bunker dipakai.'], fixes: rkGMfix(x, 0.5).slice(0, 3) } : null },
   { id: 'gmHigh', grp: 'gm', g: 'Stabilitas', name: 'GM terlalu besar (kapal kaku)', lv: 1, v: 3, vl: 'GM di atas', vu: 'm', go: GOS,
     ev: (c, x) => x.gm > c.v ? { title: 'GM terlalu besar (' + rkF2(x.gm) + ' m)', val: `GM ${rkF3(x.gm)} m (batas ${rkF2(c.v)} m)`,
@@ -4038,6 +4044,7 @@ function rkCfg() {
   const c = S.rk = S.rk || {}; c.flash = c.flash !== false; c.pop = c.pop !== false; if (!(c.popMin >= 1)) c.popMin = 2; c.zone = RK_ZN[c.zone] ? c.zone : 'S'; c.rules = c.rules || {};
   for (const r of RK_RULES) { const d = { on: true, lv: r.lv }; if (r.v !== undefined) d.v = r.v; c.rules[r.id] = Object.assign(d, c.rules[r.id] || {}); }
   if (!c.m5) { c.m5 = 1; if (c.rules.listLash && c.rules.listLash.v === 0.5) c.rules.listLash.v = 5; }
+  if (!c.m6) { c.m6 = 1; if (c.rules.gmThin && c.rules.gmThin.lv === 1) c.rules.gmThin.lv = 3; }
   return c;
 }
 let RKC = { r: null, out: [] };
