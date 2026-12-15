@@ -11,7 +11,7 @@ Ada empat langkah yang hanya bisa Mas Eson lakukan sendiri, karena butuh identit
 ## Langkah 1. Daftar Midtrans (perorangan)
 
 1. Buka https://dashboard.midtrans.com/register, daftar dengan email.
-2. Pilih jenis usaha **Individu/Perorangan**. Siapkan: **KTP**, **NPWP**, **rekening bank atas nama sendiri** (untuk pencairan dana), nama usaha (misalnya "Loadikator HSG"), dan alamat situs `https://loadicator-hsg.web.app`.
+2. Pilih jenis usaha **Individu/Perorangan**. Siapkan: **KTP**, **NPWP**, **rekening bank atas nama sendiri** (untuk pencairan dana), nama usaha (misalnya "Loadikator HSG"), dan alamat situs `https://loadicatorhsg.com`.
 3. Tunggu verifikasi Midtrans (biasanya beberapa hari kerja). Pastikan **QRIS** dan **GoPay** aktif di menu metode pembayaran.
 4. Sambil menunggu, akun **Sandbox** (mode uji) sudah bisa dipakai untuk mencoba tanpa uang sungguhan.
 

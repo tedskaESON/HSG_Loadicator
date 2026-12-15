@@ -27,7 +27,8 @@ export const HARGA = Object.fromEntries(Object.entries(PAKET).map(([k, v]) => [k
 const DARI_KODE = Object.fromEntries(Object.entries(PAKET).map(([k, v]) => [v.kode, k]));
 // Aplikasi lama mengirim 'bulan'/'tahun': arahkan ke paket baru yang setara.
 const ALIAS = { bulan: 'b1', tahun: 'th' };
-const ASAL = ['https://loadicator-hsg.web.app', 'https://loadicator-hsg.firebaseapp.com', 'https://tedskaeson.github.io'];
+// v86: alamat utama loadicatorhsg.com; alamat lama tetap diterima.
+const ASAL = ['https://loadicatorhsg.com', 'https://www.loadicatorhsg.com', 'https://loadicator-hsg.web.app', 'https://loadicator-hsg.firebaseapp.com', 'https://tedskaeson.github.io'];
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -157,7 +158,7 @@ async function bayar(req, env, origin) {
   const b = await req.json().catch(() => ({}));
   const paket = ALIAS[b.paket] || b.paket;
   if (!PAKET[paket] || PAKET[paket].lama) return json({ error: 'paket' }, 400, origin);
-  const kembali = ASAL.some(a => String(b.kembali || '').startsWith(a + '/')) ? String(b.kembali) : 'https://loadicator-hsg.web.app/#akun';
+  const kembali = ASAL.some(a => String(b.kembali || '').startsWith(a + '/')) ? String(b.kembali) : 'https://loadicatorhsg.com/#akun';
   const orderId = 'HSG-' + PAKET[paket].kode + '-' + u.uid + '-' + Date.now().toString(36);
   const r = await fetch(snapUrl(env), {
     method: 'POST', headers: { authorization: mtAuth(env), 'content-type': 'application/json', accept: 'application/json' },
