@@ -10632,4 +10632,98 @@ body.hasBn #bk113{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   addEventListener('scroll', sch, { passive: true }); addEventListener('resize', sch); addEventListener('hashchange', () => setTimeout(sch, 80)); setInterval(sch, 1500); setTimeout(sch, 300);
 })();
 </script>
+<script>
+/* ====== v114: menu Visual 3D diringkas jadi 6 kategori (Pandangan, Konstruksi kapal, Deadweight, Status kapal, Look out, Alat) dengan sub-kelompok; tombol asli dipindah (bukan disalin) supaya fungsinya tetap. Tombol "Atur arah boom" ke Setelan boom dan "Lihat 3D" di Setelan boom ====== */
+var M114 = { cat: 'kons', sub: {} };
+var CAT114 = [
+  { k: 'pand', t: '👁 Pandangan', g: [
+    { k: 'arah', t: 'Arah pandang', q: ['[data-cam]'] },
+    { k: 'warna', t: 'Warna & skala', q: ['#colorMode', '#tgExag'] } ] },
+  { k: 'kons', t: '🚢 Konstruksi kapal', g: [
+    { k: 'lamb', t: 'Lambung & marking', q: ['[data-lay=lambung]', '#tgCut', '[data-lay=nama]', '[data-lay=dmark]', '[data-lay=plim]', '[data-lay=draft]'] },
+    { k: 'akom', t: 'Akomodasi & keselamatan', q: ['[data-lay=akom]', '[data-lay=sekoci]', '[data-lay=prov]'] },
+    { k: 'geladak', t: 'Geladak & palka', q: ['[data-lay=hatch]', '[data-lay=coam]', '#pon104', '[data-lay=lashing]', '[data-lay=genset]', '[data-lay=gangway]', '[data-lay=rail]'] },
+    { k: 'crane', t: 'Ship crane', q: ['[data-lay=crane]', '[data-lay=restb]', '#bm114'] },
+    { k: 'ujung', t: 'Haluan & buritan', q: ['[data-lay=jangkar]', '[data-lay=baling]', '#pl108'] } ] },
+  { k: 'dwt', t: '⚖️ Deadweight', g: [
+    { k: 'muat', t: 'Muatan kontainer', q: ['#tgCont', '#tgPort'] },
+    { k: 'tank', t: 'Tangki', q: ['#tgTank', '#tgLine', '#tgFill', '#tgLab'] } ] },
+  { k: 'stat', t: '⚓ Status kapal', g: [
+    { k: 'mode', t: 'Kondisi', q: ['[data-m98]', '#s98Sub', '#s98Info'] } ] },
+  { k: 'look', t: '🌤 Look out', g: [
+    { k: 'laut', t: 'Laut & ombak', q: ['[data-lay=air]', '[data-s98=on]', '[data-v98=bf]', '[data-s98=life]'] },
+    { k: 'cuaca', t: 'Cuaca, waktu & lampu', q: ['#s101Row', '#s101Info'] } ] },
+  { k: 'alat', t: '🧰 Alat', g: [
+    { k: 'cepat', t: 'Atur cepat', q: ['#all114'] },
+    { k: 'lain', t: 'Lainnya', q: [] } ] }
+];
+function hdr114() { return document.querySelector('#v-visual .card > header'); }
+function build114() {
+  const h = hdr114(); if (!h || document.getElementById('m114')) return;
+  const html = `<div id="m114"><div class="c114">${CAT114.map(c => `<button class="btn" data-c114="${c.k}">${c.t}</button>`).join('')}</div>` +
+    CAT114.map(c => `<div class="p114" data-p114="${c.k}" hidden><div class="s114"${c.g.length > 1 ? '' : ' hidden'}>${c.g.length > 1 ? `<button class="btn sb" data-s114="*">Semua</button>` : ''}${c.g.map(g => `<button class="btn sb" data-s114="${g.k}">${g.t}</button>`).join('')}</div>` +
+      c.g.map(g => `<div class="row v3row g114" data-g114="${c.k}.${g.k}"><span class="v3cap">${g.t}</span><span class="b114"></span><button class="btn al" data-a114="${c.k}.${g.k}" title="Nyalakan/matikan semua di kelompok ini">⏻ Semua</button></div>`).join('') + `</div>`).join('') + `</div>`;
+  const h2 = h.querySelector('h2'); (h2 || h.firstChild).insertAdjacentHTML(h2 ? 'afterend' : 'beforebegin', html);
+  /* tombol bantu */
+  const crBox = h.querySelector('[data-g114="kons.crane"] .b114');
+  crBox.insertAdjacentHTML('beforeend', '<button class="btn" id="bm114" title="Buka Setelan boom crane">Atur arah boom ›</button>');
+  document.getElementById('bm114').addEventListener('click', () => { const r = document.getElementById('bmForm'); const c = r && r.closest('.card'); if (c && !c.id) c.id = 'bmCard114'; go113('setelan', c ? '#' + c.id : null); });
+  h.querySelector('[data-g114="alat.cepat"] .b114').insertAdjacentHTML('beforeend', '<span id="all114"><button class="btn" data-x114="on">Tampilkan semua</button><button class="btn" data-x114="off">Sembunyikan semua</button><button class="btn" data-x114="def">Kembalikan bawaan</button></span>');
+  h.addEventListener('click', e => {
+    const c = e.target.closest('[data-c114]'); if (c) { M114.cat = M114.cat === c.dataset.c114 ? '' : c.dataset.c114; show114(); setTimeout(uiCapture, 0); return; }
+    const s = e.target.closest('[data-s114]'); if (s) { M114.sub[M114.cat] = s.dataset.s114; show114(); setTimeout(uiCapture, 0); return; }
+    const a = e.target.closest('[data-a114]'); if (a) { all114(h.querySelector(`[data-g114="${a.dataset.a114}"] .b114`)); return; }
+    const x = e.target.closest('[data-x114]'); if (x) { const m = x.dataset.x114, bs = togs114(h.querySelector('#m114'));
+      for (const b of bs) { const want = m === 'on' ? true : m === 'off' ? false : b.id !== 'tgExag'; if ((b.getAttribute('aria-pressed') === 'true') !== want) b.click(); } }
+  });
+}
+function togs114(box) { return box ? [...box.querySelectorAll('button[aria-pressed]')].filter(b => !b.dataset.cam && !b.dataset.c114 && !b.dataset.s114 && !b.dataset.m98 && !b.closest('#s98Sub') && !b.closest('#s101Row') && !b.closest('#pl108') && !b.closest('#pon104') && !b.closest('#all114')) : []; }
+function all114(box) { const bs = togs114(box); if (!bs.length) return; const anyOn = bs.some(b => b.getAttribute('aria-pressed') === 'true'); for (const b of bs) if ((b.getAttribute('aria-pressed') === 'true') === anyOn) b.click(); }
+function reloc114() {
+  const h = hdr114(); if (!h) return; build114(); const m = h.querySelector('#m114'); if (!m) return;
+  for (const c of CAT114) for (const g of c.g) { const box = m.querySelector(`[data-g114="${c.k}.${g.k}"] .b114`);
+    for (const q of g.q) for (const el of h.querySelectorAll(q)) { if (el.closest('#m114') && el.closest('.b114') === box) continue; box.appendChild(el); } }
+  /* sisa tombol di baris lama yang belum dipetakan → Alat › Lainnya */
+  const lain = m.querySelector('[data-g114="alat.lain"] .b114');
+  for (const r of h.querySelectorAll(':scope > .row.v3row')) {
+    if (r.id === 's98Row' || r.closest('#m114')) { if (r.id === 's98Row') for (const el of [...r.querySelectorAll('button,select')]) lain.appendChild(el); continue; }
+    for (const el of [...r.querySelectorAll('button,select')]) lain.appendChild(el);
+  }
+  for (const r of h.querySelectorAll(':scope > .row.v3row')) if (!r.closest('#m114')) r.style.display = r.querySelector('button,select,#s98Sub') ? '' : 'none';
+  for (const id of ['s98Info', 's101Info']) { const el = document.getElementById(id); if (el && !el.closest('#m114')) { const g = m.querySelector(id === 's98Info' ? '[data-g114="stat.mode"] .b114' : '[data-g114="look.cuaca"] .b114'); g.appendChild(el); } }
+  m.querySelector('[data-g114="alat.lain"]').dataset.empty = lain.children.length ? '' : '1';
+  show114();
+}
+function show114() {
+  const m = document.getElementById('m114'); if (!m) return;
+  m.querySelectorAll('[data-c114]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c114 === M114.cat)));
+  m.querySelectorAll('[data-p114]').forEach(p => { p.hidden = p.dataset.p114 !== M114.cat; });
+  const sub = M114.sub[M114.cat] || '*';
+  m.querySelectorAll(`[data-p114="${M114.cat}"] [data-s114]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s114 === sub)));
+  m.querySelectorAll(`[data-p114="${M114.cat}"] .g114`).forEach(g => { const k = g.dataset.g114.split('.')[1]; g.style.display = (g.dataset.empty === '1') ? 'none' : (sub === '*' || sub === k) ? '' : 'none'; });
+  m.querySelectorAll('.g114').forEach(g => { const a = g.querySelector('.al'); if (a) a.style.display = togs114(g.querySelector('.b114')).length > 1 ? '' : 'none'; });
+}
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { reloc114(); } catch (e) { console.warn('v114', e); } }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.m114 = { cat: M114.cat, sub: Object.assign({}, M114.sub) }; } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.m114; if (v && typeof v === 'object') { M114.cat = typeof v.cat === 'string' ? v.cat : M114.cat; M114.sub = Object.assign({}, v.sub || {}); } show114(); } catch (e) {} }; }
+/* Setelan boom: tombol Lihat 3D */
+(function () { const add = () => { const r = document.getElementById('bmForm'); if (!r || document.getElementById('bm3d114')) return; r.insertAdjacentHTML('beforebegin', '<button class="btn" id="bm3d114" style="margin:0 0 8px">🧊 Lihat 3D (arah boom)</button>');
+  document.getElementById('bm3d114').addEventListener('click', () => { M114.cat = 'kons'; M114.sub.kons = 'crane'; show114(); go113('visual', '#v3d'); }); };
+  add(); setTimeout(add, 1500); addEventListener('hashchange', () => setTimeout(add, 300)); })();
+(function () { const st = document.createElement('style'); st.textContent = `
+#m114{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}
+#m114 .c114,#m114 .s114{display:flex;flex-wrap:wrap;gap:5px}
+#m114 .c114 .btn{font-weight:700}
+#m114 .s114{padding:6px 0 2px 10px;border-left:3px solid #0E6B62}
+#m114 .s114 .sb{font-size:12px;padding:4px 10px}
+#m114 .g114{margin-left:10px;padding-left:10px;border-left:3px solid rgba(14,107,98,.35)}
+#m114 .b114{display:contents}
+#m114 .b114 > .row{display:contents}
+#m114 .b114 > .row > .v3cap{font-size:11px;opacity:.75;align-self:center}
+#m114 .al{font-size:11.5px;padding:3px 9px;opacity:.85}
+#m114 #s98Sub{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+#m114 #s98Info,#m114 #s101Info{width:100%;font-size:12px}
+`; document.head.appendChild(st); })();
+setTimeout(() => { try { reloc114(); } catch (e) {} }, 0);
+</script>
 </body></html>
