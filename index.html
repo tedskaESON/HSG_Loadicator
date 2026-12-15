@@ -8658,6 +8658,42 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   { const _cp = closePop; closePop = function () { POP.det = false; return _cp.apply(this, arguments); }; }
 })();
 </script>
+<script>/* v91c: tujuan sama dengan asal berbeda (mis. BALIKPAPAN-SURABAYA dan PALU-SURABAYA) boleh dua baris.
+   Kunci internal baris kembar diberi kode asal: "SURABAYA (BPP)", "SURABAYA (PAL)". Sel bayplan, warna, rekap, dan laporan mengikuti kunci itu;
+   kode pelabuhan (pCode) dan rute membaca nama dasarnya. Baris yang tidak kembar tetap seperti dulu. */
+(function () {
+  const RX = /^(.*?)\s*\(([^()]+)\)$/;
+  const base = n => { const m = RX.exec(String(n || '').trim()); return (m ? m[1] : String(n || '')).trim().toUpperCase(); };
+  window.podBase = base;
+  { const _pc = pCode; pCode = function (n) { const m = RX.exec(String(n || '').trim()); return _pc(m ? m[1] : n); }; }
+  function fromOf(q) { let prev = String((S.info && S.info.pol) || '').trim(); for (const p of S.pod) { if (p === q) return String(p.org || '').trim() || prev; if (String(p.name || '').trim()) prev = base(p.name); } return prev; }
+  function renameKey(q, nn) {
+    const old = q.name; if (!old || old === nn) return; ensureMeta();
+    for (const k in S.meta) if (S.meta[k] && S.meta[k].d === old) S.meta[k].d = nn;
+    const d = S.dests.find(x => x.n === old); if (d) d.n = nn; try { if (mk.dest === old) mk.dest = nn; } catch (e) {}
+    if (S.pcode && S.pcode[old] != null) { S.pcode[nn] = S.pcode[old]; delete S.pcode[old]; } q.name = nn;
+  }
+  const keyFor = q => { const o = fromOf(q); return base(q.name) + (o ? ' (' + pCode(o) + ')' : ''); };
+  function normalize() {
+    if (!S.pod) return false; let ch = false; const G = {};
+    for (const q of S.pod) if (q.name) (G[base(q.name)] = G[base(q.name)] || []).push(q);
+    for (const g of Object.values(G)) { if (g.length < 2) continue;
+      for (const q of g) { const nk = keyFor(q); if (nk !== q.name && !S.pod.some(x => x !== q && x.name === nk)) { renameKey(q, nk); ch = true; } } }
+    return ch;
+  }
+  /* sebelum handler bawaan: tujuan kembar diberi kode asal agar tidak ditolak */
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t.matches || !t.matches('#tPod input[data-pod][data-k="name"]')) return; const p = S.pod[+t.dataset.pod]; if (!p) return;
+    const nv = t.value.trim().toUpperCase(); if (!nv) return;
+    if (S.pod.some(q => q !== p && q.name && base(q.name) === base(nv))) { const o = String(p.org || '').trim() || fromOf(p); t.value = base(nv) + (o ? ' (' + pCode(o) + ')' : ''); }
+  }, true);
+  /* sesudah handler bawaan: rapikan kunci baris kembar (mis. asal diganti) */
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t.dataset || t.dataset.pod == null || !/^(name|org)$/.test(t.dataset.k || '')) return;
+    const run = () => { if ($('#rtDlg')) return setTimeout(run, 400); if (normalize()) { save(); try { podSync(); renderPod(); $$('#bayGrid input').forEach(paintCell); renderDestSum(); renderMkBar(); } catch (er) {} } }; setTimeout(run, 0);
+  });
+})();
+</script>
 <style id="v91rt">#rtDlg{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #rtDlg .k{background:#FFF8E1;color:#3A2A00;border:2px solid #F0B400;border-radius:14px;padding:16px;max-width:420px;width:100%;font:14px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #rtDlg b.t{display:block;font-size:16px;margin-bottom:6px}#rtDlg .r{display:flex;flex-direction:column;gap:8px;margin-top:12px}
