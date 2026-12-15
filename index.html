@@ -6474,11 +6474,14 @@ addSuper = function (THREE, g) {
   for (const z of [3.0, 4.1, 5.1]) { cyl(A, 0.3, 0.36, 1.6, dark, 1.0, fy1 + 1.1, z); }
   const logo = canvasTex(THREE, 128, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#15181F'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('SPIL', w / 2, h * 0.62); });
   { const lg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: logo })); lg.position.set((fx0 + fx1) / 2 + 0.3, fy1 - 1.8, fz1 + 0.05); A.add(lg); }
-  /* --- tangga luar kuning di sisi belakang (foto dari buritan) --- */
-  for (let i = 0; i < 5; i++) { const y0 = D + i * H, y1 = y0 + H, zz = i % 2 ? -4.6 : -2.2, z2 = i % 2 ? -2.2 : -4.6;
-    yrails.box(XA - 0.9, y1 - 0.08, -3.4, 1.6, 0.12, 4.2); /* bordes */
-    const L = Math.hypot(H, Math.abs(z2 - zz)); yrails.box(XA - 0.9, (y0 + y1) / 2, (zz + z2) / 2, 0.9, 0.12, L); yrails.parts = (yrails.parts || 0) + 1;
-    const st = yrails; st.box(XA - 1.65, y1 + 0.5, -3.4, 0.05, 1.0, 4.2); }
+  /* --- tangga akses luar di sisi belakang rumah kapal (foto dari buritan): selasar tiap tingkat + tangga zig-zag dengan anak tangga dan pegangan --- */
+  { const sl = (a, b, r, mat) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), mat); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); A.add(o); };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), xo = XA - 1.6, xi = XA - 0.8, zA = 1.6, zB = -1.0, wr = boxMerge(THREE);
+    for (let i = 1; i <= 5; i++) { const y = D + i * H; yrails.box(XA - 0.8, y - 0.06, -2.9, 1.6, 0.12, 9.4); railLine(wr, [[XA, -7.6], [xo, -7.6], [xo, 1.8], [XA, 1.8]], y, 1.2); }
+    for (let i = 0; i < 5; i++) { const y0 = D + i * H, y1 = y0 + H, z0 = i % 2 ? zB : zA, z1 = i % 2 ? zA : zB, n = 13;
+      for (let k = 1; k < n; k++) { const t = k / n; yrails.box((xo + xi) / 2, y0 + H * t, z0 + (z1 - z0) * t, 0.8, 0.05, 0.26); }
+      for (const x of [xo + 0.04, xi - 0.04]) { sl(V(x, y0, z0), V(x, y1, z1), 0.05, yel); sl(V(x, y0 + 1.0, z0), V(x, y1 + 1.0, z1), 0.03, white); } }
+    A.add(wr.mesh(white)); }
   { const m = yrails.mesh(yel); A.add(m); }
   { const m = rails.mesh(M(0xE3B23C, 0.6)); RL.add(m); const m2 = wrails.mesh(white); RL.add(m2); }
   /* nama di transom */
@@ -9296,5 +9299,411 @@ header.top.hdr2>.wrap>*{align-self:center!important;margin-block:0!important}
   try { const _un = uiNow; uiNow = function () { const u = _un(); u.hdr = m; return u; };
     const _ua = uiApply; uiApply = function () { _ua(); try { if (S.ui && typeof S.ui.hdr === 'number') set(S.ui.hdr); } catch (e) {} }; } catch (e) {}
 })();
+</script>
+<script>
+/* ====== v98: laut beranimasi (sea state / Beaufort), kehidupan laut, mode berlayar / berlabuh / sandar ====== */
+var S98 = { on: true, bf: 2, life: false, mode: '', smoke: true, eng: 'baik', anc: 'S', seg: 7, bed: true, side: 'S', quay: true, ln: { hd: 2, st: 2, fs: 1, as: 1, fb: true, ab: true }, bm: 'ship' };
+/* [nama, tinggi gelombang Hs (m), periode gelombang (s), oleng maks (°), riak (m)] — skala keadaan laut Douglas, setara Beaufort */
+var BF98 = [
+  ['Glassy · BF 0 (bening, tanpa riak)', 0, 3, 0, 0],
+  ['Rippled · BF 1 (riak tipis ≤ 0,1 m)', 0.06, 2.5, 0.25, 0.035],
+  ['Smooth · BF 2 (0,1–0,5 m)', 0.35, 3.5, 0.8, 0.05],
+  ['Slight · BF 3–4 (0,5–1,25 m)', 0.9, 5, 1.8, 0.07],
+  ['Moderate · BF 4–5 (1,25–2,5 m)', 1.9, 6.5, 3.5, 0.08],
+  ['Rough · BF 6 (2,5–4 m)', 3.2, 8, 6, 0.09]];
+var U98 = 7.2; /* kecepatan berlayar ±14 knot, m/s */
+function rnd98(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function bedH98(x, z) { return 1.1 * Math.sin(x * 0.045 + 0.7) * Math.cos(z * 0.06) + 0.55 * Math.sin(x * 0.12 + z * 0.085) + 0.35 * Math.sin(x * 0.31 - z * 0.27); }
+function ms98(c, o) { return new V3.THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6 }, o || {})); }
+function l2w98(x, y, z) { V3.outer.updateMatrixWorld(true); return V3.inner.localToWorld(new V3.THREE.Vector3(x, y, z)); }
+function depth98() { const dM = Math.max(+R.dM || 7, +R.dA || 0, +R.dF || 0); return Math.min(60, Math.max(dM + 4, Math.pow(S98.seg / 1.5, 2))); }
+function bar98(THREE, g, a, b, r, m) { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), m); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); g.add(o); return o; }
+function box98(THREE, g, w, h, d, x, y, z, m) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; }
+
+/* ---------- permukaan laut: gelombang dihitung di GPU (shader), puncak gelombang memutih ---------- */
+function seaMat98(THREE) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x2F7FB8, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, roughness: 0.22, metalness: 0.1 });
+  m.userData.u = { uT: { value: 0 }, uA: { value: 0 }, uK: { value: 0.1 }, uW: { value: 1 }, uU: { value: 0 }, uR: { value: 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.userData.u);
+    const fn = 'uniform float uT;uniform float uA;uniform float uK;uniform float uW;uniform float uU;uniform float uR;\n' +
+      'float wv98(vec2 p){float x=p.x+uU*uT;float z=-p.y;float h=uA*(0.55*sin(uK*x-uW*uT)+0.3*sin(uK*1.37*(0.8*x+0.6*z)-1.17*uW*uT+1.3)+0.15*sin(uK*2.1*(0.6*x-0.8*z)-1.45*uW*uT+2.1));' +
+      'h+=uR*sin(1.7*x+2.3*uT)*sin(1.3*z-1.9*uT)+uR*0.6*sin(2.9*x-1.1*z+3.1*uT);return h;}\nvarying float vH98;\n';
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + fn)
+      .replace('#include <beginnormal_vertex>', 'float e98=0.6;float dx98=(wv98(position.xy+vec2(e98,0.))-wv98(position.xy-vec2(e98,0.)))/(2.*e98);float dy98=(wv98(position.xy+vec2(0.,e98))-wv98(position.xy-vec2(0.,e98)))/(2.*e98);vec3 objectNormal=normalize(vec3(-dx98,-dy98,1.));\n#ifdef USE_TANGENT\nvec3 objectTangent=vec3(tangent.xyz);\n#endif\n')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat h98=wv98(position.xy);transformed.z+=h98;vH98=h98;\n');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uA;uniform float uR;varying float vH98;\n')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat am98=uA+uR;float fo98=am98>0.001?smoothstep(0.42*am98,0.95*am98,vH98):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.96,0.98,1.),fo98*0.9);diffuseColor.a=mix(diffuseColor.a,0.9,fo98*0.8);\n');
+  };
+  return m;
+}
+function foamTex98(THREE) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), r = rnd98(7);
+  for (let i = 0; i < 420; i++) { const px = r() * 256, py = r() * 128, rr = 1 + r() * 6; x.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; x.beginPath(); x.ellipse(px, py, rr * 2.2, rr, 0, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function puffTex98(THREE) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+/* pita busa (kumis haluan, jejak buritan): pts = [{x,z,w,a}] dalam koordinat dunia */
+function ribbon98(THREE, pts, y) {
+  const n = pts.length, pos = new Float32Array(n * 6), col = new Float32Array(n * 8), uv = new Float32Array(n * 4), idx = []; let acc = 0;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)], dx = q.x - r.x, dz = q.z - r.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+    if (i) acc += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
+    for (let s = 0; s < 2; s++) { const e = s ? 1 : -1, k = i * 2 + s; pos[k * 3] = p.x + nx * e * p.w / 2; pos[k * 3 + 1] = y; pos[k * 3 + 2] = p.z + nz * e * p.w / 2; col.set([1, 1, 1, p.a], k * 4); uv[k * 2] = acc / 12; uv[k * 2 + 1] = s * Math.max(0.3, p.w / 10); }
+    if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+/* partikel (asap cerobong, busa baling-baling) */
+function puffs98(THREE, n, tex) {
+  const g = new THREE.Group(), arr = [];
+  for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }); const s = new THREE.Sprite(m); s.visible = false; g.add(s); arr.push({ s, age: 0, life: 1, v: new THREE.Vector3(), s0: 1, s1: 2, op: 0.5 }); }
+  g.userData.p = arr; g.userData.acc = 0; return g;
+}
+function emit98(g, rate, dt, init) { g.userData.acc += rate * dt; while (g.userData.acc >= 1) { g.userData.acc -= 1; const p = g.userData.p.find(q => !q.s.visible); if (!p) break; p.age = 0; p.s.visible = true; init(p); } }
+function stepPuffs98(g, dt) {
+  for (const p of g.userData.p) { if (!p.s.visible) continue; p.age += dt; if (p.age >= p.life) { p.s.visible = false; continue; }
+    const k = p.age / p.life; p.s.position.addScaledVector(p.v, dt); const sz = p.s0 + (p.s1 - p.s0) * k; p.s.scale.set(sz, sz, 1); p.s.material.opacity = p.op * Math.min(1, k * 6) * (1 - k); }
+}
+
+/* ---------- hewan laut (bentuk sederhana) ---------- */
+function fish98(THREE, col, len, kind) {
+  const g = new THREE.Group(), m = ms98(col, { roughness: 0.45, metalness: kind === 'ikan' ? 0.35 : 0.1 });
+  const hy = kind === 'hiu' ? 0.26 : kind === 'lumba' ? 0.3 : 0.4, hz = kind === 'ikan' ? 0.17 : 0.28;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), m); body.scale.set(len, len * hy, len * hz); g.add(body);
+  const tail = new THREE.Group(); tail.position.x = -len * 0.42; g.add(tail); g.userData.tail = tail;
+  const tf = new THREE.Mesh(new THREE.ConeGeometry(len * 0.2, len * 0.32, 4), m); tf.rotation.z = -Math.PI / 2; tf.position.x = -len * 0.14;
+  if (kind === 'lumba') tf.scale.x = 0.18; else tf.scale.z = 0.18; tail.add(tf);
+  const df = new THREE.Mesh(new THREE.ConeGeometry(len * 0.1, len * (kind === 'hiu' ? 0.3 : 0.15), 3), m); df.scale.z = 0.25; df.rotation.z = 0.35; df.position.set(-len * 0.02, len * hy * 0.5 + len * 0.06, 0); g.add(df);
+  if (kind === 'lumba' || kind === 'hiu') { const bk = new THREE.Mesh(new THREE.ConeGeometry(len * 0.07, len * 0.2, 8), m); bk.rotation.z = -Math.PI / 2; bk.position.x = len * 0.55; g.add(bk);
+    for (const s of [1, -1]) { const pf = new THREE.Mesh(new THREE.ConeGeometry(len * 0.06, len * 0.2, 3), m); pf.scale.z = 0.3; pf.rotation.set(s * 1.1, 0, 2.3); pf.position.set(len * 0.12, -len * 0.08, s * len * 0.12); g.add(pf); } }
+  const em = ms98(0x111111); for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(len * 0.035, 6, 5), em); e.position.set(len * 0.36, len * 0.05, s * len * hz * 0.42); g.add(e); }
+  return g;
+}
+function manta98(THREE) {
+  const g = new THREE.Group(), m = ms98(0x2a3440, { side: THREE.DoubleSide }), mb = ms98(0xe8eef0, { side: THREE.DoubleSide });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), m); body.scale.set(2.4, 0.4, 1.3); g.add(body); g.userData.w = [];
+  for (const sd of [1, -1]) { const s = new THREE.Shape(); s.moveTo(0.9, 0); s.lineTo(-0.3, sd * 2.8); s.lineTo(-1.0, 0); s.lineTo(0.9, 0);
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(s), sd > 0 ? m : m); w.rotation.x = Math.PI / 2; const piv = new THREE.Group(); piv.add(w); g.add(piv); g.userData.w.push([piv, sd]); }
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 2.6, 5), m); t.rotation.z = Math.PI / 2; t.position.x = -2.4; g.add(t);
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6), mb); bl.scale.set(2.2, 0.1, 1.1); bl.position.y = -0.14; g.add(bl);
+  return g;
+}
+function star98(THREE, col, r) {
+  const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, rr = i % 2 ? r * 0.4 : r; i ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: r * 0.22, bevelEnabled: true, bevelSize: r * 0.1, bevelThickness: r * 0.1, bevelSegments: 2 }), ms98(col, { roughness: 0.85 }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+function sponge98(THREE) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = rnd98(3); x.fillStyle = '#f2d33a'; x.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(150,120,20,.75)'; x.beginPath(); x.arc(r() * 64, r() * 64, 1.5 + r() * 3.5, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.7, 0.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); return m;
+}
+
+/* ---------- dasar laut + kolom air (makin dalam makin gelap) ---------- */
+function bed98(THREE, d) {
+  const G = new THREE.Group(), r = rnd98(11);
+  /* kolom air: biru di permukaan, gelap ke hitam di dasar */
+  { const dd = d + 4, bg = new THREE.BoxGeometry(900, dd, 520, 1, 4, 1); bg.translate(0, -dd / 2, 0); const p = bg.attributes.position, c = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) { const k = Math.min(1, -p.getY(i) / Math.max(10, d - 2)); c.set([0.18 * (1 - k) + 0.01 * k, 0.5 * (1 - k) + 0.03 * k, 0.72 * (1 - k) + 0.08 * k, 0.04 + 0.9 * k], i * 4); }
+    bg.setAttribute('color', new THREE.BufferAttribute(c, 4));
+    const col = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.BackSide, depthWrite: false })); col.renderOrder = -1; G.add(col); }
+  /* endapan lumpur bergelombang */
+  { const pg = new THREE.PlaneGeometry(900, 520, 150, 86); pg.rotateX(-Math.PI / 2); const p = pg.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = bedH98(x, z), n = (Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1; p.setY(i, -d + h);
+      const v = 0.78 + 0.18 * h / 2 + 0.08 * n; c.set([0.42 * v, 0.35 * v, 0.24 * v], i * 3); }
+    pg.setAttribute('color', new THREE.BufferAttribute(c, 3)); pg.computeVertexNormals();
+    G.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))); }
+  const at = (x, z, o, dy = 0) => { o.position.set(x, -d + bedH98(x, z) + dy, z); G.add(o); return o; };
+  const spot = (rx, rz) => [(r() - 0.5) * rx, (r() - 0.5) * rz];
+  /* batu */
+  const rk = ms98(0x6d6a64, { roughness: 1 });
+  for (let i = 0; i < 26; i++) { const [x, z] = spot(260, 180), s = 0.6 + r() * 2.2, o = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rk); o.scale.set(s, s * 0.6, s * (0.7 + r() * 0.5)); o.rotation.y = r() * 6; at(x, z, o, s * 0.2); }
+  /* terumbu karang */
+  const cc = [0xff6f61, 0xff9f1c, 0xc77dff, 0x4cc9f0, 0xff4d6d, 0x80ed99];
+  for (let i = 0; i < 18; i++) { const [x, z] = spot(240, 170), g = new THREE.Group(), m = ms98(cc[i % cc.length], { roughness: 0.8 });
+    const nb = 4 + Math.floor(r() * 5); for (let b = 0; b < nb; b++) { const h = 0.8 + r() * 2.4, br = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, h, 6), m); br.position.set((r() - 0.5) * 1.6, h / 2, (r() - 0.5) * 1.6); br.rotation.set((r() - 0.5) * 0.8, 0, (r() - 0.5) * 0.8); g.add(br);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), m); tip.position.set(br.position.x + Math.sin(br.rotation.z) * -h / 2, h, br.position.z + Math.sin(br.rotation.x) * h / 2); g.add(tip); }
+    if (i % 3 === 0) { const bc = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), ms98(0xd98c5f, { roughness: 1 })); bc.position.x = 1.6; g.add(bc); }
+    at(x, z, g); }
+  /* peti harta karun */
+  { const g = new THREE.Group(), wd = ms98(0x6b3f1d, { roughness: 0.9 }), gd = ms98(0xffc93c, { metalness: 0.8, roughness: 0.3, emissive: 0x7a5200, emissiveIntensity: 0.6 });
+    box98(THREE, g, 2.2, 1.1, 1.4, 0, 0.55, 0, wd); for (const x of [-0.8, 0.8]) box98(THREE, g, 0.12, 1.14, 1.44, x, 0.55, 0, gd);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.2, 14, 1, false, 0, Math.PI), wd); lid.rotation.z = Math.PI / 2; const piv = new THREE.Group(); piv.position.set(0, 1.1, -0.7); lid.position.set(0, 0, 0.7); piv.add(lid); piv.rotation.x = -0.75; g.add(piv);
+    for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), gd); c.position.set((r() - 0.5) * 1.8, 1.05 + r() * 0.2, (r() - 0.5) * 1.1); c.rotation.set(r(), r(), r()); g.add(c); }
+    for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), gd); c.position.set(1.4 + r() * 1.5, 0.05, (r() - 0.5) * 1.6); g.add(c); }
+    g.rotation.y = 0.5; at(46, -24, g); }
+  /* hewan aneh laut dalam: ikan anglerfish dengan umpan bercahaya, ubur-ubur, teripang, kepiting */
+  { const g = new THREE.Group(), m = ms98(0x2d2b3a, { roughness: 0.7 }), th = ms98(0xf4f4f4);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), m); hd.scale.set(1.2, 1, 1); g.add(hd);
+    for (let i = 0; i < 9; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.38, 4), th); const a = (i / 8 - 0.5) * 1.6; t.position.set(1.15, -0.15, Math.sin(a) * 0.7); t.rotation.z = Math.PI; g.add(t); }
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 4), m); tl.rotation.z = Math.PI / 2; tl.position.x = -1.6; tl.scale.z = 0.25; g.add(tl);
+    bar98(THREE, g, new THREE.Vector3(0.4, 1.0, 0), new THREE.Vector3(1.7, 2.0, 0), 0.04, m);
+    const lu = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xaaffee })); lu.position.set(1.75, 1.95, 0); g.add(lu);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex98(THREE), color: 0x88ffee, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.set(2.2, 2.2, 1); gl.position.copy(lu.position); g.add(gl);
+    g.rotation.y = -0.6; at(-30, 22, g, 1.1); G.userData.lure = gl; }
+  G.userData.jelly = [];
+  for (let i = 0; i < 5; i++) { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xff8ad8, emissive: 0x6a1f5a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m));
+    const lm = new THREE.LineBasicMaterial({ color: 0xffb3e6, transparent: true, opacity: 0.7 });
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, pts = []; for (let j = 0; j <= 8; j++) pts.push(new THREE.Vector3(Math.cos(a) * 0.6 + Math.sin(j * 0.9 + k) * 0.12, -j * 0.35, Math.sin(a) * 0.6)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lm)); }
+    const [x, z] = spot(200, 140); const y0 = Math.min(-4, -d + 4 + r() * Math.max(2, d * 0.5)); g.position.set(x, y0, z); g.userData.y0 = y0; g.userData.ph = r() * 6; G.add(g); G.userData.jelly.push(g); }
+  for (let i = 0; i < 5; i++) { const [x, z] = spot(180, 130), o = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6), ms98(0x5b3a26, { roughness: 1 })); o.scale.set(1.8, 0.45, 0.5); o.rotation.y = r() * 6; at(x, z, o, 0.2); }
+  for (let i = 0; i < 6; i++) { const [x, z] = spot(160, 120), g = new THREE.Group(), m = ms98(0xd9412b); const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6), m); b.scale.set(1, 0.4, 0.75); g.add(b);
+    for (let k = 0; k < 6; k++) { const s = k < 3 ? 1 : -1; bar98(THREE, g, new THREE.Vector3((k % 3 - 1) * 0.3, 0, s * 0.3), new THREE.Vector3((k % 3 - 1) * 0.45, -0.2, s * 0.75), 0.04, m); }
+    for (const s of [1, -1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), m); c.position.set(0.6, 0.05, s * 0.3); g.add(c); }
+    g.rotation.y = r() * 6; at(x, z, g, 0.25); }
+  /* bintang laut (oranye & merah muda) dan spons laut kuning */
+  const sc = [0xff7a1a, 0xff8fb1, 0xff7a1a, 0xffa040, 0xff8fb1, 0xe8590c, 0xff8fb1];
+  for (let i = 0; i < sc.length; i++) { const [x, z] = spot(150, 110); at(x, z, star98(THREE, sc[i], 0.55 + r() * 0.35), 0.15).rotation.z = r() * 6; }
+  for (let i = 0; i < 3; i++) { const [x, z] = spot(140, 100); at(x, z, sponge98(THREE), 0.85).rotation.y = r() * 6; }
+  return G;
+}
+
+/* ---------- kehidupan laut ---------- */
+function life98(THREE) {
+  const G = new THREE.Group(), r = rnd98(5), L = G.userData.L = [];
+  const fc = [0xffb703, 0xfb8500, 0x219ebc, 0xe63946, 0x8ecae6, 0xffd166, 0x06d6a0, 0xef476f];
+  for (let i = 0; i < 16; i++) { const o = fish98(THREE, fc[i % fc.length], 0.8 + r() * 0.8, 'ikan'); G.add(o); L.push({ o, k: 'ikan', cx: (r() - 0.5) * 160, cz: (r() - 0.5) * 100, rr: 8 + r() * 22, w: (r() < 0.5 ? -1 : 1) * (0.12 + r() * 0.15), ph: r() * 6, yf: 0.15 + r() * 0.55 }); }
+  for (let i = 0; i < 3; i++) { const o = fish98(THREE, 0x8a9aa8, 2.6, 'lumba'); G.add(o); L.push({ o, k: 'lumba', cx: 40 + i * 6, cz: 32 + i * 5, rr: 42, w: 0.11, ph: i * 0.35, yf: 0 }); }
+  for (let i = 0; i < 2; i++) { const o = fish98(THREE, 0x6b7680, 4.2, 'hiu'); G.add(o); L.push({ o, k: 'hiu', cx: -20 + i * 40, cz: -40 + i * 75, rr: 26 + i * 8, w: -0.07, ph: i * 3, yf: 0 }); }
+  for (let i = 0; i < 2; i++) { const o = manta98(THREE); G.add(o); L.push({ o, k: 'pari', cx: -50 + i * 90, cz: 30 - i * 70, rr: 18, w: 0.05, ph: i * 2, yf: 0.5 }); }
+  /* gerombolan ikan teri */
+  const N = 170, g = new THREE.ConeGeometry(0.09, 0.42, 5); g.rotateZ(-Math.PI / 2);
+  const im = new THREE.InstancedMesh(g, ms98(0xc8d6e0, { metalness: 0.7, roughness: 0.3 }), N); G.add(im);
+  const off = []; for (let i = 0; i < N; i++) off.push([(r() - 0.5) * 16, (r() - 0.5) * 4, (r() - 0.5) * 9, r() * 6]);
+  G.userData.school = { im, off, m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
+  return G;
+}
+function lifeTick98(G, t) {
+  const bot = S98.mode === 'labuh' && S98.bed ? -depth98() + 2 : -24;
+  for (const a of G.userData.L) {
+    const th = a.w * t + a.ph, x = a.cx + a.rr * Math.cos(th), z = a.cz + a.rr * Math.sin(th), vx = -Math.sin(th) * a.w, vz = Math.cos(th) * a.w; let y, pitch = 0;
+    if (a.k === 'lumba') { const ph = t * 1.3 + a.ph * 3; y = -1.4 + 2.6 * Math.sin(ph); pitch = 0.75 * Math.cos(ph); }
+    else if (a.k === 'hiu') y = -0.95 + 0.12 * Math.sin(t + a.ph);
+    else y = Math.max(bot + 1, -2 - a.yf * Math.min(30, -bot)) + 0.4 * Math.sin(t * 0.7 + a.ph);
+    a.o.position.set(x, y, z); a.o.rotation.set(0, Math.atan2(-vz, vx), pitch);
+    if (a.o.userData.tail) a.o.userData.tail.rotation.y = 0.45 * Math.sin(t * (a.k === 'ikan' ? 9 : 4) + a.ph);
+    if (a.o.userData.w) for (const [p, sd] of a.o.userData.w) p.rotation.x = sd * 0.45 * Math.sin(t * 1.8 + a.ph);
+  }
+  const S = G.userData.school, th = t * 0.09, cx = 55 * Math.cos(th) + 10, cz = 38 * Math.sin(th), hd = Math.atan2(-Math.cos(th) * 38, -Math.sin(th) * 55), cy = Math.max(bot + 3, -6);
+  S.e.set(0, hd, 0); S.q.setFromEuler(S.e);
+  S.off.forEach((o, i) => { const c = Math.cos(hd), s = Math.sin(hd); const lx = o[0] + Math.sin(t * 1.7 + o[3]) * 0.5, lz = o[2] + Math.cos(t * 1.3 + o[3]) * 0.5;
+    S.p.set(cx + lx * c + lz * s, cy + o[1] + Math.sin(t * 2 + o[3]) * 0.3, cz - lx * s + lz * c); S.m.compose(S.p, S.q, S.s); S.im.setMatrixAt(i, S.m); });
+  S.im.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- dermaga, tali tambat, crane dermaga ---------- */
+var QZ98 = 12.0, QT98 = 3.0; /* muka dermaga dari garis tengah kapal (lambung 10,4 m + fender), tinggi dermaga di atas air */
+function quay98(THREE, sd, bolX) {
+  const G = new THREE.Group(), x0 = V3.inner.position.x, L = 360, cx = 60 + x0, W = 48;
+  const con = ms98(0xb9b4a7, { roughness: 0.95 }), ye = ms98(0xf2c200), bk = ms98(0x1d1f22, { roughness: 0.9 }), rl = ms98(0x4a4f55, { metalness: 0.6 });
+  box98(THREE, G, L, QT98 + 16, W, cx, (QT98 - 16) / 2, sd * (QZ98 + W / 2), con);
+  box98(THREE, G, L, 0.3, 0.5, cx, QT98 + 0.15, sd * (QZ98 + 0.25), ye);
+  for (let x = cx - L / 2 + 8; x < cx + L / 2; x += 14) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3.6, 10), bk); f.position.set(x, QT98 - 2.4, sd * (QZ98 - 0.45)); G.add(f); }
+  for (const z of [QZ98 + 3, QZ98 + 33.5]) box98(THREE, G, L, 0.25, 0.35, cx, QT98 + 0.12, sd * z, rl);
+  const bx = new Set(); for (let x = cx - L / 2 + 10; x < cx + L / 2; x += 24) bx.add(Math.round(x)); for (const x of bolX) bx.add(Math.round(x + x0));
+  for (const x of bx) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.9, 10), bk); b.position.set(x, QT98 + 0.45, sd * (QZ98 + 1.3)); G.add(b);
+    const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 12), bk); cp.position.set(x, QT98 + 0.95, sd * (QZ98 + 1.3)); G.add(cp); }
+  return G;
+}
+/* crane dermaga dibuat dengan muka dermaga di z=0, darat ke +z, kapal ke −z (dibalik untuk sandar kiri) */
+function sts98(THREE) { /* container crane STS (quay crane) ukuran umum Panamax: rel 30,5 m, tinggi angkat ±40 m, jangkauan ±42 m */
+  const g = new THREE.Group(), bl = ms98(0x1f5fa8, { roughness: 0.5 }), wh = ms98(0xeeeeee, { roughness: 0.5 }), dk = ms98(0x333a40), ye = ms98(0xf2c200), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const t = QT98, zs = 3, zl = 33.5, hy = 42;
+  for (const z of [zs, zl]) for (const x of [-8.5, 8.5]) { box98(THREE, g, 1.6, hy, 1.6, x, t + hy / 2, z, bl); box98(THREE, g, 2.6, 1.3, 3.2, x, t + 0.65, z, dk); }
+  for (const z of [zs, zl]) box98(THREE, g, 19, 1.6, 1.6, 0, t + hy, z, bl);
+  for (const x of [-8.5, 8.5]) { box98(THREE, g, 1.6, 1.6, zl - zs, x, t + hy, (zs + zl) / 2, bl); box98(THREE, g, 1.2, 1.2, zl - zs, x, t + 14, (zs + zl) / 2, bl); }
+  const z0 = zs - 45, z1 = zl + 16, gy = t + hy + 3;
+  for (const x of [-3.4, 3.4]) box98(THREE, g, 1.4, 2.6, z1 - z0, x, gy, (z0 + z1) / 2, wh);
+  for (let z = z0 + 1; z < z1; z += 6) box98(THREE, g, 8.2, 0.35, 0.35, 0, gy - 1.2, z, wh);
+  const ay = t + 74, az = zs + 7;
+  for (const x of [-3.4, 3.4]) { bar98(THREE, g, V(x * 2.4, t + hy, zs), V(x, ay, az), 0.55, bl); bar98(THREE, g, V(x * 2.4, t + hy, zl), V(x, ay, az), 0.55, bl);
+    for (const zz of [zs - 16, zs - 32, z0 + 1]) bar98(THREE, g, V(x, ay, az), V(x, gy + 1.2, zz), 0.1, dk); bar98(THREE, g, V(x, ay, az), V(x, gy + 1.2, z1 - 1), 0.1, dk); }
+  box98(THREE, g, 8, 1.2, 1.2, 0, ay, az, bl);
+  box98(THREE, g, 10, 6, 12, 0, gy + 4.2, zl + 8, wh);
+  const tz = -QZ98; box98(THREE, g, 7.6, 2.2, 5, 0, gy - 0.6, tz, wh); box98(THREE, g, 2.6, 2.6, 2.6, 0, gy - 3.2, tz + 3, ms98(0x223344));
+  const sy = 22; for (const dx of [-2.5, 2.5]) for (const dz of [-0.8, 0.8]) bar98(THREE, g, V(dx, gy - 1.6, tz + dz), V(dx * 1.6, sy + 0.4, tz + dz), 0.05, dk);
+  box98(THREE, g, 12.2, 0.6, 2.5, 0, sy, tz, ye);
+  return g;
+}
+function hmc98(THREE) { /* harbour mobile crane (HMC) ukuran umum: boom ±52 m, tinggi menara ±30 m */
+  const g = new THREE.Group(), ye = ms98(0xf2c200, { roughness: 0.5 }), wh = ms98(0xf2f2f2, { roughness: 0.5 }), dk = ms98(0x3a3f44), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const t = QT98, cz = 16;
+  box98(THREE, g, 16, 2.6, 9, 0, t + 2.0, cz, dk);
+  for (let x = -7; x <= 7; x += 2) for (const z of [-4.4, 4.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.8, 12), dk); w.rotation.x = Math.PI / 2; w.position.set(x, t + 0.65, cz + z); g.add(w); }
+  for (const sx of [1, -1]) for (const sz of [1, -1]) { bar98(THREE, g, V(sx * 6, t + 2.6, cz + sz * 3.5), V(sx * 9.8, t + 0.5, cz + sz * 8.5), 0.4, ye); box98(THREE, g, 2.4, 0.3, 2.4, sx * 9.8, t + 0.15, cz + sz * 8.5, dk); }
+  box98(THREE, g, 9, 4.5, 7.5, 0, t + 5.6, cz + 1.8, wh);
+  box98(THREE, g, 2.8, 22, 2.8, 0, t + 7.8 + 11, cz - 0.6, ye);
+  box98(THREE, g, 2.6, 2.6, 2.6, 2.1, t + 27.5, cz - 1.4, wh);
+  const a = 48 * Math.PI / 180, Lb = 52, py = t + 9, pz = cz - 2.4;
+  const piv = new THREE.Group(); piv.position.set(0, py, pz); piv.rotation.x = a; g.add(piv);
+  const bm = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, Lb), ye); bm.position.z = -Lb / 2; piv.add(bm);
+  for (let k = 2; k < Lb; k += 4) { const d = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.2, 0.2), dk); d.position.set(0, 0.95, -k); piv.add(d); }
+  const tip = V(0, py + Lb * Math.sin(a), pz - Lb * Math.cos(a)), mid = V(0, py + 0.62 * Lb * Math.sin(a), pz - 0.62 * Lb * Math.cos(a));
+  bar98(THREE, g, V(0, t + 30, cz - 0.6), mid, 0.12, dk); bar98(THREE, g, V(0, t + 30, cz - 0.6), V(0, t + 8, cz + 5), 0.12, dk);
+  bar98(THREE, g, tip, V(0, 22.6, tip.z), 0.07, dk); box98(THREE, g, 12.2, 0.6, 2.5, 0, 22, tip.z, ye);
+  return g;
+}
+function lineSpec98(sd) {
+  const D = HULL.D, fp = HULL.fp, hw = (x, y) => Math.max(0.5, hullSecHW(x, y)), V = (x, y) => new V3.THREE.Vector3(x, y, sd * (hw(x, D) + 0.05));
+  const bow = V(fp - 6, D + 2.2), fwd = V(97, D + 1.0), aft = V(12, D + 1.0), stn = V(-2.5, D + 1.2);
+  const dr = { bow: new V3.THREE.Vector3(fp - 11, D + 2.8, sd * 3.2), fwd: new V3.THREE.Vector3(94, D + 1.2, sd * 9.2), aft: new V3.THREE.Vector3(15, D + 1.2, sd * 9.2), stn: new V3.THREE.Vector3(1.0, D + 1.6, sd * 4.6) };
+  return [['hd', bow, fp + 32, 'bow'], ['fb', bow, fp - 7, 'bow'], ['fs', fwd, 70, 'fwd'], ['as', aft, 38, 'aft'], ['ab', stn, 0, 'stn'], ['st', stn, -36, 'stn']].map(([k, c, b, w]) => ({ k, c, b, w, d: dr[w] }));
+}
+function lineGeo98(THREE, pts) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 2), 0.14, 5); }
+
+/* ---------- membangun & menyelaraskan ---------- */
+function sea98Init() {
+  const THREE = V3.THREE; if (!THREE || V3.s98) return;
+  const wat = V3.sc.children.find(o => o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters && o.geometry.parameters.width >= 400);
+  if (wat) { wat.geometry.dispose(); wat.geometry = new THREE.PlaneGeometry(900, 520, 300, 174); wat.material = seaMat98(THREE); V3.wat = wat; }
+  const G = new THREE.Group(); V3.sc.add(G);
+  const s = V3.s98 = { G, foam: foamTex98(THREE), puff: puffTex98(THREE), keys: {} };
+  s.ribM = new THREE.MeshBasicMaterial({ map: s.foam, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  s.life = life98(THREE); s.life.visible = false; G.add(s.life);
+  s.smoke = puffs98(THREE, 70, s.puff); V3.inner.add(s.smoke);
+  s.pfoam = puffs98(THREE, 50, s.puff); G.add(s.pfoam);
+  s.drums = new THREE.Group(); V3.inner.add(s.drums);
+  s.lines = []; s.lineG = new THREE.Group(); G.add(s.lineG);
+  s.lineM = ms98(0xF0A030, { roughness: 0.8 });
+}
+function sea98Build() {
+  const THREE = V3.THREE, s = V3.s98; if (!s) return;
+  const x0 = V3.inner.position.x, dM = +R.dM || 7, kr = Math.round(dM * 10) + '|' + Math.round(x0 * 10);
+  /* kumis haluan + jejak buritan */
+  if (s.keys.rib !== kr) { s.keys.rib = kr; for (const o of [s.wake, s.bowL, s.bowR, s.bulb]) if (o) { s.G.remove(o); o.geometry.dispose(); }
+    let xs = HULL.stem; for (let x = HULL.stem + 1; x > 80; x -= 0.25) if (hullSecHW(x, dM) > 0.35) { xs = x; break; }
+    const tk = Math.tan(19.5 * Math.PI / 180), mk = sd => { const pts = []; let z = 0; for (let k = 0; k <= 64; k += 2) { const x = xs - k; if (k <= 22) z = sd * (Math.max(0.3, hullSecHW(x, dM)) + 0.5 + k * 0.03); else z += sd * tk * 2; pts.push({ x: x + x0, z, w: 1.0 + k * 0.07, a: 0.95 * Math.pow(1 - k / 66, 1.2) }); } return new THREE.Mesh(ribbon98(THREE, pts, 0.12), s.ribM); };
+    s.bowL = mk(-1); s.bowR = mk(1);
+    const ar = []; for (let k = 0; k <= 16; k++) { const a = (k / 16 - 0.5) * Math.PI * 0.95; ar.push({ x: xs + x0 - 0.5 + Math.cos(a) * 2.0, z: Math.sin(a) * 2.6, w: 1.4, a: 0.9 }); } s.bulb = new THREE.Mesh(ribbon98(THREE, ar, 0.14), s.ribM);
+    const wp = []; for (let k = 0; k <= 230; k += 4) wp.push({ x: HULL.aft - 1 - k + x0, z: Math.sin(k * 0.035) * 1.2, w: 6 + k * 0.17, a: 0.92 * Math.pow(1 - k / 232, 1.4) }); s.wake = new THREE.Mesh(ribbon98(THREE, wp, 0.1), s.ribM);
+    for (const o of [s.wake, s.bowL, s.bowR, s.bulb]) { o.renderOrder = 3; s.G.add(o); } }
+  /* dasar laut */
+  const d = depth98(), kb = Math.round(d * 10);
+  if (s.keys.bed !== kb && S98.mode === 'labuh' && S98.bed) { s.keys.bed = kb; if (s.bed) s.G.remove(s.bed); s.bed = bed98(THREE, d); s.G.add(s.bed); }
+  /* rantai jangkar */
+  const sdA = S98.anc === 'P' ? -1 : 1, kc = [S98.anc, S98.seg, kb, kr].join('|');
+  if (S98.mode === 'labuh' && s.keys.chain !== kc) { s.keys.chain = kc; if (s.chain) s.G.remove(s.chain); s.chain = chain98(THREE, sdA, d); s.G.add(s.chain); }
+  /* jangkar yang diturunkan tidak tampak lagi di lubang hawse */
+  V3.inner.traverse(o => { if (o.isGroup && Math.abs(o.position.x - 118.2) < 0.01 && o.parent && o.parent.userData.lay === 'jangkar') o.visible = !(S98.mode === 'labuh' && Math.sign(o.position.z) === sdA); });
+  /* dermaga, crane dermaga, tali */
+  const sdQ = S98.side === 'P' ? -1 : 1, kq = sdQ + '|' + kr;
+  if (S98.mode === 'sandar' && s.keys.quay !== kq) { s.keys.quay = kq; s.keys.crn = '';
+    if (s.quay) s.G.remove(s.quay); const sp = lineSpec98(sdQ); s.quay = quay98(THREE, sdQ, sp.map(q => q.b)); s.G.add(s.quay);
+    for (const l of s.lines) { s.lineG.remove(l.mesh); l.mesh.geometry.dispose(); } s.lines = [];
+    s.drums.clear(); const dm = {}; for (const q of sp) if (!dm[q.w]) { const dg = new THREE.Group(); dg.position.copy(q.d); const cy = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 14), ms98(0x2f6d3a)); cy.rotation.z = Math.PI / 2; dg.add(cy); const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.8, 14), s.lineM); rp.rotation.z = Math.PI / 2; dg.add(rp); box98(THREE, dg, 1.8, 0.4, 1.4, 0, -0.75, 0, ms98(0x444a50)); s.drums.add(dg); dm[q.w] = dg; }
+    for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.x += (i ? -1.2 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m);
+      s.lines.push({ k: q.k, i, c, d: dm[q.w], b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
+  const kcr = kq + '|' + S98.bm;
+  if (S98.mode === 'sandar' && s.keys.crn !== kcr) { s.keys.crn = kcr; if (s.crn) s.G.remove(s.crn); s.crn = new THREE.Group();
+    if (S98.bm !== 'ship') for (const x of [88, 44]) { const c = S98.bm === 'cc' ? sts98(THREE) : hmc98(THREE); c.position.set(x + x0, 0, sdQ * QZ98); if (sdQ < 0) c.rotation.y = Math.PI; s.crn.add(c); }
+    s.G.add(s.crn); }
+}
+function chain98(THREE, sd, d) {
+  const G = new THREE.Group(), hw = Math.max(hullSecHW(118.2, 8.6), hullSecHW(118.2, 10.0));
+  const H = l2w98(118.2, 10.2, sd * (hw + 0.3)), L = S98.seg * 27.5, dir = new THREE.Vector3(1, 0, sd * 0.22).normalize();
+  const bed = (x, z) => -d + bedH98(x, z) + 0.25;
+  let h = H.y - bed(H.x + 30, H.z + sd * 6), a = Math.max(4, h * 1.3), sH = Math.sqrt(h * h + 2 * h * a);
+  if (sH > L) { sH = L; a = Math.max(0.5, (L * L - h * h) / (2 * h)); }
+  const X = L <= h ? 0.5 : a * Math.asinh(sH / a), T = H.clone().addScaledVector(dir, X), pts = [];
+  for (let k = 0; k <= 30; k++) { const xx = X * (1 - k / 30), p = T.clone().addScaledVector(dir, -xx); p.y = Math.max(bed(p.x, p.z), (L <= h ? H.y - (L * k / 30) : bed(T.x, T.z) + a * (Math.cosh(xx / a) - 1))); if (L > h) p.y = Math.min(H.y, p.y); pts.push(p); }
+  const rest = Math.max(0, L - sH), n = Math.ceil(rest / 4);
+  for (let k = 1; k <= n; k++) { const p = T.clone().addScaledVector(dir, Math.min(rest, k * 4)); p.z += Math.sin(k * 0.7) * 0.8; p.y = bed(p.x, p.z); pts.push(p); }
+  pts.reverse(); pts.push(H.clone()); pts.reverse(); pts.splice(1, 1);
+  const cur = new THREE.CatmullRomCurve3(pts), cm = ms98(0x3b3430, { metalness: 0.6, roughness: 0.55 });
+  G.add(new THREE.Mesh(new THREE.TubeGeometry(cur, Math.max(40, pts.length * 3), 0.24, 6), cm));
+  /* tanda tiap segel (27,5 m) */
+  const len = cur.getLength(), wm = ms98(0xffffff), rm = ms98(0xd62828);
+  for (let k = 1; k <= S98.seg; k++) { const u = Math.min(1, k * 27.5 / len), p = cur.getPointAt(u); const o = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), k % 2 ? rm : wm); o.position.copy(p); G.add(o); }
+  /* jangkar di ujung rantai, rebah di dasar laut */
+  const src = []; V3.inner.traverse(o => { if (o.isGroup && Math.abs(o.position.x - 118.2) < 0.01 && Math.sign(o.position.z) === sd) src.push(o); });
+  if (src[0]) { const an = src[0].clone(); an.visible = true; an.position.copy(cur.getPointAt(1)); an.position.y += 0.4; an.rotation.set(0, sd > 0 ? 0 : Math.PI, Math.PI / 2); G.add(an); }
+  return G;
+}
+function sea98Sync() {
+  sea98UI();
+  if (!V3.inited) return; if (!V3.s98) sea98Init(); const s = V3.s98; if (!s) return;
+  try { sea98Build(); } catch (e) { console.warn('v98 build', e); }
+  const B = BF98[S98.on ? S98.bf : 0], md = S98.mode, air = !(V3.lay && V3.lay.air === false);
+  if (V3.wat) { const m = V3.wat.material; m.color.setHex(B[1] ? 0x2F7FB8 : 0x8fd0ee); m.opacity = B[1] ? 0.4 : 0.22; }
+  for (const o of [s.wake, s.bowL, s.bowR, s.bulb]) if (o) o.visible = md === 'layar' && air;
+  s.pfoam.visible = md === 'layar'; s.smoke.visible = md === 'layar' && S98.smoke;
+  if (s.bed) s.bed.visible = md === 'labuh' && S98.bed; if (s.chain) s.chain.visible = md === 'labuh';
+  if (s.quay) s.quay.visible = md === 'sandar' && S98.quay; if (s.crn) s.crn.visible = md === 'sandar' && S98.quay;
+  s.lineG.visible = s.drums.visible = md === 'sandar';
+  s.life.visible = !!S98.life;
+  const eng = { baik: [0xf4f6f8, 0.3, 9], paksa: [0xd2c2a6, 0.62, 11], buruk: [0x18191b, 0.85, 13] }[S98.eng] || [0xf4f6f8, 0.3, 9]; s.eng = eng;
+  for (const p of s.smoke.userData.p) p.s.material.color.setHex(eng[0]);
+  for (const l of s.lines) l.dirty = true;
+}
+function sea98Info() {
+  const el = $('#s98Info'); if (!el) return;
+  const GM = Math.max(0.15, +R.GM || 0.5), Tr = 0.8 * (HULL.B || 20.8) / Math.sqrt(GM), md = S98.mode;
+  let t = `Periode oleng ≈ ${f(Tr, 1)} s (0,8·B/√GM, GM ${f(+R.GM || 0, 2)} m)`;
+  if (md === 'labuh') t += ` · Rantai ${S98.seg} segel = ${f(S98.seg * 27.5, 1)} m · kedalaman ≈ ${f(depth98(), 1)} m (segel ≈ 1,5·√kedalaman)`;
+  if (md === 'layar') t += ` · kecepatan ±14 knot`;
+  el.textContent = t;
+}
+function sea98UI() {
+  const hdr = document.querySelector('#v-visual .card > header'); if (!hdr) return;
+  if (!$('#s98Row')) {
+    hdr.insertAdjacentHTML('beforeend', `<div class="row v3row" id="s98Row"><span class="v3cap">Laut</span><button class="btn" data-s98="on">Cuaca/ombak</button><select class="btn" data-v98="bf" aria-label="Keadaan laut">${BF98.map((b, i) => `<option value="${i}">${b[0]}</option>`).join('')}</select><button class="btn" data-s98="life">Kehidupan laut</button><span class="v3sep"></span><span class="v3cap" style="min-width:0">Kondisi</span><button class="btn" data-m98="layar">Berlayar</button><button class="btn" data-m98="labuh">Berlabuh</button><button class="btn" data-m98="sandar">Sandar</button></div><div class="row v3row" id="s98Sub"></div><div class="muted" id="s98Info" style="font-size:12px;margin-top:4px"></div>`);
+    hdr.addEventListener('click', e => { const b = e.target.closest('[data-s98],[data-m98]'); if (!b || !hdr.contains(b)) return;
+      if (b.dataset.m98) S98.mode = S98.mode === b.dataset.m98 ? '' : b.dataset.m98; else { const k = b.dataset.s98; if (k.startsWith('ln.')) S98.ln[k.slice(3)] = !S98.ln[k.slice(3)]; else S98[k] = !S98[k]; }
+      sea98Sync(); setTimeout(uiCapture, 0); });
+    hdr.addEventListener('change', e => { const el = e.target.closest('[data-v98]'); if (!el) return; const k = el.dataset.v98, v = /^-?\d+$/.test(el.value) ? +el.value : el.value;
+      if (k.startsWith('ln.')) S98.ln[k.slice(3)] = v; else S98[k] = v; sea98Sync(); setTimeout(uiCapture, 0); });
+  }
+  const get = k => k.startsWith('ln.') ? S98.ln[k.slice(3)] : S98[k];
+  document.querySelectorAll('[data-s98]').forEach(b => b.setAttribute('aria-pressed', String(!!get(b.dataset.s98))));
+  document.querySelectorAll('[data-m98]').forEach(b => b.setAttribute('aria-pressed', String(S98.mode === b.dataset.m98)));
+  { const s = document.querySelector('#s98Row [data-v98="bf"]'); if (s) { s.value = String(S98.bf); s.disabled = !S98.on; } }
+  const sel = (k, o, lab) => `<select class="btn" data-v98="${k}" aria-label="${lab}">${o.map(([v, t]) => `<option value="${v}"${String(get(k)) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const tg = (k, t) => `<button class="btn" data-s98="${k}" aria-pressed="${!!get(k)}">${t}</button>`;
+  const n3 = nm => [[0, nm + ': lepas'], [1, nm + ': 1 tali'], [2, nm + ': 2 tali']];
+  let h = '';
+  if (S98.mode === 'layar') h = `<span class="v3cap">Berlayar</span>${tg('smoke', 'Asap cerobong')}${sel('eng', [['baik', 'Mesin baik (asap putih tipis)'], ['paksa', 'Mesin memaksa (putih padat kecoklatan)'], ['buruk', 'Mesin tidak baik (hitam pekat)']], 'Kondisi mesin')}`;
+  if (S98.mode === 'labuh') h = `<span class="v3cap">Berlabuh</span>${sel('anc', [['S', 'Jangkar kanan (STBD)'], ['P', 'Jangkar kiri (PORT)']], 'Jangkar')}${sel('seg', Array.from({ length: 11 }, (_, i) => [i + 1, `${i + 1} segel · ${f((i + 1) * 27.5, 1)} m`]), 'Panjang rantai')}${tg('bed', 'Dasar laut')}`;
+  if (S98.mode === 'sandar') h = `<span class="v3cap">Sandar</span>${sel('side', [['S', 'Sandar kanan (STBD)'], ['P', 'Sandar kiri (PORT)']], 'Sisi sandar')}${tg('quay', 'Dermaga')}${sel('ln.hd', n3('Head line'), 'Head line')}${sel('ln.fs', n3('Fwd spring'), 'Forward spring')}${sel('ln.as', n3('Aft spring'), 'Aft spring')}${sel('ln.st', n3('Stern line'), 'Stern line')}${tg('ln.fb', 'Fwd breast')}${tg('ln.ab', 'Aft breast')}${sel('bm', [['ship', 'B/M: ship crane'], ['hmc', 'B/M: HMC (harbour mobile crane)'], ['cc', 'B/M: CC (container crane STS)']], 'Alat bongkar muat')}`;
+  const sub = $('#s98Sub'); if (sub && sub.dataset.h !== h) { sub.innerHTML = h; sub.dataset.h = h; } if (sub) sub.style.display = h ? '' : 'none';
+  sea98Info();
+}
+function tick98(t, dt) {
+  const s = V3.s98, B = BF98[S98.on ? S98.bf : 0], md = S98.mode;
+  const u = V3.wat && V3.wat.material.userData.u;
+  if (u) { const L = 1.56 * B[2] * B[2]; u.uT.value = t; u.uA.value = B[1] / 2; u.uK.value = 2 * Math.PI / L; u.uW.value = 2 * Math.PI / B[2]; u.uU.value = md === 'layar' ? U98 : 0; u.uR.value = B[4]; }
+  /* oleng (dari GM) dan angguk (dari gelombang) */
+  const o = V3.outer, r0 = V3.rot98 || { x: o.rotation.x, z: o.rotation.z }, fm = { layar: 1, labuh: 0.6, sandar: 0.12 }[md] || 0.8;
+  const GM = Math.max(0.15, +R.GM || 0.5), Tr = 0.8 * (HULL.B || 20.8) / Math.sqrt(GM), rA = Math.min(12, B[3] * fm) * D2R, Tp = B[2] * 1.15;
+  o.rotation.x = r0.x + rA * Math.sin(2 * Math.PI * t / Tr); o.rotation.z = r0.z + rA * 0.3 * Math.sin(2 * Math.PI * t / Tp + 1); o.position.y = B[1] * 0.22 * fm * Math.sin(2 * Math.PI * t / Tp + 0.4);
+  if (V3.prop) V3.prop.rotation.x += md === 'layar' ? dt * 2 * Math.PI * 1.9 : 0;
+  if (md === 'layar') { s.foam.offset.x -= dt * U98 / 12;
+    if (S98.smoke) emit98(s.smoke, s.eng[2] * 1.2, dt, p => { p.life = 6 + Math.random() * 2; p.s0 = 1.4; p.s1 = s.eng[2]; p.op = s.eng[1]; const z = [3.0, 4.1, 5.1][Math.floor(Math.random() * 3)]; p.s.position.set(1.0 + Math.random() * 0.3, HULL.D + 21.5, z); p.v.set(-(U98 * 0.55 + 1.5) - Math.random(), 2.4 + Math.random(), 0.3 + Math.random() * 0.4); });
+    emit98(s.pfoam, 26, dt, p => { p.life = 1.6 + Math.random(); p.s0 = 1.2; p.s1 = 4.5; p.op = 0.75; p.s.position.set(HULL.aft + V3.inner.position.x - 1 - Math.random() * 9, 0.3, (Math.random() - 0.5) * 5); p.v.set(-U98 * 0.9, 0.25, (Math.random() - 0.5) * 2); }); }
+  stepPuffs98(s.smoke, dt); stepPuffs98(s.pfoam, dt);
+  if (S98.life) lifeTick98(s.life, t);
+  if (s.bed && s.bed.visible) { for (const j of s.bed.userData.jelly) { j.position.y = j.userData.y0 + Math.sin(t * 0.8 + j.userData.ph) * 0.8; j.scale.y = 1 + 0.12 * Math.sin(t * 2.4 + j.userData.ph); } if (s.bed.userData.lure) s.bed.userData.lure.material.opacity = 0.55 + 0.35 * Math.sin(t * 3); }
+  /* tali tambat: menjulur dari lubang panama ke bollard; bila dilepas, kembali masuk dan tergulung di winch */
+  if (md === 'sandar') { const moving = rA > 0;
+    for (const l of s.lines) { const tgt = (l.k === 'fb' || l.k === 'ab') ? (S98.ln[l.k] ? 1 : 0) : ((+S98.ln[l.k] || 0) > l.i ? 1 : 0);
+      const f0 = l.f; l.f += Math.sign(tgt - l.f) * Math.min(Math.abs(tgt - l.f), dt * 0.6); if (l.d) l.d.children[0] && (l.d.rotation.x += (l.f - f0) * 40);
+      if (l.f === f0 && !l.dirty && !moving) continue; l.dirty = false;
+      l.mesh.geometry.dispose(); if (l.f <= 0.001) { l.mesh.geometry = new V3.THREE.BufferGeometry(); continue; }
+      const A = l2w98(l.c.x, l.c.y, l.c.z), Dw = l.d ? l2w98(l.d.position.x, l.d.position.y, l.d.position.z) : A.clone(), Bp = l.b, pts = [Dw, A.clone().lerp(Dw, 0.02)], len = A.distanceTo(Bp), sag = Math.min(2.5, 0.03 * len);
+      for (let k = 1; k <= 10; k++) { const u2 = l.f * k / 10, p = A.clone().lerp(Bp, u2); p.y -= 4 * sag * u2 * (1 - u2) * l.f + (1 - l.f) * u2 * 3; pts.push(p); }
+      l.mesh.geometry = lineGeo98(V3.THREE, pts); } }
+}
+{ const _u98 = update3; update3 = function () { _u98.apply(this, arguments); if (!V3.inited) return; V3.rot98 = { x: V3.outer.rotation.x, z: V3.outer.rotation.z }; try { sea98Sync(); } catch (e) { console.warn('v98', e); } }; }
+{ const _l98 = lay3Apply; lay3Apply = function () { _l98.apply(this, arguments); try { if (V3.s98) { const air = !(V3.lay && V3.lay.air === false); for (const o of [V3.s98.wake, V3.s98.bowL, V3.s98.bowR, V3.s98.bulb]) if (o) o.visible = S98.mode === 'layar' && air; } } catch (e) {} }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.sea = JSON.parse(JSON.stringify(S98)); } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea && typeof sea === 'object') { const ln = Object.assign({}, S98.ln, sea.ln || {}); Object.assign(S98, sea); S98.ln = ln; } sea98Sync(); } catch (e) {} }; }
+(function loop98() { let t0 = performance.now(), T = 0; const step = () => { requestAnimationFrame(step); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  if (!V3.inited || !V3.s98 || !V3.el || !V3.el.offsetParent) return; T += dt; try { tick98(T, dt); } catch (e) { if (!V3.e98) { V3.e98 = 1; console.warn('v98 tick', e); } } }; requestAnimationFrame(step); })();
+try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea) { const ln = Object.assign({}, S98.ln, sea.ln || {}); Object.assign(S98, sea); S98.ln = ln; } sea98UI(); if (V3.inited) sea98Sync(); } catch (e) { console.warn('v98 init', e); }
 </script>
 </body></html>
