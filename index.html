@@ -5348,9 +5348,10 @@ function addBow(THREE, g) {
   let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 5.85; /* v110: tiang depan 2,8 m di depan ujung Bay 01 */ } catch (e) { }
   xf = Math.min(xf, HULL.stem - 3.2);
   /* tiang lampu haluan (depan Bay 01): tiang putih, lampu tiang putih, lampu samping merah (port) dan hijau (stbd) */
-  const mh = 13.3; /* v97: GA tampak samping, lebih tinggi dari 3 tier O/D Bay 01 */ Cy(0.13, 0.2, mh, C.w, xf, D + mh / 2, 0); B(0.9, 0.12, 0.12, C.w, xf, D + mh - 1.4, 0);
+  const mb = 2.6, mh = mb + 13.8; /* v112: tiang haluan di geladak forecastle, 13,8 m (GA), kuning dengan ujung 1 m hitam */ { const yM = new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }), kM = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+    Cy(0.16, 0.24, mh - mb - 1, yM, xf, D + mb + (mh - mb - 1) / 2, 0); Cy(0.1, 0.16, 1, kM, xf, D + mh - 0.5, 0); B(1.2, 0.12, 0.12, yM, xf, D + mh - 2.2, 0); }
   const lamp = (c, x, y, z, r) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), new THREE.MeshBasicMaterial({ color: c })); return add(s, x, y, z); };
-  lamp(0xFFF6D0, xf, D + mh + 0.15, 0, 0.26); lamp(0xFFF6D0, xf + 0.1, D + mh - 1.4, 0, 0.17);
+  lamp(0xFFF6D0, xf, D + mh + 0.15, 0, 0.26); lamp(0xFFF6D0, xf + 0.1, D + mh - 2.2, 0, 0.17);
   const hb = Math.max(2.4, hullHB(xf) - 0.5), F0 = xf > 110 ? 2.6 : 0;
   for (const [sd, col] of [[-1, 0xE23B2E], [1, 0x2FBF5B]]) { Cy(0.07, 0.09, 2.4, C.w, xf - 0.4, D + F0 + 1.2, sd * hb); lamp(col, xf - 0.4, D + F0 + 2.55, sd * hb, 0.2); B(0.55, 0.5, 0.06, C.k, xf - 0.7, D + F0 + 2.55, sd * (hb + (sd > 0 ? 0.0 : 0.0))); }
   /* dua lampu sorot geladak (GA: tiang lampu kecil di forecastle) */
@@ -6486,7 +6487,7 @@ addSuper = function (THREE, g) {
   box(A, XA - 0.2, XF + 0.35, yR + H - 0.2, yR + H, -7.3, 7.3, white); box(A, XF - 0.3, XF + 0.4, yR + H - 0.5, yR + H - 0.2, -7.3, 7.3, red);
   railLine(wrails, [[XA - 0.2, -7.2], [XA - 0.2, 7.2], [XF + 0.3, 7.2]], yR + H, 1.8); railLine(wrails, [[XA - 0.2, -7.2], [XF + 0.3, -7.2]], yR + H, 1.8);
   /* tiang radar & antena di atas anjungan */
-  const my = yR + H; cyl(A, 0.2, 0.28, 6.0, dark, 6.4, my + 3.0, 0); box(A, 5.6, 7.2, my + 3.2, my + 3.3, -0.3, 0.3, dark); box(A, 6.1, 6.7, my + 5.9, my + 6.1, -1.3, 1.3, white); box(A, 6.0, 7.0, my + 6.1, my + 6.4, -0.2, 0.2, white);
+  const my = yR + H; /* v112: tiang utama di atas anjungan dibuat di mast112 (tinggi = tiang dari lunas untuk air draft) */
   for (const z of [-4.8, 4.8]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), white); s.position.set(8.0, my + 0.7, z); A.add(s); }
   /* --- cerobong: kotak hitam tebal, di belakang agak ke kanan (stbd), sisi kanan merah dengan logo --- */
   const fx0 = XA - 0.1, fx1 = 3.6, fz0 = 2.1, fz1 = 5.9, fy0 = D + H, fy1 = D + 6 * H + 2.6;
@@ -9606,7 +9607,7 @@ function sea98Init() {
   s.pfoam = puffs98(THREE, 50, s.puff); G.add(s.pfoam);
   s.drums = new THREE.Group(); V3.inner.add(s.drums);
   s.lines = []; s.lineG = new THREE.Group(); G.add(s.lineG);
-  s.lineM = ms98(0xF0A030, { roughness: 0.8 });
+  s.lineM = ms98(0xF2F2EE, { roughness: 0.8 }); /* v112: tali tambat putih */
 }
 function sea98Build() {
   const THREE = V3.THREE, s = V3.s98; if (!s) return;
@@ -9935,7 +9936,7 @@ function lights101Init() {
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: col })));
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sz || 6, sz || 6, 1); g.add(s); L.G.add(g); L.n[k] = g; return g; };
   const W = 0xfff4d6, my = D + 7 * 2.8;
-  mk('mastF', W, xf, D + 13.45, 0); mk('mastA', W, 6.4, my + 6.7, 0);
+  mk('mastF', W, xf, D + 2.6 + 13.8 + 0.15, 0); mk('mastA', W, 6.8, (+(expCfg() || {}).mast || 35.14) + 0.2, 0);
   mk('mastA2', W, 6.4, my + 4.7, 0);
   mk('sideP', 0xff2a1a, 8.6, yR + 1.4, -10.55); mk('sideS', 0x22ff66, 8.6, yR + 1.4, 10.55);
   mk('stern', W, -5.2, D + 5.0, 0); mk('tow', 0xffc21a, -5.2, D + 7.0, 0);
@@ -10273,8 +10274,8 @@ function bulw108(THREE, g) {
   { const w = hw(ax); out.box(ax - 0.01, y0 + H / 2, 0, 0.03, H, 2 * w); inn.box(ax + 0.05, y0 + H / 2, 0, 0.03, H, 2 * w); cap.box(ax + 0.02, y0 + H + 0.04, 0, 0.16, 0.08, 2 * w); }
   { const pts = []; for (let x = ax; x <= xe + 1e-6; x += 0.5) pts.push(new THREE.Vector2(x, hw(x) - 0.04)); for (let x = xe; x >= ax - 1e-6; x -= 0.5) pts.push(new THREE.Vector2(x, -(hw(x) - 0.04)));
     const tri = THREE.ShapeUtils.triangulateShape(pts, []), pp = []; for (const v of pts) pp.push(v.x, y0 + 0.03, v.y); const gd = new THREE.BufferGeometry(); gd.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gd.setIndex(tri.flat()); gd.computeVertexNormals();
-    LB.add(new THREE.Mesh(gd, new THREE.MeshStandardMaterial({ color: 0x3F6B4D, roughness: 0.85, side: THREE.DoubleSide }))); } /* lantai poop deck */
-  LB.add(out.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); LB.add(inn.mesh(new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7 }))); LB.add(cap.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 })));
+    LB.add(new THREE.Mesh(gd, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.85, side: THREE.DoubleSide }))); } /* lantai poop deck (hijau pine) */
+  LB.add(out.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); LB.add(inn.mesh(new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7 }))); LB.add(cap.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 })));
   /* panama chock: lubang lonjong berbingkai di dinding bulwark */
   const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
   const chock = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, y0 + 0.55, z); q.rotation.y = ry; LB.add(q);
@@ -10291,7 +10292,7 @@ function bow108(THREE, g) {
     if (sd > 0) quad(P(a, 0), P(b, 0), P(b, 1), P(a, 1)); else quad(P(b, 0), P(a, 0), P(a, 1), P(b, 1)); }
   { const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); gm.computeVertexNormals();
     LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6, side: THREE.FrontSide })));
-    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7, side: THREE.BackSide }))); }
+    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7, side: THREE.BackSide }))); }
   { const cp = boxMerge(THREE); for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; wall108(cp, a, sd * (hw(a) + fl), b, sd * (hw(b) + fl), D + Hb - 0.02, 0.06, 0.12); }
     LB.add(cp.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); }
   /* platform ujung haluan setinggi bulwark (1,2 m): bentuk bulan sabit, depan ±1 m, sisi dalam ±2 m */
@@ -10301,10 +10302,10 @@ function bow108(THREE, g) {
   const contour = [...outer, ...inner].map(([x, z]) => new THREE.Vector2(x, z)), tri = THREE.ShapeUtils.triangulateShape(contour, []), pp = [];
   for (const v of contour) pp.push(v.x, yP, v.y);
   { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gp.setIndex(tri.flat()); gp.computeVertexNormals();
-    RL.add(new THREE.Mesh(gp, new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7, side: THREE.DoubleSide }))); }
+    RL.add(new THREE.Mesh(gp, new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7, side: THREE.DoubleSide }))); }
   { const ed2 = boxMerge(THREE); for (let i = 0; i < inner.length - 1; i++) { const [a1, b1] = inner[i], [a2, b2] = inner[i + 1]; wall108(ed2, a1, b1, a2, b2, yP - 0.25, 0.25, 0.06); }
     for (const sd of [1, -1]) { ed2.box(126.4, D + 0.6, sd * 0.55, 0.12, 1.2, 0.12); } /* tiang penopang */
-    RL.add(ed2.mesh(new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7 }))); }
+    RL.add(ed2.mesh(new THREE.MeshStandardMaterial({ color: 0x01796F, roughness: 0.7 }))); }
   /* pagar lengkung 1 m di tepi luar platform (±5 m) */
   { const rb = boxMerge(THREE), pts = []; for (let x = xb - 0.1; x <= tip - 0.05; x += 0.45) pts.push([x, -(ed(x) - 0.05)]); pts.push([tip - 0.02, 0]); for (let x = tip - 0.05; x >= xb - 0.1; x -= 0.45) pts.push([x, ed(x) - 0.05]);
     railLine(rb, pts, yP, 0.9); RL.add(rb.mesh(new THREE.MeshStandardMaterial({ color: 0xE8E8E8, roughness: 0.5 }))); }
@@ -10380,7 +10381,7 @@ var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
-  const mach = M(0x3d6a4c), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF0A030, 0.8), yel = M(0xE3B23C);
+  const mach = M(0x1F5C46), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G);
   const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = z > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(q); /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
     const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
@@ -10474,7 +10475,7 @@ function breakwater110(THREE, g) {
 var WL111 = { x: 116.6, z: 2.6, hx: 118.6, hz: 3.2, gx: 117.85 };
 function windlass111(THREE, g) {
   const fc = HULL.D + 2.6, M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
-  const mach = M(0x3d6a4c), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
+  const mach = M(0x1F5C46), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G); const CH = new THREE.Group(); CH.userData.lay = 'jangkar'; g.add(CH);
   const add = (p, m, x, y, z) => { m.position.set(x, y, z); p.add(m); return m; };
   for (const sd of [1, -1]) { const z = sd * WL111.z, x = WL111.x, gy = fc + 0.6;
@@ -10510,5 +10511,43 @@ function windlass111(THREE, g) {
   }
 }
 { const _bc111 = buildCranes; buildCranes = function (THREE, g) { _bc111.apply(this, arguments); try { windlass111(THREE, g); } catch (e) { console.warn('v111', e); } }; }
+</script>
+<script>
+/* ====== v112: tiang utama di atas anjungan (kuning, ujung 1 m hitam, yard + lampu seperti masthead lighting arrangement), jalur walkway 0,8 m (tengah hitam, tepi kuning), lantai main deck hijau pine ====== */
+function mast112(THREE, g) {
+  const D = HULL.D, base = D + 7 * 2.8 - 0.01, top = +(expCfg() || {}).mast || 35.14, x = 6.8, A = new THREE.Group(); A.userData.lay = 'akom'; g.add(A);
+  const M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r || 0.5 }), yM = M(0xF2C200), kM = M(0x111111), wM = M(0xEFF1F0);
+  const cyl = (r0, r1, y0, y1, m, xx, zz) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, y1 - y0, 14), m); c.position.set(xx == null ? x : xx, (y0 + y1) / 2, zz || 0); A.add(c); return c; };
+  const bar = (y, L, m, ry) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, L), m); b.position.set(x, y, 0); b.rotation.y = ry || 0; A.add(b); };
+  const lampC = (c, xx, y, z, r) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(r || 0.16, r || 0.16, 0.28, 12), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.4 })); l.position.set(xx, y, z); A.add(l); };
+  const h = top - base, y1 = base + Math.min(1.6, h * 0.3), y2 = top - 1;
+  cyl(0.55, 0.6, base, base + 0.9, yM); cyl(0.42, 0.5, base + 0.9, y1, yM); /* batang bawah kuning besar */
+  cyl(0.16, 0.2, y1, y2, yM); cyl(0.1, 0.14, y2, top, kM); /* atas: kuning, 1 m paling ujung hitam */
+  bar(base + 0.85, 3.0, kM); lampC(0x8b1a1a, x, base + 1.1, -1.45); lampC(0xF2D000, x, base + 1.1, 1.45); /* yard bawah */
+  bar(y1 + 0.2, 2.6, kM); for (const [c, z, dy] of [[0xd21f1f, -1.25, 0.25], [0xF2D000, -1.25, -0.1], [0xd21f1f, 1.25, 0.25], [0xd21f1f, 1.25, -0.1]]) lampC(c, x, y1 + 0.2 + dy, z);
+  const yU = Math.max(y1 + 0.8, y2 - 0.9); bar(yU, 3.4, kM, 0.12); bar(yU + 0.4, 3.0, kM, -0.12);
+  for (const [c, z, dy] of [[0xFFF6D0, -1.6, 0.25], [0x8b1a1a, -1.5, 0.05], [0x8b1a1a, 1.45, 0.25], [0x1f9a3a, 1.65, 0.05], [0x8b1a1a, 1.4, 0.45]]) lampC(c, x, yU + dy, z, 0.12);
+  lampC(0xF2D000, x, top + 0.18, 0, 0.14);
+  /* radar di platform depan tiang */
+  { const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.1), kM); p.position.set(x + 0.9, y1 + 0.9, 0); A.add(p); const r = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 2.6), wM); r.position.set(x + 0.9, y1 + 1.25, 0); A.add(r); cyl(0.08, 0.08, y1 + 0.9, y1 + 1.15, kM, x + 0.9); }
+}
+function walk112(THREE, g) {
+  const tx = canvasTex(THREE, 8, 64, (c, W, H) => { c.fillStyle = '#F2C200'; c.fillRect(0, 0, W, H); c.fillStyle = '#121212'; c.fillRect(0, 11, W, H - 22); });
+  const mat = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }), G = new THREE.Group(); g.add(G);
+  const strip = (x0, x1, y, zf) => { const step = 2.0; for (let a = x0; a < x1 - 0.05; a += step) { const b = Math.min(x1, a + step), za = zf(a), zb = zf(b), L = Math.hypot(b - a, zb - za);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.02, 0.8), mat); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(zb - za, b - a) * -1; m.position.set((a + b) / 2, y, (za + zb) / 2);
+    const o = new THREE.Object3D(); o.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(zb - za, b - a); G.add(m); } };
+  const D = HULL.D, xs = typeof stepX110 === 'function' ? stepX110() : 99.2, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
+  for (const sd of [1, -1]) {
+    strip(GEO97.xf + 1.3, xs - 0.3, D + 0.02, x => sd * (hullSecHW(x, D) - 0.55)); /* main deck */
+    strip(xs + 0.4, xm - 2.3, D + 2.62, x => sd * (hullSecHW(x, D) - 0.55)); /* geladak Bay 01-03 */
+    strip(-1.2, GEO97.xf + 0.8, D + 2.82, x => sd * (hullSecHW(x, D + 2.8) - 0.55)); /* deck buritan (poop) */
+  }
+  strip(xm - 1.6, 125.2, D + 2.62, () => 0); /* forecastle, garis tengah */
+}
+{ const _as112 = addSuper; addSuper = function (THREE, g) { _as112.apply(this, arguments); try { mast112(THREE, g); } catch (e) { console.warn('v112 mast', e); } }; }
+{ const _bc112 = buildCranes; buildCranes = function (THREE, g) { _bc112.apply(this, arguments); try { walk112(THREE, g); } catch (e) { console.warn('v112 walk', e); }
+    try { g.traverse(o => { const m = o.material; if (o.isMesh && m && !o.userData.deck112 && m.transparent && Math.abs(m.opacity - 0.25) < 1e-3 && m.color && m.color.getHex() === 0x8c9a9a) { o.userData.deck112 = true; m.color.setHex(0x01796F); V3.deck112 = o; } }); } catch (e) {} }; }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { const d = V3.deck112; if (d) { const see = !!V3.showTank; d.material.opacity = see ? 0.3 : 0.94; d.material.depthWrite = !see; d.material.needsUpdate = true; } } catch (e) {} }; }
 </script>
 </body></html>
