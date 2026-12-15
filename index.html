@@ -6414,7 +6414,7 @@ function lay3Apply() {
 { const _u95 = update3; update3 = function () { _u95.apply(this, arguments); lay3Apply(); }; }
 for (const [id, k] of [['#tgHull', 'lambung'], ['#tgAkom', 'akom'], ['#tgCrane', 'crane'], ['#tgSea', 'air']]) { const b = $(id); if (b) b.addEventListener('click', () => { V3.lay[k] = V3.lay[k] === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
 { const _un = uiNow; uiNow = function () { const u = _un(); u.v3.lay = Object.assign({}, V3.lay); return u; };
-  const _ua = uiApply; uiApply = function () { _ua(); const u = S.ui; if (u && u.v3 && u.v3.lay && typeof u.v3.lay === 'object') V3.lay = Object.assign({}, u.v3.lay); lay3Apply(); }; }
+  const _ua = uiApply; uiApply = function () { _ua(); const u = S.ui; if (u && u.v3 && u.v3.lay && typeof u.v3.lay === 'object') V3.lay = Object.assign({}, u.v3.lay); lay3Apply(); V3._uiA = !!V3.inited; /* v96: jangan pasang ulang setelan tersimpan di tiap update3 (tombol jadi tidak bisa mati) */ }; }
 /* Denah 3D: tombol arah pandang menyala satu */
 { const _st = setT3; setT3 = function (k) { _st(k); document.querySelectorAll('[data-tcam]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tcam === k))); }; }
 /* Label Port Destinasi: nyala sesuai keadaan sebenarnya sejak awal */
@@ -9081,6 +9081,56 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   /* laporan Bay Plan: di bawah rekap tujuan (bagian tabel tujuan yang sudah ada) */
   { const _dr = destRecap; destRecap = function () { let h = _dr.apply(this, arguments); try { h += khListHtml(true); } catch (e) {} return h; }; }
   try { if ($('#tPod')) renderPod(); renderCgRecap(); } catch (e) {}
+})();
+</script>
+<style>/* v96: garis pemisah header bisa ditarik: 0 penuh, 1 ringkas (menu ☰ di kanan), 2 satu baris */
+#hdrGrip{position:absolute;left:0;right:0;bottom:-7px;height:14px;cursor:row-resize;z-index:31;touch-action:none;display:flex;align-items:center;justify-content:center}
+#hdrGrip::after{content:"";width:64px;height:5px;border-radius:4px;background:#8E2F22;opacity:.0;transition:opacity .15s;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+header.top:hover #hdrGrip::after,#hdrGrip.drag::after{opacity:.9}
+#hdrGrip.drag{cursor:row-resize}
+#hdrMenu{display:none;flex:none;border:1px solid var(--line);background:var(--panel-2,#f5f6f6);color:var(--ink);border-radius:8px;padding:5px 11px;font:700 18px/1 inherit;cursor:pointer;margin-left:8px}
+#hdrMenu[aria-expanded="true"]{background:var(--accent,#0E6B62);color:#fff;border-color:var(--accent,#0E6B62)}
+@media (min-width:641px){
+header.top.hdr1 #hdrMenu,header.top.hdr2 #hdrMenu{display:inline-flex;align-items:center;justify-self:end}
+header.top.hdr1 nav.tabs,header.top.hdr2 nav.tabs{display:none}
+header.top.hnav nav.tabs{display:block!important;position:absolute;right:12px;top:calc(100% + 4px);width:min(620px,94vw);max-height:72vh;overflow:auto;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.22);z-index:40}
+header.top.hnav nav.tabs .wrap{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;padding:8px!important}
+header.top.hnav nav.tabs a{white-space:normal;padding:9px 10px}
+header.top.hdr2>.wrap{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:10px;padding-block:5px!important}
+header.top.hdr2 .readout,header.top.hdr2>.wrap>#rkChip,header.top.hdr2>.wrap>.pill,header.top.hdr2 #mChips{display:none!important}
+header.top.hdr2 .brand{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:baseline;gap:10px;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden}
+header.top.hdr2 .brand h1{font-size:17px!important;margin:0;flex:none}
+header.top.hdr2 .brand .sub{display:inline!important;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+header.top.hdr2 #hPol{display:inline!important}
+header.top.hdr2>.wrap>#fileChip{margin-left:auto;flex:none}
+header.top.hdr2>.wrap>*{align-self:center!important;margin-block:0!important}
+}
+</style>
+<script>/* v96: garis pemisah header bisa ditarik (atas = makin ringkas, bawah = makin lengkap); ikut berkas lewat S.ui.hdr */
+(function () {
+  const hd = document.querySelector('header.top'), top = hd && hd.querySelector(':scope>.wrap'); if (!hd || !top || document.getElementById('hdrGrip')) return;
+  const g = document.createElement('div'); g.id = 'hdrGrip'; g.title = 'Tarik ke atas untuk meringkas header, ke bawah untuk menampilkan lengkap (klik dua kali: ganti tampilan)'; hd.appendChild(g);
+  const mb = document.createElement('button'); mb.id = 'hdrMenu'; mb.type = 'button'; mb.textContent = '☰'; mb.title = 'Tampilkan / sembunyikan menu'; mb.setAttribute('aria-expanded', 'false'); top.appendChild(mb);
+  let m = 0; try { m = +(localStorage.getItem('hsgHdr') || 0) || 0; } catch (e) {}
+  try { if (S.ui && typeof S.ui.hdr === 'number') m = S.ui.hdr; } catch (e) {}
+  const nav = open => { hd.classList.toggle('hnav', !!open && m > 0); mb.setAttribute('aria-expanded', String(!!open && m > 0)); };
+  const set = (k, keep) => { m = Math.max(0, Math.min(2, k)); hd.classList.toggle('hdr1', m === 1); hd.classList.toggle('hdr2', m === 2); if (!m) nav(false); window.HDRM = m;
+    if (keep) { try { localStorage.setItem('hsgHdr', String(m)); } catch (e) {} try { setTimeout(uiCapture, 0); } catch (e) {} } };
+  window.hdrSet = set; set(m);
+  /* pindahkan tombol ☰ selalu ke ujung kanan */
+  new MutationObserver(() => { if (top.lastElementChild !== mb && mb.parentNode === top) { const last = top.lastElementChild; if (last && last.id !== 'mChips') top.appendChild(mb); } }).observe(top, { childList: true });
+  mb.addEventListener('click', e => { e.stopPropagation(); nav(!hd.classList.contains('hnav')); });
+  hd.querySelector('nav.tabs').addEventListener('click', e => { if (e.target.closest('a') && m > 0) setTimeout(() => nav(false), 0); });
+  document.addEventListener('click', e => { if (hd.classList.contains('hnav') && !hd.contains(e.target)) nav(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') nav(false); });
+  let y0 = null, m0 = 0;
+  g.addEventListener('pointerdown', e => { y0 = e.clientY; m0 = m; g.classList.add('drag'); try { g.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+  g.addEventListener('pointermove', e => { if (y0 == null) return; const dy = e.clientY - y0, st = dy <= -110 ? 2 : dy <= -35 ? 1 : dy >= 110 ? -2 : dy >= 35 ? -1 : 0; set(m0 + st); });
+  const end = () => { if (y0 == null) return; y0 = null; g.classList.remove('drag'); set(m, true); };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('dblclick', () => set(m === 2 ? 0 : m + 1, true));
+  try { const _un = uiNow; uiNow = function () { const u = _un(); u.hdr = m; return u; };
+    const _ua = uiApply; uiApply = function () { _ua(); try { if (S.ui && typeof S.ui.hdr === 'number') set(S.ui.hdr); } catch (e) {} }; } catch (e) {}
 })();
 </script>
 </body></html>
