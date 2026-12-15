@@ -10813,7 +10813,11 @@ setTimeout(() => { try { reloc114(); } catch (e) {} }, 0);
 /* ====== v116: lambung Bay 01-03 melebar ke atas (flare) sampai garis stanchion sehingga kontainer Palka 1 tidak keluar lambung; profil haluan: stem melengkung cekung dari ujung geladak turun ke belakang ke pangkal atas bulb, lurus 1 m, lalu hidung bulb setengah lingkaran sampai lunas ====== */
 var HB116 = hullHB;
 var STEM116 = { xT: 128, yR: 6.0, xR: 121.0 }; /* ujung geladak, tinggi pangkal bulb, x pangkal bulb */
-function flare116(x) {
+function bowU116(x) { /* v116b: garis geladak/bulwark haluan dilihat dari atas: V agak U, halus & simetris */
+  let xs = 112.0; try { xs = (typeof bowMast108 === 'function' ? bowMast108() : 114.5) - 2.5; } catch (e) {} const L = HULL.stem - xs; if (x <= xs || x >= HULL.stem) return 0; const s = (x - xs) / L, T = HB116(96) * Math.pow(1 - Math.pow(s, 1.7), 0.72); return Math.max(0, T - HB116(x));
+}
+function flare116(x) { return Math.max(flare0_116(x), bowU116(x)); }
+function flare0_116(x) {
   if (x <= 96) return 0; const full = HB116(96), o = HB116(x);
   let xe = 112.0; try { xe = (typeof bowMast108 === 'function' ? bowMast108() : 114.5) - 2.8 + 0.3; } catch (e) {}
   if (x <= xe) return Math.max(0, full - o); if (x >= xe + 6) return 0;
