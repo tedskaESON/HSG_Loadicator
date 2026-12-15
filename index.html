@@ -5358,7 +5358,7 @@ function addBow(THREE, g) {
   /* jackstaff di haluan */
   /* v108: jackstaff tinggi diganti tiang bola berlabuh 2 m di platform ujung haluan (bow108) */
   /* windlass dan mooring winch (GA: di forecastle depan) */
-  const F = 2.6; /* v108: geladak forecastle (lambung x>110 setinggi D+2,6) */ for (const sd of [-1, 1]) { const z = sd * 2.6; B(2.1, 0.9, 1.6, C.d, HULL.stem - 4.6, D + F + 0.45, z); Cy(0.5, 0.5, 1.0, C.steel, HULL.stem - 4.6, D + F + 1.4, z); } /* v109: mooring winch & bollard double haluan di moor109 */
+  const F = 2.6; /* v108: geladak forecastle (lambung x>110 setinggi D+2,6) */ /* v111: windlass lama diganti windlass111 (di belakang mooring winch) */
   /* v108: pagar haluan diganti bulwark miring + platform ujung (bow108) */
 }
 function buildCranes(THREE, g, cm) {
@@ -10468,5 +10468,47 @@ function breakwater110(THREE, g) {
   G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0xD9DEE0, roughness: 0.6 }))); G.add(sf.mesh(new THREE.MeshStandardMaterial({ color: 0xC4CACD, roughness: 0.6 })));
 }
 { const _bc110 = buildCranes; buildCranes = function (THREE, g) { _bc110.apply(this, arguments); for (const f of [stairs110, breakwater110]) try { f(THREE, g); } catch (e) { console.warn('v110', f.name, e); } }; }
+</script>
+<script>
+/* ====== v111: windlass haluan kiri-kanan di belakang mooring winch: hawse pipe geladak, chain roller guide (stopper), gypsy, rem, motor, lubang spurling pipe ke chain locker, rantai di jalurnya ====== */
+var WL111 = { x: 116.6, z: 2.6, hx: 118.6, hz: 3.2, gx: 117.85 };
+function windlass111(THREE, g) {
+  const fc = HULL.D + 2.6, M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
+  const mach = M(0x3d6a4c), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
+  const G = new THREE.Group(); g.add(G); const CH = new THREE.Group(); CH.userData.lay = 'jangkar'; g.add(CH);
+  const add = (p, m, x, y, z) => { m.position.set(x, y, z); p.add(m); return m; };
+  for (const sd of [1, -1]) { const z = sd * WL111.z, x = WL111.x, gy = fc + 0.6;
+    /* badan windlass */
+    add(G, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2.2), dk), x, fc + 0.11, z - sd * 0.75);
+    for (const dz of [-0.4, 0.4]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.12), mach), x, fc + 0.5, z + dz);
+    const gyp = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.42, 10), steel), x, gy, z); gyp.rotation.x = Math.PI / 2; /* gypsy (kabelaring) */
+    for (const dz of [-0.24, 0.24]) { const f = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 20), mach), x, gy, z + dz); f.rotation.x = Math.PI / 2; }
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, w = add(G, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.44), dk), x + Math.cos(a) * 0.42, gy + Math.sin(a) * 0.42, z); w.rotation.z = a; } /* kantong rantai */
+    const bd = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.2, 18), mach), x, gy, z - sd * 0.42); bd.rotation.x = Math.PI / 2; /* tromol rem */
+    { const bb = add(G, new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.035, 6, 18, Math.PI * 1.4), yel), x, gy, z - sd * 0.42); }
+    { const hd = add(G, new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 14), red), x - 0.5, fc + 1.1, z - sd * 0.42); hd.rotation.y = Math.PI / 2; } /* roda rem */
+    add(G, new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.7, 0.55), mach), x, fc + 0.55, z - sd * 1.15); /* gearbox */
+    { const mo = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.65, 14), M(0x51606b)), x, fc + 0.55, z - sd * 1.65); mo.rotation.x = Math.PI / 2; } /* motor */
+    { const cl = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), yel), x + 0.35, fc + 0.95, z - sd * 0.72); cl.rotation.x = sd * 0.5; } /* tuas kopling */
+    /* hawse pipe di geladak (ulup jangkar) */
+    { const hp = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, 0.35, 18), blk), WL111.hx, fc + 0.17, sd * WL111.hz); const hl = add(G, new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: 0x050608 })), WL111.hx, fc + 0.36, sd * WL111.hz); hl.rotation.x = -Math.PI / 2; }
+    /* chain roller guide / stopper */
+    { const xr = WL111.gx, zr = sd * (WL111.hz + WL111.z) / 2; add(G, new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.2, 0.7), blk), xr, fc + 0.1, zr);
+      for (const dz of [-0.28, 0.28]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.08), blk), xr, fc + 0.4, zr + dz);
+      const rl = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 12), steel), xr + 0.15, fc + 0.5, zr); rl.rotation.x = Math.PI / 2;
+      const bar = add(G, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.62), yel), xr - 0.2, fc + 0.68, zr); }
+    /* lubang spurling pipe ke chain locker */
+    { const sx = x - 0.45, sp = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.12, 16), blk), sx, fc + 0.06, z); const hl = add(G, new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), new THREE.MeshBasicMaterial({ color: 0x050608 })), sx, fc + 0.125, z); hl.rotation.x = -Math.PI / 2; }
+    /* rantai: hawse → roller guide → atas gypsy → melingkari gypsy → turun ke spurling pipe */
+    { const pts = [], P = (a, b, c) => pts.push(new THREE.Vector3(a, b, c)), zr = sd * (WL111.hz + WL111.z) / 2, R = 0.47;
+      P(WL111.hx, fc + 0.2, sd * WL111.hz); P(WL111.gx + 0.15, fc + 0.66, zr); for (let k = 0; k <= 8; k++) { const a = Math.PI * 0.35 + k / 8 * Math.PI * 0.95; P(x + Math.cos(a) * R, gy + Math.sin(a) * R, z); }
+      P(x - 0.45, fc + 0.3, z); P(x - 0.45, fc - 0.4, z);
+      const cv = new THREE.CatmullRomCurve3(pts), L = cv.getLength(), n = Math.round(L / 0.11), lk = new THREE.TorusGeometry(0.055, 0.018, 5, 10);
+      const im = new THREE.InstancedMesh(lk, chainM, n), o = new THREE.Object3D();
+      for (let k = 0; k < n; k++) { const t = k / n, p = cv.getPointAt(t), tg = cv.getTangentAt(t); o.position.copy(p); o.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), tg); o.rotateX(k % 2 ? Math.PI / 2 : 0); o.scale.set(1.35, 1, 1); o.updateMatrix(); im.setMatrixAt(k, o.matrix); }
+      CH.add(im); }
+  }
+}
+{ const _bc111 = buildCranes; buildCranes = function (THREE, g) { _bc111.apply(this, arguments); try { windlass111(THREE, g); } catch (e) { console.warn('v111', e); } }; }
 </script>
 </body></html>
