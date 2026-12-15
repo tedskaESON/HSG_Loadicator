@@ -9847,7 +9847,7 @@ function hull101() {
   m.onBeforeCompile = sh => { sh.uniforms.uS = m.userData.h101.uS;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY101;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY101 = position.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY101;\nuniform float uS;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 c101 = vY101 < uS ? vec3(0.50,0.10,0.07) : (vY101 < uS + 0.12 ? vec3(0.85,0.87,0.86) : vec3(0.035,0.045,0.06)); diffuseColor.rgb = c101; }'); };
+      .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 c101 = vY101 < uS ? vec3(0.66,0.17,0.09) : vec3(0.035,0.045,0.06); /* v116d: merah-oranye anti-fouling tepat sampai summer draft, hitam di atasnya */ diffuseColor.rgb = c101; }'); };
   m.needsUpdate = true;
 }
 /* ---------- draft mark (angka 10 cm tiap 20 cm) dan plimsoll mark ---------- */
@@ -9867,8 +9867,8 @@ function marks101() {
     const h = top - y0, g = new THREE.PlaneGeometry(0.62, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / top + y0 / top);
     put(DM, new THREE.Mesh(g, mat), x, y0 + h / 2, sd); }
   /* plimsoll mark di tengah kapal (ILLC 1966): garis geladak 300×25 mm, cincin Ø300 tebal 25 mm, garis 450 mm, garis muat 230 mm pada garis tegak 540 mm di depan pusat cincin */
-  const ppm = 400, W = 2.2, H = Math.max(1.6, D - Ss + 0.7), y0 = Ss - 0.7;
-  const tx = sd => canv101(Math.round(W * ppm), Math.round(H * ppm), (g, w, h) => { const Y = v => h - (v - y0) * ppm, X0 = v => (v + 0.75) * ppm, X = v => sd > 0 ? X0(v) : w - X0(v), mm = v => v / 1000 * ppm; g.fillStyle = '#fff'; g.strokeStyle = '#fff'; const fr = g.fillRect.bind(g); g.fillRect = (x, y, ww, hh) => fr(sd > 0 ? x : x - ww, y, ww, hh);
+  const ppm = 300, SC = 2.2, W = 2.2 * SC, H = Math.max(1.6, D - Ss + 0.7), y0 = Ss - 0.7; /* v116d: tanda diperbesar ×2,2 agar terlihat di 3D; tinggi garis muat tetap sesungguhnya */
+  const tx = sd => canv101(Math.round(W * ppm), Math.round(H * ppm), (g, w, h) => { const Y = v => h - (v - y0) * ppm, X0 = v => (v + 0.75) * SC * ppm, X = v => sd > 0 ? X0(v) : w - X0(v), mm = v => v / 1000 * ppm * SC; g.fillStyle = '#fff'; g.strokeStyle = '#fff'; const fr = g.fillRect.bind(g); g.fillRect = (x, y, ww, hh) => fr(sd > 0 ? x : x - ww, y, ww, hh);
     const dy = Y(D); g.fillRect(X(-0.15), dy, mm(300), mm(25)); /* garis geladak, tepi atas = geladak */
     g.lineWidth = mm(25); g.beginPath(); g.arc(X(0), Y(Ss) + mm(12.5), mm(150) - mm(12.5), 0, Math.PI * 2); g.stroke();
     g.fillRect(X(-0.225), Y(Ss), mm(450), mm(25)); /* tepi atas = summer */
@@ -9876,7 +9876,7 @@ function marks101() {
     const xv = X(0.54); g.fillRect(xv - sd * mm(25), Y(LL.rows[0][2] + 0.03), mm(25), (LL.rows[0][2] - LL.rows[4][2] + 0.06) * ppm);
     g.font = `bold ${Math.round(mm(80))}px Arial`; g.textBaseline = 'bottom';
     for (const [k, , v] of LL.rows) { const fwd = k === 'S' || k === 'T' || k === 'W'; const x0 = fwd ? xv : xv - sd * (mm(25) + mm(230)); g.fillRect(x0, Y(v), mm(230), mm(25)); g.textAlign = (fwd ? sd > 0 : sd < 0) ? 'left' : 'right'; g.fillText(k, fwd ? x0 + sd * mm(235) : x0 - sd * mm(5), Y(v) + mm(25)); } });
-  for (const sd of [1, -1]) { const pm = new THREE.MeshBasicMaterial({ map: tx(sd), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pm); put(PL, m, LBP / 2 + (W / 2 - 0.75), y0 + H / 2, sd, 0.035); }
+  for (const sd of [1, -1]) { const pm = new THREE.MeshBasicMaterial({ map: tx(sd), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pm); put(PL, m, LBP / 2 + (W / 2 - 0.75 * SC), y0 + H / 2, sd, 0.035); }
   if (V3.hullMat && V3.hullMat.userData.h101) V3.hullMat.userData.h101.uS.value = Ss;
   try { lay3Apply(); } catch (e) {}
 }
