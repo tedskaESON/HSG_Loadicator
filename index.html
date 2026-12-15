@@ -6907,9 +6907,13 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (ok !== C.uid + ':' + C.sandi) return { k: 'sandi', pro: false, t: 'Masukkan kata sandi', why: 'Masukkan kata sandi PRO sekali di perangkat ini.' };
     return null;
   }
+  // v87: saklar "PRO untuk publik" (Firestore config/pro.publik, diatur admin). Selama tertutup, menu dan fitur PRO,
+  // harga, tombol bayar, dan uji coba disembunyikan dari pengguna umum; admin dan pelanggan PRO aktif tetap melihat.
+  let PUB = false; try { PUB = localStorage.getItem('hsgProPub') === '1'; } catch (e) {}
+  const tutup = () => !PUB;
   function status() {
     if (!LIS_AKTIF) return { k: 'off', pro: true, t: 'Kunci dimatikan' };
-    if (PRATINJAU) return { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
+    if (PRATINJAU) return tutup() ? { k: 'pratinjau', pro: false, t: 'Pratinjau (menu PRO belum dibuka)' } : { k: 'pratinjau', pro: true, t: 'Pratinjau (semua menu terbuka)' };
     if (!C || !C.uid) return { k: 'belum', pro: false, t: 'Belum masuk' };
     const e = now(), ujiS = (C.mulai || 0) + ujiHari(C.mulai, C.paket) * HARI;
     // Admin dan PRO tanpa batas tidak wajib online berkala.
@@ -6918,10 +6922,11 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (C.pro > ABADI) return { k: 'pro', pro: true, t: 'PRO tanpa batas', s: C.pro };
     if (e - (C.srv || 0) > SINKRON_HARI * HARI) return { k: 'sinkron', pro: false, t: 'Perlu online', why: 'Sudah lebih dari ' + SINKRON_HARI + ' hari tidak tersambung. Buka aplikasi saat ada sinyal agar status diperbarui.' };
     if (C.pro && C.pro > e) return { k: 'pro', pro: true, t: C.pro > ABADI ? 'PRO tanpa batas' : 'PRO', s: C.pro };
+    if (tutup()) return { k: 'tutup', pro: false, t: 'Gratis' };
     if (C.mulai && ujiS > e) return { k: 'uji', pro: true, t: 'Uji coba', s: ujiS, sisa: Math.ceil((ujiS - e) / HARI) };
     return { k: 'gratis', pro: false, t: 'Gratis', why: C.pro ? 'Langganan PRO berakhir ' + tgl(C.pro) + '.' : C.paket === 'tanpauji' ? 'Uji coba gratis sudah pernah dipakai di perangkat ini.' : 'Masa uji coba berakhir ' + tgl(ujiS) + '.' };
   }
-  window.hsgLis = { status, pro: () => status().pro };
+  window.hsgLis = { status, pro: () => status().pro, tutup: () => tutup() && !status().pro };
 
   /* ---------- Firebase (hanya saat online) ---------- */
   async function fb() {
@@ -6932,6 +6937,9 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     FB = { U, F, auth, db };
     U.onAuthStateChanged(auth, u => { if (u) sync(u).catch(e => { msg = 'Gagal memperbarui status: ' + (e.code || e.message); refresh(); }); });
     return FB;
+  }
+  async function muatPub() {
+    try { const { F, db } = FB, p = await F.getDoc(F.doc(db, 'config', 'pro')); PUB = !!(p.exists() && p.data().publik === true); localStorage.setItem('hsgProPub', PUB ? '1' : '0'); } catch (e) {}
   }
   async function sync(u) {
     const { F, db } = FB, ref = F.doc(db, 'users', u.uid), base = { email: u.email || '', nama: u.displayName || '' };
@@ -6945,6 +6953,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     s = await F.getDoc(ref);
     const d = s.data() || {}, ms = x => x && x.toMillis ? x.toMillis() : 0;
     let adm = false; try { adm = (await F.getDoc(F.doc(db, 'admin', u.uid))).exists(); } catch (e) {}
+    await muatPub();
     const srv = ms(d.terakhir) || Date.now();
     C = { uid: u.uid, email: d.email || base.email, nama: d.nama || base.nama, panggilan: d.panggilan || '', avatar: d.avatar || '', sandi: d.sandi || '', mulai: ms(d.mulai), pro: ms(d.proSampai), paket: d.paket || 'uji', admin: adm, srv, seen: srv };
     store(C); msg = ''; refresh();
@@ -6984,6 +6993,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   /* ---------- tampilan kunci ---------- */
   function gateHTML(small) {
     const s = status();
+    if (window.hsgLis.tutup()) return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>Buka dengan berlangganan PRO.</p><div class="row"><a class="btn pri" href="#akun" data-lis="paket">Lihat pilihan paket</a></div></div>`;
     const tombol = s.k === 'buatsandi' || s.k === 'sandi' ? '<button class="btn pri" data-sandi="1">' + (s.k === 'sandi' ? 'Masukkan kata sandi' : 'Buat kata sandi PRO') + '</button>' : s.k === 'belum' ? '<button class="btn pri" data-lis="masuk">Masuk dengan Google</button>' : s.k === 'sinkron' ? '<button class="btn pri" data-lis="perbarui">Perbarui status</button>' : '';
     const ket = s.k === 'buatsandi' || s.k === 'sandi' ? s.why : s.k === 'belum' ? 'Masuk dengan akun Google (sekali, saat online) untuk mulai <b>uji coba gratis 14 hari</b> semua fitur (sekali per perangkat).' : (s.why || '') + (window.hsgLis.play ? ' ' : ' Berlangganan PRO: <b>' + HARGA + '</b>. ') + (window.hsgLis.ketBayar ? window.hsgLis.ketBayar() : 'Hubungi admin Loadikator, lalu ketuk Perbarui status di menu Akun.');
     return `<div class="lisBox"><h3>🔒 ${small ? 'Bagian ini' : 'Menu ini'} fitur PRO <span class="lisTag">PRO</span></h3><p>${ket}</p><div class="row">${tombol}<a class="btn" href="#akun">Akun &amp; langganan</a></div>${msg ? `<div class="lisMsg">${esc2(msg)}</div>` : ''}</div>`;
@@ -6993,9 +7003,13 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (!g) { g = document.createElement('div'); g.className = 'lisGate'; if (small) el.appendChild(g); else el.insertBefore(g, el.firstChild); }
     g.innerHTML = gateHTML(small);
   }
+  function keKartu() { const k = document.getElementById('byrCard'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function apply() {
     const pro = status().pro;
     document.body.classList.toggle('lisNo', !pro);
+    document.body.classList.toggle('proTutup', window.hsgLis.tutup());
+    // Menu PRO terkunci saat pembayaran belum dibuka: arahkan ke pilihan paket di menu Akun.
+    if (window.hsgLis.tutup() && PRO_VIEWS.includes(ACTIVE())) { location.replace('#akun'); setTimeout(keKartu, 150); }
     PRO_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; s.classList.toggle('lisLocked', !pro); if (!pro) gate(s, false); });
     Object.values(PRO_CARDS).flat().forEach(q => { const e = document.querySelector(q); const c = e && (e.classList.contains('card') ? e : e.closest('.card')); if (!c) return; c.classList.toggle('lisLocked', !pro); if (!pro) gate(c, true); });
     const nav = document.querySelector('nav.tabs .wrap'), a = nav && nav.querySelector('a[href="#admin"]'), adm = !!(C && C.admin && !PRATINJAU);
@@ -7004,7 +7018,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   // Tanda PRO di menu atas dan lembar menu HP (hanya saat terkunci).
   (function () {
     const st = document.createElement('style'), sel = PRO_VIEWS.map(v => `body.lisNo nav.tabs a[href="#${v}"]::after,body.lisNo .si[data-v="${v}"] span::after`).join(',');
-    st.textContent = sel + '{content:" 🔒";font-size:.85em}';
+    st.textContent = sel + '{content:" 🔒";font-size:.85em}' + 'body.proTutup .proOnly{display:none!important}';
     document.head.appendChild(st);
   })();
 
@@ -7039,8 +7053,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const kv = [];
     if (C && C.uid) {
       kv.push(['Akun', esc2(C.nama || '') + (C.email ? ' · ' + esc2(C.email) : '')]);
-      kv.push(['Uji coba', C.paket === 'tanpauji' ? 'sudah dipakai di perangkat ini' : tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + ujiHari(C.mulai, C.paket) * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
-      kv.push(['PRO sampai', C.pro ? (C.pro > ABADI ? 'Tanpa batas' : tgl(C.pro)) : '—']);
+      if (!window.hsgLis.tutup()) kv.push(['Uji coba', C.paket === 'tanpauji' ? 'sudah dipakai di perangkat ini' : tgl(C.mulai) + ' sampai ' + tgl((C.mulai || 0) + ujiHari(C.mulai, C.paket) * HARI) + (s.k === 'uji' ? ` (sisa ${s.sisa} hari)` : '')]);
+      if (!window.hsgLis.tutup() || C.pro) kv.push(['PRO sampai', C.pro ? (C.pro > ABADI ? 'Tanpa batas' : tgl(C.pro)) : '—']);
       kv.push(['Terakhir diperbarui', tgl(C.srv) + ` (wajib online paling lambat ${SINKRON_HARI} hari sekali)`]);
       kv.push(['UID', `<small class="hnote">kode akun untuk admin</small><br><span class="lisUid">${esc2(C.uid)}</span> <button class="btn" data-lis="uid" style="padding:2px 8px;font-size:12px">Salin</button>`]);
     }
@@ -7055,7 +7069,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
       ${s.why ? `<p class="hnote">${esc2(s.why)}</p>` : ''}
       <div class="row" style="display:flex;flex-wrap:wrap;gap:8px">${tb.join('')}</div>
       <div class="lisMsg" role="status">${esc2(msg)}</div></div>${X.akunEnd ? X.akunEnd() : ''}
-      <div class="card"><header><h3>Cara kerja</h3></header><div class="hnote" style="font-size:13px;line-height:1.6">
+      <div class="card proOnly"><header><h3>Cara kerja</h3></header><div class="hnote" style="font-size:13px;line-height:1.6">
       • Masuk dengan Google sekali saat online. Uji coba gratis ${UJI_HARI} hari semua fitur dimulai sejak masuk pertama, sekali per perangkat.<br>
       • Status disimpan di perangkat, jadi aplikasi tetap jalan tanpa sinyal. Buka aplikasi saat online paling lambat ${SINKRON_HARI} hari sekali agar status diperbarui.<br>
       • Setelah uji coba, fitur bertanda 🔒 butuh PRO (${HARGA}). Bayplan, Tangki, Stabilitas dasar, Visual 3D, Ringkasan, Berkas, dan laporan hal. 11, 5, 7 tetap gratis.<br>
@@ -7107,6 +7121,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const b = e.target.closest('[data-lis],[data-adm]'); if (!b) return;
     const k = b.getAttribute('data-lis'), a = b.getAttribute('data-adm');
     if (k === 'masuk') masuk(); else if (k === 'ganti') gantiAkun(); else if (k === 'keluar') keluar(); else if (k === 'perbarui') perbarui();
+    else if (k === 'paket') setTimeout(keKartu, 150);
     else if (k === 'uid' && C) { try { navigator.clipboard.writeText(C.uid); msg = 'UID disalin.'; } catch (er) { msg = 'Salin manual: ' + C.uid; } refresh(); }
     else if (a === 'muat') admLoad(); else if (a) admSet(b.getAttribute('data-uid'), a);
   });
@@ -7518,6 +7533,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   }
   async function bayar(p) {
     if (B.busy || !PAKET[p]) return;
+    if (X.tutup()) { B.msg = 'Pembayaran masih dalam proses pendaftaran aplikasi. Mohon ditunggu, menu PRO segera bisa dibeli.'; X.refresh(); return; }
     if (!navigator.onLine) { B.msg = 'Pembayaran butuh sinyal.'; X.refresh(); return; }
     B.busy = true; B.msg = 'Menyiapkan pembayaran ' + rp(PAKET[p].h) + '…'; X.refresh();
     try {
@@ -7555,21 +7571,26 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   function kartu() {
     const s = X.status(), C = X.C(), o = ls(PEND), n = Date.now();
     const ing = C && C.pro > n && C.pro < Date.UTC(2900, 0, 1) && C.pro - n < 7 * HARI ? `<div class="byrIng">⏰ PRO berakhir ${X.tgl(C.pro)} (${Math.max(1, Math.ceil((C.pro - n) / HARI))} hari lagi). Perpanjang sekarang, masa aktif ditambahkan setelah tanggal itu.</div>` : '';
+    const tt = X.tutup();
     if (PLAY || (C && C.pro > Date.UTC(2900, 0, 1))) return '';
     const belum = !C || !C.uid || s.k === 'pratinjau';
-    const tb = p => siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
+    const tb = p => tt ? `<button class="btn pri" data-byr="${p}">🔒 Pilih ${rp(PAKET[p].h)}</button>` : siap() && !belum ? `<button class="btn pri" data-byr="${p}"${B.busy ? ' disabled' : ''}>Bayar ${rp(PAKET[p].h)}</button>` : '';
     const pk = Object.keys(PAKET).map(p => `<div class="byrK${p === 'th' ? ' unggul' : ''}">${PAKET[p].tag ? `<span class="byrTag">${PAKET[p].tag}</span>` : ''}<b>${PAKET[p].t}</b>${PAKET[p].bl > 1 ? `<s class="byrS">${rp(PAKET.b1.h * PAKET[p].bl)}</s>` : ''}<span class="hrg">${rp(PAKET[p].h)}</span>${PAKET[p].bl > 1 ? `<span class="byrH">Hemat ${rp(PAKET.b1.h * PAKET[p].bl - PAKET[p].h)}</span>` : ''}<small>${PAKET[p].s}${PAKET[p].bl > 1 ? ' · ' + rp(Math.round(PAKET[p].h / PAKET[p].bl)) + '/bulan' : ''}</small>${tb(p)}</div>`).join('');
-    const ket = s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicatorhsg.com.'
+    const ket = tt ? 'Menu bertanda 🔒 terbuka setelah berlangganan PRO.' : s.k === 'pratinjau' ? 'Ini pratinjau di Claude. Pembayaran hanya berjalan di loadicatorhsg.com.'
       : belum ? 'Masuk dengan Google dulu untuk berlangganan.'
       : !siap() ? 'Pembayaran otomatis belum dibuka. Untuk sementara hubungi CS di bawah, admin akan mengaktifkan PRO.'
       : 'Bayar dengan QRIS (GoPay, OVO, DANA, ShopeePay, LinkAja, m-banking) atau metode lain yang tampil. PRO aktif otomatis setelah lunas, biasanya dalam hitungan detik. Bila PRO masih aktif, masa baru ditambahkan setelah tanggal berakhir. Tidak ada potong saldo otomatis: perpanjang sendiri, pengingat muncul 7 hari sebelum berakhir.';
-    return `<div class="card"><header><h3>Berlangganan PRO</h3></header>${ing}<div class="byrP">${pk}</div><p class="hnote">${ket}</p>
+    return `<div class="card" id="byrCard"><header><h3>Berlangganan PRO</h3></header>${ing}<div class="byrP">${pk}</div><p class="hnote">${ket}</p>
       ${o && siap() ? '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-byr="cek">Cek pembayaran</button></div>' : ''}
       ${B.msg ? `<div class="lisMsg" role="status">${esc2(B.msg)}</div>` : ''}${CFG.uji && siap() ? '<p class="hnote">Mode uji (sandbox): pembayaran tidak sungguhan.</p>' : ''}</div>`;
   }
   const _ae = X.akunEnd; X.akunEnd = () => kartu() + (_ae ? _ae() : '');
   const _ad = X.adminEnd;
-  X.adminEnd = () => `<div class="card"><header><h3>Pembayaran otomatis (Midtrans)</h3></header>
+  X.adminEnd = () => `<div class="card"><header><h3>Menu PRO untuk publik</h3></header>
+    <p class="hnote">Selama tertutup, menu dan fitur PRO terkunci (🔒) untuk pengguna umum, termasuk tanpa uji coba. Menu terkunci mengarah ke pilihan paket, dan tombol paket menampilkan keterangan pembayaran masih dalam proses pendaftaran. Admin dan pelanggan PRO aktif tetap membuka semuanya. Buka setelah pembayaran QRIS siap.</p>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="proPub"${(() => { try { return localStorage.getItem('hsgProPub') === '1'; } catch (e) { return false; } })() ? ' checked' : ''}> Buka menu PRO untuk publik</label>
+    <div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-byr="pub">Simpan</button></div><div class="lisMsg" id="proPubMsg"></div></div>
+    <div class="card"><header><h3>Pembayaran otomatis (Midtrans)</h3></header>
     <p class="hnote">Isi alamat server pembayaran (Cloudflare Worker), centang Aktif, lalu Simpan. Di dashboard Midtrans, isi Payment Notification URL dengan alamat yang sama ditambah <b>/notif</b>.</p>
     <div class="byrF"><label for="byrUrl">Alamat server</label><input id="byrUrl" type="url" placeholder="https://loadikator-bayar.xxxx.workers.dev" value="${esc2(CFG.url || '')}">
     <label for="byrAkt">Aktif</label><span><input id="byrAkt" type="checkbox"${CFG.aktif ? ' checked' : ''}> tampilkan tombol bayar ke pengguna</span></div>
@@ -7577,6 +7598,12 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     ${CFG.url ? `<p class="hnote">URL notifikasi Midtrans: <span class="lisUid">${esc2(srv())}/notif</span></p>` : ''}
     <div class="lisMsg" id="byrMsg">${esc2(B.adm)}</div></div>` + (_ad ? _ad() : '');
 
+  async function simpanPub() {
+    const v = document.getElementById('proPub').checked, m = document.getElementById('proPubMsg');
+    m.textContent = 'Menyimpan…';
+    try { const { F, db } = await X.fb(); await F.setDoc(F.doc(db, 'config', 'pro'), { publik: v }); localStorage.setItem('hsgProPub', v ? '1' : '0'); await X.perbarui(); m.textContent = v ? 'Menu PRO dibuka untuk publik (uji coba dan pembayaran berjalan normal). Berlaku saat aplikasi pengguna online.' : 'Menu PRO ditutup untuk publik: terkunci dan pembayaran menampilkan keterangan pendaftaran.'; }
+    catch (e) { m.textContent = 'Gagal: ' + (e.code || e.message); }
+  }
   async function simpan() {
     const url = (document.getElementById('byrUrl').value || '').trim().replace(/\/+$/, ''), aktif = document.getElementById('byrAkt').checked;
     if (url && !/^https:\/\/[^\s]+$/.test(url)) { B.adm = 'Alamat harus diawali https://'; X.refresh(); return; }
@@ -7600,6 +7627,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-byr]'); if (!b) return;
     const k = b.getAttribute('data-byr');
+    if (k === 'pub') { simpanPub(); return; }
     if (k === 'cek') cek(false); else if (k === 'simpan') simpan(); else if (k === 'tes') tes(); else bayar(k);
   });
   X.hooks.push(() => { muat().then(() => { if (ls(PEND)) cek(!/Memeriksa/.test(B.msg)); }); });
@@ -8142,15 +8170,15 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
   const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   let pilih = 'th', msg = '';
-  const iklanUser = () => { const s = X.status(); return s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'sinkron'; };
-  const tampilPromo = () => { const s = X.status(); if (X.play) return false; if (!(s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'pratinjau')) return false; return (ls('hsgPromoTutup') || 0) < Date.now(); };
+  const iklanUser = () => { const s = X.status(); return s.k === 'tutup' || s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'sinkron'; };
+  const tampilPromo = () => { const s = X.status(); if (X.play) return false; if (!(s.k === 'tutup' || s.k === 'uji' || s.k === 'gratis' || s.k === 'belum' || s.k === 'pratinjau')) return false; return (ls('hsgPromoTutup') || 0) < Date.now(); };
 
   function gambar() { try { return SHIPIMG.foto2 || SHIPIMG.foto1 || SHIPIMG.side || ''; } catch (e) { return ''; } }
   const WAVE = c => `<svg viewBox="0 0 1200 46" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 26 Q75 6 150 26 T300 26 T450 26 T600 26 T750 26 T900 26 T1050 26 T1200 26 V46 H0Z" fill="${c}"/></svg>`;
   function promoHTML() {
     const s = X.status(), th = PK[0], hemat = Math.round((1 - th[2] / (PK[3][2] * 12)) * 100);
-    const judul = s.k === 'gratis' ? 'Buka lagi semua fitur PRO' : s.k === 'uji' ? `Uji coba sisa ${s.sisa || 0} hari` : 'Coba gratis 14 hari';
-    const sub = s.k === 'belum' ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket tahunan hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
+    const judul = X.tutup() ? 'Buka semua fitur PRO' : s.k === 'gratis' ? 'Buka lagi semua fitur PRO' : s.k === 'uji' ? `Uji coba sisa ${s.sisa || 0} hari` : 'Coba gratis 14 hari';
+    const sub = s.k === 'belum' && !X.tutup() ? 'Masuk dengan Google untuk mulai uji coba, lalu lanjutkan dengan PRO.' : `Paket tahunan hemat ${hemat}%: setara ${rp(th[2] / 12)} per bulan.`;
     const op = PK.map(([k, t, h, bl, tag]) => { const normal = PK[3][2] * bl; return `<label><input type="radio" name="proPk" value="${k}"${k === pilih ? ' checked' : ''}><span class="t">${tag ? `<span class="hm" style="margin:0 0 3px">${tag}</span><br>` : ''}<b>${t}:</b> ${normal > h ? `<s>${rp(normal)}</s>` : ''}<b>${rp(h)}</b>${normal > h ? `<span class="sv">Hemat ${rp(normal - h)}</span>` : ''}${bl > 1 ? `<br><small>${rp(h / bl)}/bulan</small>` : ''}</span></label>`; }).join('');
     return `<div class="ph"><div class="img" style="background-image:url('${gambar()}')"></div>
         <div class="wave b">${WAVE('#ffffff')}</div><div class="wave">${WAVE('#ffffff')}</div>
@@ -8219,6 +8247,7 @@ h2{font-size:17px;color:#0E6B62;border-bottom:2px solid #CFE7D8;padding-bottom:4
       const s = X.status();
       if (s.k === 'belum') { X.masuk(); return; }
       if (s.k === 'pratinjau') { msg = 'Ini pratinjau di Claude. Pembayaran hanya berjalan di aplikasi asli.'; }
+      else if (X.tutup()) { msg = 'Pembayaran masih dalam proses pendaftaran aplikasi. Mohon ditunggu, menu PRO segera bisa dibeli.'; }
       else if (X.bayar && X.bayarSiap && X.bayarSiap()) { X.bayar(pilih); return; }
       else { msg = 'Pembayaran otomatis belum dibuka. Hubungi CS di menu Akun, admin akan mengaktifkan PRO.'; }
       const p = document.getElementById('proPromo'); if (p) { p.innerHTML = promoHTML(); }
