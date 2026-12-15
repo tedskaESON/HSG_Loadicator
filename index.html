@@ -1690,18 +1690,8 @@ function addTanks(THREE, g) {
   const COL = { ballast: 0x2F7FB8, do: 0xE0A030, fo: 0x8B5A2B, lo: 0x7B4FB3, fw: 0x2DB6C9 };
   const grp = new THREE.Group(), items = []; g.add(grp);
   for (const t of DATA.tanks) {
-    let snd, vol, vcg, lcg, tcg;
-    if (t.tb && t.tb.length) { const l = t.tb[t.tb.length - 1]; snd = l[0]; vol = l[2]; vcg = l[3]; lcg = l[4]; tcg = l[5]; }
-    else { const m = (S.man || {})[t.row] || {}; vol = (t.cap || 20) / (t.sgT || 0.9); snd = 2.2; vcg = m.vcg || 1.5; lcg = m.lcg || 40; tcg = m.tcg || 0; }
-    if (!(vol > 0)) continue;
-    const H = Math.max(0.8, Math.min(snd || 2, 9)), A = vol / H, hb = hullHB(lcg) * 0.97;
-    let w = Math.abs(tcg) < 0.3 ? Math.min(hb * 1.2, 8) : vcg < 2.8 ? Math.min(2 * Math.abs(tcg), hb * 0.98) : Math.max(0.9, Math.min(2 * (hb - Math.abs(tcg)), 6));
-    w = Math.max(0.8, w); let L = A / w; if (L > 22) { L = 22; w = A / L; }
-    const z0 = Math.max(0.05, vcg - H / 2), col = COL[t.g] || 0x888888, geo = new THREE.BoxGeometry(L, H, w);
-    const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: col })); ed.position.set(lcg, z0 + H / 2, tcg); grp.add(ed);
-    const fg = new THREE.BoxGeometry(L * 0.98, H, w * 0.98); fg.translate(0, H / 2, 0);
-    const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, roughness: 0.4 })); fl.position.set(lcg, z0, tcg); fl.scale.y = 0.001; grp.add(fl);
-    items.push({ n: t.name, g: t.g, ed, fl, lb: tankLabel(THREE, tDN(t.name), grp, lcg, z0 + H + 0.8, tcg, 5) });
+    const q = tankGeom(t); if (!q) continue; const col = COL[t.g] || 0x888888, { ed, fl } = tankMeshes(THREE, q, col, 0.55); grp.add(ed); grp.add(fl);
+    items.push({ n: t.name, g: t.g, ed, fl, lb: tankLabel(THREE, tDN(t.name), grp, q.lcg, q.z0 + q.H + 0.8, q.tcg, 5) });
   }
   V3.tankG = grp; V3.tankItems = items; V3.showTank = true; V3.showCont = true;
 }
@@ -1709,7 +1699,7 @@ const _update3 = update3; update3 = function () {
   _update3(); if (!V3.inited) return;
   V3.tankG.visible = V3.showTank; V3.inst.visible = V3.showCont;
   const L = (R.tanks && R.tanks.list) || [];
-  for (const it of V3.tankItems) { const x = L.find(q => q.name === it.n); const p = x ? Math.max(0, Math.min(1, x.pct || 0)) : 0; it.fl.scale.y = Math.max(0.001, p); it.fl.visible = p > 0.002; }
+  for (const it of V3.tankItems) { const x = L.find(q => q.name === it.n); const p = x ? Math.max(0, Math.min(1, x.pct || 0)) : 0; tankFillTo(it.fl, p); it.fl.visible = p > 0.002; }
   if (V3.showTank) $('#leg3d').innerHTML += ` <span><i style="background:#2F7FB8"></i>Ballast</span><span><i style="background:#E0A030"></i>DO</span><span><i style="background:#8B5A2B"></i>FO</span><span><i style="background:#7B4FB3"></i>LO</span><span><i style="background:#2DB6C9"></i>FW</span>`;
 };
 $('#tgTank').addEventListener('click', e => { V3.showTank = !V3.showTank; e.currentTarget.setAttribute('aria-pressed', V3.showTank); update3(); });
@@ -1859,16 +1849,96 @@ const TCOL = { ballast: '#2F7FB8', do: '#E0A030', fo: '#8B5A2B', lo: '#7B4FB3', 
 const tShort = n => String(n).replace(/^NO\.\s*\d+\.?\s*/i, '').trim() + (String(n).trim() === 'FPT' ? ' (FW)' : '');
 function tDN(n) { return String(n).trim() === 'FPT' ? 'FPT (FW)' : n; }
 function tankFill(name) { const x = ((R.tanks && R.tanks.list) || []).find(q => q.name === name); return x ? Math.max(0, Math.min(1, x.pct || 0)) : 0; }
+/* v93: bentuk tangki 3D dari booklet (batas frame) + tabel sounding per lapis (isi, VCG, TCG, LCG), dipotong mengikuti lambung */
+const TFR = { 'FPT': [165, 178], 'NO.2. DB WBT 1.S': [143, 161], 'NO.3.DB WBT 1.P': [143, 161], 'NO.4. DB WBT 2.S': [119, 140], 'NO.5. DB WBT 2.P': [119, 140], 'NO.6. DB WBT 3.S': [101, 119], 'NO.7. DB WBT 3.P': [101, 119], 'NO.8. DB WBT 4.S': [78, 101], 'NO.9. DB WBT 4.P': [78, 101], 'NO.10. DB WBT 5.S': [60, 78], 'NO.11. DB WBT 5.P': [60, 78], 'NO.12. DB WBT 6.S': [36, 60], 'NO.13. DB WBT 6.P': [36, 60], 'NO.14.S WBT.1.S': [143, 161], 'NO.15.S WBT.1.P': [143, 161], 'NO.16.S WBT.2.S': [119, 137], 'NO.17.S WBT.2.P': [119, 137], 'NO.18.S WBT.3.S': [101, 119], 'NO.19.S WBT.3.P': [101, 119], 'NO.20.S WBT.4.S': [78, 101], 'NO.21.S WBT.4.P': [78, 101], 'NO.22.S WBT.5.S': [60, 78], 'NO.23.S WBT.5.P': [60, 78], 'NO.24.S WBT.6.S': [36, 60], 'NO.25.S WBT.6.P': [36, 60], 'NO.26.CN WBT.1.S': [137, 143], 'NO.27.CN WBT.1.P': [137, 143], 'NO.40.DO.S': [25, 34], 'N0.41.DO.P': [25, 34], 'NO.42.DO.SET P': [18, 21], 'NO.43.DO SER P': [29, 34], 'NO.30.CEN FO TK 2 S': [96, 101], 'NO.31.CEN FO TK 2 P': [96, 101], 'NO.32 CEN FO TK 3 S': [54, 60], 'NO.33.CEN FO TK 3 P': [54, 60], 'NO.34.FO TK S': [27, 34], 'NO.35.FO SET.TK P': [27, 34], 'NO.36.FO SERV.TK P': [29, 34], 'TANK 6 FO .S': [36, 54], 'TANK 6 FO.P': [36, 54], 'NO.50.LO SUMP C': [20, 30], 'NO.51 ME DRT OIL C': [20, 30], 'NO.52. OIL TK S': [24, 26], 'NO.53.REN OIL': [21, 24], 'NO.80.AP FW TK C': [4, 12], 'NO.81.FW TK P': [-8, 12], 'NO.82.FW TK S': [-8, 6], 'NO.83.FW TK S': [6, 8] };
+/* VCG/LCG booklet untuk tangki tanpa tabel sounding (dipakai hanya bila isian manual kosong, hanya untuk gambar) */
+const TBK = { 'NO.50.LO SUMP C': [1.64, 16.64], 'NO.51 ME DRT OIL C': [0.495, 16.64], 'NO.52. OIL TK S': [9.217, 16.65], 'NO.53.REN OIL': [9.301, 14.92] };
+const FR_SP = 0.69; /* jarak gading rata-rata (m), dicocokkan dengan LCG tangki dan palka booklet; frame 0 = AP */
+function hullSecHW(x, y) { /* setengah lebar lambung pada posisi x dan tinggi y, sama dengan bentuk buildHull */
+  const hb = hullHB(x), bt = hullBot(x), bw = bt[0], yb = bt[1], bh = bt[2];
+  if (y < yb) return 0; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); return Math.min(bw + (hb - bw) * Math.sqrt(t), hb);
+}
+function tankShape(t) {
+  const fr = TFR[t.name], side = /(\.|\s)P$/.test(t.name.trim()) ? -1 : /(\.|\s)S$/.test(t.name.trim()) ? 1 : 0;
+  let xa, xf; if (fr) { xa = fr[0] * FR_SP; xf = fr[1] * FR_SP; }
+  const lay = [];
+  if (t.tb && t.tb.length > 1) {
+    const tb = t.tb.slice().sort((a, b) => a[0] - b[0]), n = tb.length, last = tb[n - 1], top = last[0];
+    if (!fr) { const L0 = Math.max(1, Math.min(22, last[1] / Math.max(0.5, top) / 4)); xa = last[4] - L0 / 2; xf = last[4] + L0 / 2; }
+    /* sounding diambil ulang tiap ±top/10 (maks 10 lapis); lapis pertama memuat isi di bawah sounding 0 */
+    const K = Math.max(2, Math.min(10, n - 1)), pick = [0];
+    for (let k = 1; k <= K; k++) { const s = top * k / K; let j = pick[pick.length - 1] + 1; while (j < n - 1 && tb[j][0] < s - 1e-6) j++; if (j > pick[pick.length - 1]) pick.push(j); }
+    if (pick[pick.length - 1] !== n - 1) pick.push(n - 1);
+    let v0 = 0, mz = 0, my = 0, mx = 0, s0 = 0;
+    for (let i = 0; i < pick.length; i++) { const r = tb[pick[i]], v = r[1], dv = v - v0; if (dv <= 1e-6 && i > 0) continue;
+      const zc = i === 0 ? r[3] : (v * r[3] - mz) / dv, yc = i === 0 ? r[5] : (v * r[5] - my) / dv, xc = i === 0 ? r[4] : (v * r[4] - mx) / dv;
+      lay.push({ s0: i === 0 ? Math.min(0, r[0] - 0.05) : s0, s1: r[0], dv: i === 0 ? v : dv, zc, yc, xc, v });
+      v0 = v; mz = v * r[3]; my = v * r[5]; mx = v * r[4]; s0 = r[0]; }
+    if (lay[0] && lay[0].dv < 0.05 && lay.length > 1) { lay[1].s0 = lay[0].s0; lay.shift(); }
+    /* isi di bawah sounding 0 (ujung pipa sounding di atas dasar tangki): dijadikan lapis bawah dengan luas lapis berikutnya */
+    if (lay.length > 1 && lay[0].s1 - lay[0].s0 < 0.06) { const a1 = lay[1].dv / Math.max(0.02, lay[1].s1 - lay[1].s0); lay[0].s0 = lay[0].s1 - Math.min(1.5, Math.max(0.05, lay[0].dv / a1)); }
+    /* dasar tangki: median dari (VCG lapis - tengah sounding lapis) */
+    const zs = lay.filter(l => l.dv > 0.02 * last[1]).map(l => l.zc - (l.s0 + l.s1) / 2).sort((a, b) => a - b);
+    let zb = zs.length ? zs[zs.length >> 1] : last[3] - top / 2; zb = Math.max(0.05, zb);
+    if (zb + top > HULL.D + 0.6) zb = Math.max(0.05, HULL.D + 0.6 - top);
+    const lift = Math.max(0, 0.05 - (zb + lay[0].s0)); for (const l of lay) { l.z0 = zb + l.s0 + lift; l.z1 = zb + l.s1 + lift; }
+  } else {
+    const m = (S.man || {})[t.row] || {}, bk = TBK[t.name] || [], vol = (t.cap || 20) / (t.sgT || 0.9);
+    const vcg = m.vcg || bk[0] || 1.5, lcg = m.lcg || bk[1] || 40, tcg = m.tcg || 0;
+    if (!fr) { xa = lcg - 1.5; xf = lcg + 1.5; }
+    const L = Math.max(0.5, xf - xa), H = Math.max(0.8, Math.min(3, vol / L / 1.5)), z0 = Math.max(0.05, vcg - H / 2);
+    lay.push({ z0, z1: z0 + H, dv: vol, yc: tcg, xc: (xa + xf) / 2, v: vol });
+  }
+  const L = Math.max(0.5, xf - xa), xm = (xa + xf) / 2;
+  /* tiap lapis: panjang dari frame (digeser ujungnya bila LCG lapis tidak di tengah), lebar = isi / (tinggi × panjang), tengah di TCG lapis */
+  for (const l of lay) {
+    const dz = Math.max(0.02, l.z1 - l.z0); let a = xa, f = xf; const d = Math.max(-0.4 * L, Math.min(0.4 * L, (l.xc - xm)));
+    const th = Math.max(0.1 * L, 0.5); if (d > th) a = Math.min(xf - 0.25 * L, 2 * l.xc - xf); else if (d < -th) f = Math.max(xa + 0.25 * L, 2 * l.xc - xa);
+    l.xa = a; l.xf = f; let w = l.dv / dz / Math.max(0.3, f - a); const zm = (l.z0 + l.z1) / 2, hw = Math.max(0.3, hullSecHW((a + f) / 2, zm) - 0.12);
+    if (side === 0 && Math.abs(l.yc) < 0.5) { w = Math.min(w, 2 * hw); l.yi = -w / 2; l.yo = w / 2; }
+    else { const c = Math.abs(l.yc); w = Math.min(w, hw); let o = c + w / 2, i = c - w / 2; if (o > hw) { o = hw; i = hw - w; } if (i < 0) { i = 0; o = Math.min(hw, w); } l.yi = i; l.yo = o; }
+  }
+  const sg = side || (lay.length && lay[lay.length - 1].yc < -0.5 ? -1 : 1);
+  return { lay, side: sg, xa, xf };
+}
+/* titik-titik bentuk (dipotong lambung per stasiun) sampai tinggi isi frac (0..1 dari volume) */
+function tankRings(sh, frac) {
+  const lay = sh.lay, V = lay[lay.length - 1].v, lv = [];
+  let acc = 0, want = frac == null ? Infinity : frac * V;
+  for (const l of lay) { if (acc >= want - 1e-9) break; const part = Math.min(1, (want - acc) / l.dv); lv.push(part >= 1 ? l : Object.assign({}, l, { z1: l.z0 + (l.z1 - l.z0) * part })); acc += l.dv; }
+  if (!lv.length) return null;
+  /* nilai di batas lapis: rata-rata dua lapis yang bertemu -> sisi miring/menggelembung */
+  const lvl = [], N = 8; for (let k = 0; k <= lv.length; k++) { const A = lv[Math.max(0, k - 1)], B = lv[Math.min(lv.length - 1, k)], m = (p) => k === 0 ? B[p] : k === lv.length ? A[p] : (A[p] + B[p]) / 2;
+    lvl.push({ z: k === 0 ? lv[0].z0 : lv[k - 1].z1, xa: m('xa'), xf: m('xf'), yi: m('yi'), yo: m('yo') }); }
+  const R = lvl.map(L => { const row = []; for (let i = 0; i <= N; i++) { const x = L.xa + (L.xf - L.xa) * i / N, hw = Math.max(0.05, hullSecHW(x, L.z) - 0.12); let yi = L.yi, yo = L.yo;
+    if (yi < 0) { yo = Math.min(yo, hw); yi = Math.max(yi, -hw); row.push([x, L.z, yi, yo]); }
+    else { yo = Math.min(yo, hw); yi = Math.max(0, Math.min(yi, yo - 0.05)); row.push([x, L.z, yi * sh.side, yo * sh.side]); } } return row; });
+  return R;
+}
+function tankBufGeo(THREE, sh, frac) {
+  const R = tankRings(sh, frac); if (!R) return null; const pos = [], idx = [], K = R.length, N = R[0].length;
+  const P = (k, i, o) => { const r = R[k][i]; pos.push(r[0], r[1], o ? r[3] : r[2]); return pos.length / 3 - 1; };
+  const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+  for (const o of [0, 1]) for (let k = 0; k < K - 1; k++) for (let i = 0; i < N - 1; i++) { const a = P(k, i, o), b = P(k, i + 1, o), c = P(k + 1, i + 1, o), d = P(k + 1, i, o); o ? quad(a, b, c, d) : quad(a, d, c, b); }
+  for (const k of [0, K - 1]) for (let i = 0; i < N - 1; i++) { const a = P(k, i, 0), b = P(k, i + 1, 0), c = P(k, i + 1, 1), d = P(k, i, 1); k ? quad(a, b, c, d) : quad(a, d, c, b); }
+  for (const i of [0, N - 1]) for (let k = 0; k < K - 1; k++) { const a = P(k, i, 0), b = P(k + 1, i, 0), c = P(k + 1, i, 1), d = P(k, i, 1); i ? quad(a, d, c, b) : quad(a, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 function tankGeom(t) {
-  let snd, vol, vcg, lcg, tcg;
-  if (t.tb && t.tb.length) { const l = t.tb[t.tb.length - 1]; snd = l[0]; vol = l[2]; vcg = l[3]; lcg = l[4]; tcg = l[5]; }
-  else { const m = (S.man || {})[t.row] || {}; vol = (t.cap || 20) / (t.sgT || 0.9); snd = 2.2; vcg = m.vcg || 1.5; lcg = m.lcg || 40; tcg = m.tcg || 0; }
-  if (!(vol > 0)) return null;
-  const H = Math.max(0.8, Math.min(snd || 2, 9)), A = vol / H, hb = hullHB(lcg) * 0.97;
-  let w = Math.abs(tcg) < 0.3 ? Math.min(hb * 1.2, 8) : vcg < 2.8 ? Math.min(2 * Math.abs(tcg), hb * 0.98) : Math.max(0.9, Math.min(2 * (hb - Math.abs(tcg)), 6));
-  w = Math.max(0.8, w); let L = A / w; if (L > 22) { L = 22; w = A / L; }
-  let z0 = Math.max(0.05, vcg - H / 2); if (z0 + H > HULL.D - 0.1) z0 = Math.max(0.05, HULL.D - 0.1 - H);
-  return { t, L, H, w, lcg, tcg, z0, col: TCOL[t.g] || '#888' };
+  const sh = tankShape(t); if (!sh || !sh.lay.length) return null;
+  const R = tankRings(sh, null); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const row of R) for (const r of row) { x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[2], r[3]); y1 = Math.max(y1, r[2], r[3]); }
+  const z0 = R[0][0][1], H = R[R.length - 1][0][1] - z0;
+  return { t, sh, L: x1 - x0, H, w: y1 - y0, lcg: (x0 + x1) / 2, tcg: (y0 + y1) / 2, z0, col: TCOL[t.g] || '#888' };
+}
+/* garis tepi + isi; isi dibangun ulang mengikuti persen volume */
+function tankMeshes(THREE, q, colHex, op) {
+  const geo = tankBufGeo(THREE, q.sh, null), ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), new THREE.LineBasicMaterial({ color: colHex }));
+  const fl = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colHex, transparent: true, opacity: op, roughness: 0.4, side: THREE.DoubleSide })); fl.userData.tq = q; fl.userData.p = 1; fl.visible = false; return { ed, fl };
+}
+function tankFillTo(fl, p) {
+  const q = fl.userData && fl.userData.tq; if (!q) { fl.scale.y = Math.max(0.001, p); return; }
+  const r = Math.round(Math.max(0, Math.min(1, p)) * 100) / 100; if (r === fl.userData.p) return; fl.userData.p = r; if (r <= 0.002) return;
+  const g = tankBufGeo(window.THREE, q.sh, r); if (!g) return; fl.geometry.dispose(); fl.geometry = g;
 }
 function svgTankPlan(o = {}) {
   const W = o.w || 940, sx = (W - 40) / 133, X = x => 20 + (x + 5) * sx, cy = 20 + 10.8 * sx, Hh = Math.round(cy * 2), g = o.g || 'all';
@@ -1899,9 +1969,7 @@ function initT3() {
   const inner = new THREE.Group(); sc.add(inner); inner.position.set(-S.params.lbp / 2, -4, 0);
   const H = buildHull(THREE); inner.add(new THREE.Mesh(H.hull, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.16, depthWrite: false })));
   const items = [];
-  for (const t of DATA.tanks) { const q = tankGeom(t); if (!q) continue; const geo = new THREE.BoxGeometry(q.L, q.H, q.w);
-    const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: new THREE.Color(q.col) })); ed.position.set(q.lcg, q.z0 + q.H / 2, q.tcg); inner.add(ed);
-    const fg = new THREE.BoxGeometry(q.L * 0.98, q.H, q.w * 0.98); fg.translate(0, q.H / 2, 0); const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: new THREE.Color(q.col), transparent: true, opacity: 0.6, roughness: 0.4 })); fl.position.set(q.lcg, q.z0, q.tcg); inner.add(fl); (T3.labels = T3.labels || []).push({ t, sp: tankLabel(THREE, t.name, inner, q.lcg, q.z0 + q.H + 1, q.tcg, 6.5) }); items.push({ t, ed, fl }); }
+  for (const t of DATA.tanks) { const q = tankGeom(t); if (!q) continue; const { ed, fl } = tankMeshes(THREE, q, new THREE.Color(q.col), 0.6); inner.add(ed); inner.add(fl); (T3.labels = T3.labels || []).push({ t, sp: tankLabel(THREE, t.name, inner, q.lcg, q.z0 + q.H + 1, q.tcg, 6.5) }); items.push({ t, ed, fl }); }
   const ctl = THREE.OrbitControls ? new THREE.OrbitControls(cam, r.domElement) : null; if (ctl) { ctl.enableDamping = true; ctl.target.set(0, 2, 0); }
   Object.assign(T3, { inited: true, THREE, r, sc, cam, items, ctl, el });
   new ResizeObserver(() => sizeT3()).observe(el); sizeT3(); setT3('iso');
@@ -1917,7 +1985,7 @@ function renderDenah() {
   $('#tkPlan').innerHTML = svgTankPlan({ g: T3.g }); $('#tkSide').innerHTML = svgTankSide({ g: T3.g });
   const L = ((R.tanks && R.tanks.list) || []).filter(t => T3.g === 'all' || t.g === T3.g);
   $('#tkTab').innerHTML = '<thead><tr><th class="t">Tangki</th><th>Kap. (t)</th><th>Isi (%)</th><th>Berat (t)</th><th>LCG</th><th>TCG</th></tr></thead><tbody>' + L.map(t => `<tr><td class="t">${esc(tShort(t.name))}</td><td>${f(t.cap, 1)}</td><td>${f(t.pct * 100, 0)}</td><td>${f(t.w, 1)}</td><td>${f(t.lcg, 2)}</td><td>${f(t.tcg, 2)}</td></tr>`).join('') + '</tbody>';
-  if (initT3()) { for (const it of T3.items) { const vis = T3.g === 'all' || it.t.g === T3.g, p = tankFill(it.t.name); it.ed.visible = vis; it.fl.visible = vis && p > 0.002; it.fl.scale.y = Math.max(0.001, p); } sizeT3(); }
+  if (initT3()) { for (const it of T3.items) { const vis = T3.g === 'all' || it.t.g === T3.g, p = tankFill(it.t.name); it.ed.visible = vis; it.fl.visible = vis && p > 0.002; tankFillTo(it.fl, p); } sizeT3(); }
   else $('#t3d').textContent = 'Pustaka 3D gagal dimuat. Denah 2D di atas tetap berlaku.';
 }
 $$('[data-tcam]').forEach(b => b.addEventListener('click', () => T3.inited && setT3(b.dataset.tcam)));
