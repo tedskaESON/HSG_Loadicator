@@ -1345,11 +1345,11 @@ function hullBot(x) { // [setengah lebar dasar, tinggi dasar, tinggi bilga]
   const t = (x - 121.84) / 6.2; return [0.2, 0.2 + 5 * t, 8];
 }
 function buildHull(THREE) {
-  const D = HULL.D, xs = []; for (let x = -5; x <= 128.01; x += x < 0 || x > 118 || x < 24 ? 1 : 4) xs.push(Math.min(x, 128));
+  const D = HULL.D, xs = []; for (let x = -5; x <= 128.01; x += x > 120.9 ? 0.35 : x < 0 || x > 108 || x < 24 ? 1 : 4) xs.push(Math.min(x, 128)); /* v116c: haluan lebih rapat supaya lengkung stem halus */
   const rise = x => typeof deckRise110 === 'function' ? deckRise110(x) : (x > 110 ? 2.6 : 0); if (typeof stepX110 === 'function') { const xs0 = stepX110(); xs.push(xs0 - 0.02, xs0); xs.sort((a, b) => a - b); } /* v110: geladak Bay 01-03 naik 1 kontainer */
   const K = 9, pos = [], col = [], idx = [];
   const cBelow = new THREE.Color('#8E2F22'), cAbove = new THREE.Color('#141B27'), cBoot = new THREE.Color('#d9dfdd');
-  const ring = x => { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]]; for (let k = 0; k <= K; k++) { const y = yb + (D - yb) * k / K; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb) + (typeof flareY116 === 'function' ? flareY116(x, y) : 0), y]); } pts.push([hullHB(x), D + rise(x)]); return pts; }; /* v116: lambung melebar ke atas (flare) di Bay 01-03 */
+  const ring = x => { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]], yE = yb > D - 0.6 ? D + rise(x) : D; for (let k = 0; k <= K; k++) { const y = yb + (yE - yb) * k / K; /* v116c: stem cekung di atas main deck tetap tertutup */ const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb) + (typeof flareY116 === 'function' ? flareY116(x, y) : 0), y]); } pts.push([hullHB(x), D + rise(x)]); return pts; }; /* v116: lambung melebar ke atas (flare) di Bay 01-03 */
   const rings = xs.map(ring); const n = rings[0].length;
   for (let i = 0; i < xs.length; i++) for (const side of [1, -1]) for (const [z, y] of rings[i]) { pos.push(xs[i], y, z * side); const c = y < 6.6 ? cBelow : cAbove; col.push(c.r, c.g, c.b); }
   const vi = (i, side, k) => (i * 2 + (side > 0 ? 0 : 1)) * n + k;
