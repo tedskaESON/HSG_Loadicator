@@ -5350,20 +5350,16 @@ function addBow(THREE, g) {
   const mh = 13.3; /* v97: GA tampak samping, lebih tinggi dari 3 tier O/D Bay 01 */ Cy(0.13, 0.2, mh, C.w, xf, D + mh / 2, 0); B(0.9, 0.12, 0.12, C.w, xf, D + mh - 1.4, 0);
   const lamp = (c, x, y, z, r) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), new THREE.MeshBasicMaterial({ color: c })); return add(s, x, y, z); };
   lamp(0xFFF6D0, xf, D + mh + 0.15, 0, 0.26); lamp(0xFFF6D0, xf + 0.1, D + mh - 1.4, 0, 0.17);
-  const hb = Math.max(2.4, hullHB(xf) - 0.5);
-  for (const [sd, col] of [[-1, 0xE23B2E], [1, 0x2FBF5B]]) { Cy(0.07, 0.09, 2.4, C.w, xf - 0.4, D + 1.2, sd * hb); lamp(col, xf - 0.4, D + 2.55, sd * hb, 0.2); B(0.55, 0.5, 0.06, C.k, xf - 0.7, D + 2.55, sd * (hb + (sd > 0 ? 0.0 : 0.0))); }
+  const hb = Math.max(2.4, hullHB(xf) - 0.5), F0 = xf > 110 ? 2.6 : 0;
+  for (const [sd, col] of [[-1, 0xE23B2E], [1, 0x2FBF5B]]) { Cy(0.07, 0.09, 2.4, C.w, xf - 0.4, D + F0 + 1.2, sd * hb); lamp(col, xf - 0.4, D + F0 + 2.55, sd * hb, 0.2); B(0.55, 0.5, 0.06, C.k, xf - 0.7, D + F0 + 2.55, sd * (hb + (sd > 0 ? 0.0 : 0.0))); }
   /* dua lampu sorot geladak (GA: tiang lampu kecil di forecastle) */
-  for (const sd of [-1, 1]) { const z = sd * Math.min(hb - 0.6, 4.6); Cy(0.06, 0.08, 2.2, C.g, xf + 1.6, D + 1.1, z); B(0.45, 0.3, 0.45, C.g, xf + 1.6, D + 2.35, z); }
+  for (const sd of [-1, 1]) { const z = sd * Math.min(hb - 0.6, 4.6); Cy(0.06, 0.08, 2.2, C.g, xf + 1.6, D + F0 + 1.1, z); B(0.45, 0.3, 0.45, C.g, xf + 1.6, D + F0 + 2.35, z); }
   /* jackstaff di haluan */
-  const js = Cy(0.06, 0.11, 7.4, C.w, HULL.stem - 1.2, D + 3.7, 0); js.rotation.z = -0.1; lamp(0xD9A52C, HULL.stem - 1.2 + 0.74, D + 7.45, 0, 0.17);
+  /* v108: jackstaff tinggi diganti tiang bola berlabuh 2 m di platform ujung haluan (bow108) */
   /* windlass dan mooring winch (GA: di forecastle depan) */
-  for (const sd of [-1, 1]) { const z = sd * 2.6; B(2.1, 0.9, 1.6, C.d, HULL.stem - 4.6, D + 0.55, z); Cy(0.5, 0.5, 1.0, C.steel, HULL.stem - 4.6, D + 1.5, z); B(1.4, 0.7, 1.1, C.d, HULL.stem - 7.2, D + 0.4, z); Cy(0.4, 0.4, 0.8, C.steel, HULL.stem - 7.2, D + 1.2, z); }
-  for (const sd of [-1, 1]) for (const x of [-9.5, -6, -3]) { const xx = HULL.stem + x - 0.4, z = sd * Math.max(2, hullHB(xx) - 0.55); Cy(0.2, 0.28, 0.8, C.d, xx, D + 0.5, z); }
-  /* pagar haluan: tiang dan dua palang di kedua sisi */
-  for (const sd of [-1, 1]) { let px = null, pz = null;
-    for (let x = HULL.fp - 1; x <= HULL.stem - 1.4; x += 1.6) { const z = sd * (hullHB(x) - 0.12); B(0.06, 1.1, 0.06, C.w, x, D + 0.55, z);
-      if (px != null) for (const h of [0.55, 1.05]) { const L = Math.hypot(x - px, z - pz), m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.05), C.w); m.position.set((x + px) / 2, D + h, (z + pz) / 2); m.rotation.y = -Math.atan2(z - pz, x - px); g.add(m); }
-      px = x; pz = z; } }
+  const F = 2.6; /* v108: geladak forecastle (lambung x>110 setinggi D+2,6) */ for (const sd of [-1, 1]) { const z = sd * 2.6; B(2.1, 0.9, 1.6, C.d, HULL.stem - 4.6, D + F + 0.45, z); Cy(0.5, 0.5, 1.0, C.steel, HULL.stem - 4.6, D + F + 1.4, z); B(1.4, 0.7, 1.1, C.d, HULL.stem - 7.2, D + F + 0.35, z); Cy(0.4, 0.4, 0.8, C.steel, HULL.stem - 7.2, D + F + 1.1, z); }
+  for (const sd of [-1, 1]) for (const x of [-9.5, -6, -3]) { const xx = HULL.stem + x - 0.4, z = sd * Math.max(2, hullHB(xx) - 0.55); Cy(0.2, 0.28, 0.8, C.d, xx, D + F + 0.4, z); }
+  /* v108: pagar haluan diganti bulwark miring + platform ujung (bow108) */
 }
 function buildCranes(THREE, g, cm) {
   const C = crMats(THREE); V3.cr = [];
@@ -6463,10 +6459,10 @@ addSuper = function (THREE, g) {
     if (rotX) { m.position.set(xa, ym, z); m.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; } else { m.position.set((xa + xb) / 2, ym, z); if (sd < 0) m.rotation.y = Math.PI; } p.add(m); };
   const rails = boxMerge(THREE), yrails = boxMerge(THREE), wrails = boxMerge(THREE);
   /* --- poop deck (geladak buritan, bentuk U mengelilingi rumah) --- */
-  box(LB, -5.0, XA, D - 0.05, D + 0.06, -9.7, 9.7, green); for (const s of [1, -1]) box(LB, XA, XF + 1.0, D - 0.05, D + 0.06, s > 0 ? 8.6 : -9.7, s > 0 ? 9.7 : -8.6, green);
-  railLine(rails, [[XF + 1.0, 9.75], [-4.95, 9.75], [-4.95, -9.75], [XF + 1.0, -9.75]], D + 0.06, 1.6);
+  /* v108: lantai poop deck mengikuti bentuk lambung (bulw108) */
+  /* v108: pagar poop deck diganti bulwark 1 m (bulw108) */
   /* bolder dan winch tambat buritan */
-  for (const sd of [1, -1]) { for (const x of [-4.2, -2.6]) cyl(LB, 0.28, 0.34, 0.8, blk, x, D + 0.5, sd * 8.9); const wz = sd * 6.6; box(LB, -3.4, -1.9, D + 0.06, D + 0.9, wz - 0.9, wz + 0.9, grey); cyl(LB, 0.55, 0.55, 1.5, dark, -2.65, D + 0.8, wz, Math.PI / 2); }
+  for (const sd of [1, -1]) { for (const x of [-4.3, -0.9]) cyl(LB, 0.28, 0.34, 0.8, blk, x, D + 0.5, sd * 7.7); const wz = sd * 6.6; box(LB, -3.4, -1.9, D + 0.06, D + 0.9, wz - 0.9, wz + 0.9, grey); cyl(LB, 0.55, 0.55, 1.5, dark, -2.65, D + 0.8, wz, Math.PI / 2); }
   /* --- tingkat rumah kapal (lantai 2,8 m): poop, boat, officer I, officer II, captain --- */
   const LV = [{ n: 'poop', w: 15.4, sw: 4, sk: 'port', fw: 4 }, { n: 'boat', w: 15.0, sw: 3, sk: 'big', fw: 6 }, { n: 'off1', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'off2', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'capt', w: 14.6, sw: 3, sk: 'sq', fw: 8 }]; /* v106: lebih ramping, jumlah jendela per GA/foto */
   LV.forEach((L, i) => { const y0 = D + i * H, y1 = y0 + H, hw = L.w / 2;
@@ -6601,7 +6597,7 @@ function addExtras97(THREE, g) {
     GW.add(gw.mesh(new THREE.MeshStandardMaterial({ color: 0xc9ced1, roughness: 0.4, metalness: 0.4 }))); }
   /* pagar main deck Bay 01-29 sampai haluan (menyambung pagar forecastle) */
   { const rl = boxMerge(THREE);
-    for (const sd of [1, -1]) { const pts = []; for (let x = 24.4; x <= HULL.fp - 1 + 0.01; x += 2.4) pts.push([x, sd * Math.max(1, hullSecHW(x, D) - 0.15)]); railLine(rl, pts, D, 2.4); }
+    for (const sd of [1, -1]) { const pts = []; for (let x = 24.4; x <= 110.01; x += 2.4) pts.push([x, sd * Math.max(1, hullSecHW(x, D) - 0.15)]); railLine(rl, pts, D, 2.4); }
     RL.add(rl.mesh(new THREE.MeshStandardMaterial({ color: 0xE8E8E8, roughness: 0.5 }))); }
 }
 { const _bc97 = buildCranes; buildCranes = function (THREE, g) { _bc97.apply(this, arguments); try { addExtras97(THREE, g); } catch (e) { console.warn('v97 extras', e); } }; }
@@ -9591,9 +9587,9 @@ function hmc98(THREE) { /* harbour mobile crane (HMC) ukuran umum: boom ±52 m, 
 }
 function lineSpec98(sd) {
   const D = HULL.D, fp = HULL.fp, hw = (x, y) => Math.max(0.5, hullSecHW(x, y)), V = (x, y) => new V3.THREE.Vector3(x, y, sd * (hw(x, D) + 0.05));
-  const bow = V(fp - 6, D + 2.2), fwd = V(97, D + 1.0), aft = V(12, D + 1.0), stn = V(-2.5, D + 2.8 + 1.2); /* v105: poop deck naik 1 lantai */
+  const P = D + 2.8 + 0.55, xm = bowMast108(), bow = new V3.THREE.Vector3(127.7, D + 2.6 + 0.6, sd * 0.12), fbc = V(xm, D + 2.6 + 0.6), aspr = V(HULL.aft + 2.8, P), abr = V(HULL.aft + 0.8, P), stn = new V3.THREE.Vector3(HULL.aft - 0.05, P, sd * 6.0); /* v108: panama buritan di bulwark poop: stern (transom), breast (pojok), aft spring (2 m di depannya) */
   const dr = { bow: new V3.THREE.Vector3(fp - 11, D + 2.8, sd * 3.2), fwd: new V3.THREE.Vector3(94, D + 1.2, sd * 9.2), aft: new V3.THREE.Vector3(15, D + 1.2, sd * 9.2), stn: new V3.THREE.Vector3(1.0, D + 2.8 + 1.6, sd * 4.6) };
-  return [['hd', bow, fp + 32, 'bow'], ['fb', bow, fp - 7, 'bow'], ['fs', fwd, 70, 'fwd'], ['as', aft, 38, 'aft'], ['ab', stn, 0, 'stn'], ['st', stn, -36, 'stn']].map(([k, c, b, w]) => ({ k, c, b, w, d: dr[w] }));
+  return [['hd', bow, fp + 32, 'bow'], ['fb', fbc, fp - 7, 'bow'], ['fs', fbc, 70, 'bow'], ['as', aspr, 38, 'stn'], ['ab', abr, -1, 'stn'], ['st', stn, -36, 'stn']].map(([k, c, b, w]) => ({ k, c, b, w, d: dr[w] }));
 }
 function lineGeo98(THREE, pts) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 2), 0.14, 5); }
 
@@ -9941,11 +9937,11 @@ function lights101Init() {
   mk('mastA2', W, 6.4, my + 4.7, 0);
   mk('sideP', 0xff2a1a, 8.6, yR + 1.4, -10.55); mk('sideS', 0x22ff66, 8.6, yR + 1.4, 10.55);
   mk('stern', W, -5.2, D + 5.0, 0); mk('tow', 0xffc21a, -5.2, D + 7.0, 0);
-  mk('ancF', W, HULL.stem - 0.5, D + 7.5, 0, 8); mk('ancA', W, -5.2, D + 5.8, 0.8, 8);
+  mk('ancF', W, 127.15, D + 2.6 + 3.35, 0, 8); mk('ancA', W, -5.2, D + 5.8, 0.8, 8);
   /* lampu geladak (sorot) */
   L.deck = []; for (const [x, y, z] of [[xf, D + 11.9, 0], [62, D + 17, 0], [10.2, D + 4 * 2.8, 0]]) { const p = new THREE.PointLight(0xffe2a8, 0, 70, 1.6); p.position.set(x, y, z); V3.inner.add(p); L.deck.push(p); mk('dk' + L.deck.length, 0xffe2a8, x, y, z, 4); }
   /* bola jangkar (siang, berlabuh) dan lampu jendela akomodasi */
-  L.ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a })); L.ball.position.set(xf + 0.1, D + 10.6, 0); V3.inner.add(L.ball);
+  L.ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a })); L.ball.position.set(127.55, D + 2.6 + 2.45, 0); V3.inner.add(L.ball);
   L.win = []; V3.inner.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshBasicMaterial && m.map && m.map.image && m.map.image.width === 256 && m.map.image.height === 64 && o.geometry.type === 'PlaneGeometry') L.win.push(o); });
   L.winLit = canv101(256, 64, g => { g.fillStyle = '#ffd77a'; for (let k = 0; k < 4; k++) g.fillRect(14 + k * 64, 16, 34, 30); g.fillStyle = 'rgba(255,240,190,.9)'; for (let k = 0; k < 4; k++) g.fillRect(20 + k * 64, 20, 10, 8); });
   L.winLit.wrapS = THREE.RepeatWrapping;
@@ -10247,14 +10243,10 @@ function pilot107(THREE, g) {
   if (!by[27]) return; const x27 = by[27].reduce((a, b) => a + b, 0) / by[27].length, x29 = by[29] ? by[29].reduce((a, b) => a + b, 0) / by[29].length : x27 - 6;
   const xF = Math.max(x27, x29) + 3.05, xl = xF - 1.3, CZ = 8.35;
   const LB = new THREE.Group(); LB.userData.lay = 'lambung'; g.add(LB); const CO = new THREE.Group(); CO.userData.lay = 'coam'; g.add(CO);
-  const tx = canvasTex(THREE, 256, 320, (c, W, H) => { c.fillStyle = '#F2C200'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff'; c.fillRect(18, 18, W - 36, H - 36);
-    c.fillStyle = '#F2C200'; c.fillRect(36, 36, W - 72, H - 72); c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 54px Arial'; c.fillText('PILOT', W / 2, 100);
-    c.beginPath(); c.moveTo(W / 2 - 46, 150); c.lineTo(W / 2 + 46, 150); c.lineTo(W / 2 + 46, 190); c.lineTo(W / 2 + 80, 190); c.lineTo(W / 2, 270); c.lineTo(W / 2 - 80, 190); c.lineTo(W / 2 - 46, 190); c.closePath(); c.fill(); });
+  V3.pl108 = { xl, roll: {}, g }; /* v108: papan PILOT diganti pilot boarding mark (marks108) */
   for (const sd of [1, -1]) {
-    const hw = hullSecHW(xl, D - 1.3); const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), new THREE.MeshBasicMaterial({ map: tx, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
-    p.position.set(xl, D - 1.15, sd * (hw + 0.08)); if (sd < 0) p.rotation.y = Math.PI; LB.add(p);
     /* gulungan tangga pandu: anak tangga kayu digulung, tali manila, tergantung 2 kait di coaming sisi luar */
-    const q = new THREE.Group(); q.position.set(xl, D + 1.0, sd * (CZ + 0.62)); CO.add(q);
+    const q = new THREE.Group(); q.position.set(xl, D + 1.0, sd * (CZ + 0.62)); CO.add(q); V3.pl108.roll[sd] = q;
     const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.75, 14), new THREE.MeshStandardMaterial({ color: 0x9a6a33, roughness: 0.8 })); roll.rotation.z = Math.PI / 2; q.add(roll);
     for (let k = 0; k < 6; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.12), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xd9b77a : 0xc49a5a, roughness: 0.8 })); const a = k / 6 * Math.PI * 2; st.position.set(0, Math.sin(a) * 0.36, Math.cos(a) * 0.36); st.rotation.x = -a; q.add(st); }
     for (const dx of [-0.42, 0.42]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.025, 6, 20), new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.9 })); r.rotation.y = Math.PI / 2; r.position.x = dx; q.add(r);
@@ -10262,5 +10254,119 @@ function pilot107(THREE, g) {
   }
 }
 { const _bc107 = buildCranes; buildCranes = function (THREE, g) { _bc107.apply(this, arguments); try { pilot107(THREE, g); } catch (e) { console.warn('v107 pilot', e); } }; }
+</script>
+<script>
+/* ====== v108: marking lambung (pilot boarding, TUG, bow thruster, bulbous bow), tangga pandu digulung/diturunkan, bulwark poop deck 1 m + panama buritan,
+   bulwark haluan miring 1,2 m + platform ujung + pagar lengkung + tiang bola berlabuh 2 m ====== */
+var PL108 = { s: 'roll' };
+function bowMast108() { let xf = 119; try { const dk = R.cargo.slots.filter(s => s.deck); if (dk.length) xf = Math.max(...dk.map(s => s.lcg)) + 3.3; } catch (e) {} return Math.min(xf, HULL.stem - 3.2); }
+function wall108(bm, x0, z0, x1, z1, y, h, t) { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 0.01; bm.box((x0 + x1) / 2, y + h / 2, (z0 + z1) / 2, L + 0.02, h, t, -Math.atan2(dz, dx)); }
+function bulw108(THREE, g) {
+  const D = HULL.D, y0 = D + 2.8, H = 1.0, xe = GEO97.xf + 1.0, ax = HULL.aft, out = boxMerge(THREE), inn = boxMerge(THREE), cap = boxMerge(THREE);
+  const LB = new THREE.Group(); LB.userData.lay = 'lambung'; g.add(LB);
+  const hw = x => hullSecHW(x, y0);
+  for (const sd of [1, -1]) { const xs = []; for (let x = ax; x < xe; x += 0.5) xs.push(x); xs.push(xe);
+    for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], za = sd * hw(a), zb = sd * hw(b);
+      wall108(out, a, za + sd * 0.01, b, zb + sd * 0.01, y0, H, 0.03); wall108(inn, a, za - sd * 0.05, b, zb - sd * 0.05, y0, H, 0.03); wall108(cap, a, za - sd * 0.02, b, zb - sd * 0.02, y0 + H, 0.08, 0.16); } }
+  { const w = hw(ax); out.box(ax - 0.01, y0 + H / 2, 0, 0.03, H, 2 * w); inn.box(ax + 0.05, y0 + H / 2, 0, 0.03, H, 2 * w); cap.box(ax + 0.02, y0 + H + 0.04, 0, 0.16, 0.08, 2 * w); }
+  { const pts = []; for (let x = ax; x <= xe + 1e-6; x += 0.5) pts.push(new THREE.Vector2(x, hw(x) - 0.04)); for (let x = xe; x >= ax - 1e-6; x -= 0.5) pts.push(new THREE.Vector2(x, -(hw(x) - 0.04)));
+    const tri = THREE.ShapeUtils.triangulateShape(pts, []), pp = []; for (const v of pts) pp.push(v.x, y0 + 0.03, v.y); const gd = new THREE.BufferGeometry(); gd.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gd.setIndex(tri.flat()); gd.computeVertexNormals();
+    LB.add(new THREE.Mesh(gd, new THREE.MeshStandardMaterial({ color: 0x3F6B4D, roughness: 0.85, side: THREE.DoubleSide }))); } /* lantai poop deck */
+  LB.add(out.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); LB.add(inn.mesh(new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7 }))); LB.add(cap.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 })));
+  /* panama chock: lubang lonjong berbingkai di dinding bulwark */
+  const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
+  const chock = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, y0 + 0.55, z); q.rotation.y = ry; LB.add(q);
+    const t = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.07, 8, 22), rim); t.scale.set(1.45, 0.85, 1.6); q.add(t);
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), hole); d.scale.set(1.45, 0.85, 1); q.add(d); };
+  for (const sd of [1, -1]) { chock(ax - 0.0, sd * 6.0, Math.PI / 2); for (const x of [ax + 0.8, ax + 2.8]) chock(x, sd * hw(x), 0); }
+}
+function bow108(THREE, g) {
+  const D = HULL.D + 2.6, Hb = 1.2, x0 = 110, tip = 127.95, fl = 0.25, hw = x => Math.max(0.12, hullHB(x)); /* D = geladak forecastle */
+  const LB = new THREE.Group(); LB.userData.lay = 'lambung'; g.add(LB); const RL = new THREE.Group(); RL.userData.lay = 'rail'; g.add(RL);
+  const pos = [], idx = [], quad = (a, b, c, d) => { const k = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const xs = []; for (let x = x0; x < tip; x += 0.4) xs.push(x); xs.push(tip);
+  for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], P = (x, top) => [x, D + (top ? Hb : -0.02), sd * (hw(x) + (top ? fl : 0))];
+    if (sd > 0) quad(P(a, 0), P(b, 0), P(b, 1), P(a, 1)); else quad(P(b, 0), P(a, 0), P(a, 1), P(b, 1)); }
+  { const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); gm.computeVertexNormals();
+    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6, side: THREE.FrontSide })));
+    LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7, side: THREE.BackSide }))); }
+  { const cp = boxMerge(THREE); for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; wall108(cp, a, sd * (hw(a) + fl), b, sd * (hw(b) + fl), D + Hb - 0.02, 0.06, 0.12); }
+    LB.add(cp.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); }
+  /* platform ujung haluan setinggi bulwark (1,2 m): bentuk bulan sabit, depan ±1 m, sisi dalam ±2 m */
+  const xb = 125.3, yP = D + Hb, ed = x => hw(x) + fl - 0.06, outer = [], inner = [];
+  for (let x = xb; x <= tip; x += 0.15) outer.push([x, -ed(x)]); for (let x = tip; x >= xb; x -= 0.15) outer.push([x, ed(x)]);
+  const w0 = ed(xb), ex = 126.9 - xb; for (let k = 1; k < 20; k++) { const a = Math.PI / 2 - k / 20 * Math.PI; inner.push([xb + ex * Math.cos(a), w0 * Math.sin(a)]); }
+  const contour = [...outer, ...inner].map(([x, z]) => new THREE.Vector2(x, z)), tri = THREE.ShapeUtils.triangulateShape(contour, []), pp = [];
+  for (const v of contour) pp.push(v.x, yP, v.y);
+  { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gp.setIndex(tri.flat()); gp.computeVertexNormals();
+    RL.add(new THREE.Mesh(gp, new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7, side: THREE.DoubleSide }))); }
+  { const ed2 = boxMerge(THREE); for (let i = 0; i < inner.length - 1; i++) { const [a1, b1] = inner[i], [a2, b2] = inner[i + 1]; wall108(ed2, a1, b1, a2, b2, yP - 0.25, 0.25, 0.06); }
+    for (const sd of [1, -1]) { ed2.box(126.4, D + 0.6, sd * 0.55, 0.12, 1.2, 0.12); } /* tiang penopang */
+    RL.add(ed2.mesh(new THREE.MeshStandardMaterial({ color: 0x8a9298, roughness: 0.7 }))); }
+  /* pagar lengkung 1 m di tepi luar platform (±5 m) */
+  { const rb = boxMerge(THREE), pts = []; for (let x = xb - 0.1; x <= tip - 0.05; x += 0.45) pts.push([x, -(ed(x) - 0.05)]); pts.push([tip - 0.02, 0]); for (let x = tip - 0.05; x >= xb - 0.1; x -= 0.45) pts.push([x, ed(x) - 0.05]);
+    railLine(rb, pts, yP, 0.9); RL.add(rb.mesh(new THREE.MeshStandardMaterial({ color: 0xE8E8E8, roughness: 0.5 }))); }
+  /* panama haluan: 1 di ujung (2 head line), 2 per sisi berjarak 2 m; yang belakang sejajar tiang depan Bay 01 */
+  { const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
+    const ch = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, D + 0.6, z); q.rotation.y = ry; LB.add(q); const t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 22), rim); t.scale.set(1.45, 0.85, 1.6); q.add(t); const d = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), hole); d.scale.set(1.45, 0.85, 1); q.add(d); };
+    ch(tip - 0.25, 0, Math.PI / 2); const xm = bowMast108();
+    for (const sd of [1, -1]) for (const x of [xm, xm + 2]) { const k = hw(x + 0.5) - hw(x - 0.5); ch(x, sd * (hw(x) + fl * 0.5 + 0.02), sd > 0 ? -Math.atan(k) : Math.atan(k)); } }
+  /* tiang bola berlabuh 2 m dari platform */
+  { const m = new THREE.MeshStandardMaterial({ color: 0xEDEDED, roughness: 0.5 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 10), m); c.position.set(127.15, yP + 1.0, 0); RL.add(c);
+    const y = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), m); y.position.set(127.4, yP + 1.95, 0); RL.add(y);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 4), new THREE.MeshBasicMaterial({ color: 0x222222 })); h.position.set(127.55, yP + 1.9, 0); RL.add(h); }
+}
+/* ---- marking lambung ---- */
+function mkTex108(w, h, fn, flip) { const T = window.THREE; return canvasTex(T, w, h, (c, W, H) => { if (flip) { c.translate(W, 0); c.scale(-1, 1); } fn(c, W, H); }); }
+function marks108(THREE, g) {
+  const D = HULL.D, NM = new THREE.Group(); NM.userData.lay = 'nama'; g.add(NM);
+  const put = (tex, x, y, w, h, sd) => { const k = (hullSecHW(x + 0.5, y) - hullSecHW(x - 0.5, y)), hw = Math.max(hullSecHW(x - w / 2, y), hullSecHW(x + w / 2, y), hullSecHW(x, y));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.position.set(x, y, sd * (hw + 0.07)); m.rotation.y = sd > 0 ? -Math.atan(k) : Math.PI + Math.atan(k); NM.add(m); return m; };
+  const pilot = mkTex108(32, 256, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(2, 2, W - 4, H / 2 - 2); c.fillStyle = '#d0141e'; c.fillRect(2, H / 2, W - 4, H / 2 - 2); });
+  const tug = mkTex108(160, 256, (c, W, H) => { c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.font = '900 62px Arial'; c.fillText('TUG', W / 2, 62);
+    c.beginPath(); c.moveTo(W / 2 - 26, 84); c.lineTo(W / 2 + 26, 84); c.lineTo(W / 2 + 26, 165); c.lineTo(W / 2 + 62, 165); c.lineTo(W / 2, 245); c.lineTo(W / 2 - 62, 165); c.lineTo(W / 2 - 26, 165); c.closePath(); c.fill(); });
+  const thr = mkTex108(256, 256, (c, W, H) => { c.strokeStyle = '#ffffff'; c.lineWidth = 20; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 14, 0, 7); c.stroke(); const r = (W / 2 - 14) * 0.7071;
+    c.beginPath(); c.moveTo(W / 2 - r, H / 2 - r); c.lineTo(W / 2 + r, H / 2 + r); c.moveTo(W / 2 + r, H / 2 - r); c.lineTo(W / 2 - r, H / 2 + r); c.stroke(); });
+  const bulb = f => mkTex108(256, 256, (c, W, H) => { c.strokeStyle = '#ffffff'; c.lineWidth = 18; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+    c.moveTo(120, 18); c.lineTo(120, 120); c.bezierCurveTo(240, 110, 250, 230, 140, 232); c.lineTo(20, 232); c.stroke(); }, f);
+  const xl = V3.pl108 ? V3.pl108.xl : 35.6;
+  for (const sd of [1, -1]) {
+    put(pilot, xl, D - 1.9, 0.42, 3.0, sd);
+    for (const x of [22, 104]) put(tug, x, D - 2.0, 1.5, 2.4, sd);
+    const xm = bowMast108(); put(thr, xm - 1.5, D - 4.2, 1.5, 1.5, sd);
+    put(bulb(sd < 0), Math.min(xm + 4, 123), D - 4.0, 1.2, 1.2, sd);
+  }
+}
+/* ---- tangga pandu diturunkan ---- */
+function ladder108(THREE, sd) {
+  const D = HULL.D, P = V3.pl108, x = P.xl, LBP = HULL.fp, yw = (+R.dM || 3) - (x - LBP / 2) * ((+R.trim || 0) / LBP), yb = Math.min(D - 1.5, yw + 1.5), hw = hullSecHW(x, D - 1) + 0.12, zf = sd * hw;
+  const q = new THREE.Group(); const rope = new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.9 }), wood = new THREE.MeshStandardMaterial({ color: 0xc49a5a, roughness: 0.8 }), red = new THREE.MeshStandardMaterial({ color: 0xd0141e, roughness: 0.6 });
+  const sl = (a, b, r) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), rope); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); q.add(o); };
+  const V = (a, b, c) => new THREE.Vector3(a, b, c);
+  for (const dx of [-0.24, 0.24]) { sl(V(x + dx, D + 0.15, sd * (hw - 1.2)), V(x + dx, D + 1.25, sd * (hw - 0.05)), 0.03); sl(V(x + dx, D + 1.25, sd * (hw - 0.05)), V(x + dx, D + 0.7, zf + sd * 0.04), 0.03); sl(V(x + dx, D + 0.7, zf + sd * 0.04), V(x + dx, yb, zf + sd * 0.04), 0.025); }
+  const n = Math.max(2, Math.floor((D + 0.4 - yb) / 0.33)), bm = boxMerge(THREE), sp = boxMerge(THREE), rs = boxMerge(THREE);
+  for (let k = 0; k < n; k++) { const y = yb + 0.05 + k * 0.33; bm.box(x, y, zf + sd * 0.06, 0.6, 0.03, 0.11); rs.box(x - 0.27, y, zf + sd * 0.06, 0.04, 0.032, 0.115); rs.box(x + 0.27, y, zf + sd * 0.06, 0.04, 0.032, 0.115);
+    if (k === 4 || (k > 4 && (k - 4) % 9 === 0)) sp.box(x, y + 0.012, zf + sd * 0.08, 1.8, 0.05, 0.1); }
+  q.add(bm.mesh(wood)); q.add(sp.mesh(wood)); q.add(rs.mesh(red)); return q;
+}
+function sync108() {
+  const P = V3.pl108, THREE = V3.THREE; if (!P || !THREE) return;
+  const k = PL108.s + '|' + Math.round((+R.dM || 0) * 50) + '|' + Math.round((+R.trim || 0) * 50);
+  if (P.key !== k || !P.lad || P.lad.parent !== P.g) { if (P.lad && P.lad.parent) P.lad.parent.remove(P.lad); P.lad = null; P.key = k;
+    const sd = PL108.s === 'P' ? -1 : PL108.s === 'S' ? 1 : 0; if (sd) { P.lad = ladder108(THREE, sd); P.g.add(P.lad); } }
+  for (const s of [1, -1]) if (P.roll[s]) P.roll[s].visible = !((PL108.s === 'P' && s < 0) || (PL108.s === 'S' && s > 0));
+  for (const b of document.querySelectorAll('[data-pl108]')) b.setAttribute('aria-pressed', String(b.dataset.pl108 === PL108.s));
+}
+function ui108() {
+  if ($('#pl108')) return; const ref = $('#pon104') || $('#s98Row'); if (!ref) return;
+  ref.insertAdjacentHTML('beforebegin', `<div class="row v3row" id="pl108"><span class="v3cap">Tangga pandu</span><button class="btn" data-pl108="roll" aria-pressed="true" title="Tangga pandu digulung, tergantung di hatch coaming Bay 27">Rigging out (digulung)</button><button class="btn" data-pl108="P" aria-pressed="false" title="Tangga pandu diturunkan di lambung kiri Bay 27">Lowering kiri</button><button class="btn" data-pl108="S" aria-pressed="false" title="Tangga pandu diturunkan di lambung kanan Bay 27">Lowering kanan</button></div>`);
+  $('#pl108').addEventListener('click', e => { const b = e.target.closest('[data-pl108]'); if (!b) return; PL108.s = b.dataset.pl108; sync108(); setTimeout(uiCapture, 0); });
+}
+{ const _bc108 = buildCranes; buildCranes = function (THREE, g) { _bc108.apply(this, arguments);
+    for (const f of [bulw108, bow108, marks108]) try { f(THREE, g); } catch (e) { console.warn('v108', f.name, e); } if (V3.pl108) V3.pl108.key = null; }; }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { ui108(); sync108(); } catch (e) { console.warn('v108', e); } }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.pl = PL108.s; } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const p = S.ui && S.ui.v3 && S.ui.v3.pl; if (p) PL108.s = p; ui108(); sync108(); } catch (e) {} }; }
 </script>
 </body></html>
