@@ -499,7 +499,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
     <div class="row">
       <button class="btn" data-cam="iso">Isometrik</button><button class="btn" data-cam="side">Membujur</button><button class="btn" data-cam="aft">Melintang (dari buritan)</button><button class="btn" data-cam="top">Atas</button>
       <button class="btn" id="tgCut" aria-pressed="true">Potongan lambung</button>
-      <button class="btn" id="tgExag" aria-pressed="false">Kemiringan ×5</button><button class="btn" id="tgTank" aria-pressed="true">Tangki</button><button class="btn" id="tgCont" aria-pressed="true">Kontainer</button><button class="btn" id="tgLab" aria-pressed="true">Label tangki</button>
+      <button class="btn" id="tgExag" aria-pressed="false">Kemiringan ×5</button><button class="btn" id="tgTank" aria-pressed="true">Tangki</button><button class="btn" id="tgCont" aria-pressed="true">Kontainer</button><button class="btn" id="tgLab" aria-pressed="true">Label tangki</button><button class="btn" id="tgFill" aria-pressed="true">Isi tangki</button><button class="btn" id="tgLine" aria-pressed="true">Garis tangki</button><button class="btn" id="tgPort" aria-pressed="true">Label Port Destinasi</button>
       <select id="colorMode" class="btn" aria-label="Warna kontainer"><option value="w">Warna: berat</option><option value="s">Warna: 20'/40'</option><option value="t">Warna: deck/palka</option></select>
     </div></header>
     <div id="v3d"><div class="ovl" id="ovl3d"></div></div>
@@ -517,7 +517,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
     <div id="tkChips" class="row" style="margin-bottom:8px;flex-wrap:wrap"></div>
     <div class="lbl">Tampak atas (haluan di kanan, STBD di bawah)</div><div class="scroll"><div id="tkPlan"></div></div>
     <div class="lbl" style="margin-top:10px">Tampak samping</div><div class="scroll"><div id="tkSide"></div></div></div>
-  <div class="card"><header><h3>3D tangki saja</h3><div class="row"><button class="btn" id="t3Lab" aria-pressed="true">Label</button><button class="btn" data-tcam="iso">Isometrik</button><button class="btn" data-tcam="side">Samping</button><button class="btn" data-tcam="top">Atas</button></div></header><div id="t3d" style="height:420px;width:100%;position:relative"></div></div>
+  <div class="card"><header><h3>3D tangki saja</h3><div class="row"><button class="btn" id="t3Lab" aria-pressed="true">Label</button><button class="btn" id="t3Fill" aria-pressed="true">Isi tangki</button><button class="btn" id="t3Line" aria-pressed="true">Garis tangki</button><button class="btn" data-tcam="iso">Isometrik</button><button class="btn" data-tcam="side">Samping</button><button class="btn" data-tcam="top">Atas</button></div></header><div id="t3d" style="height:420px;width:100%;position:relative"></div></div>
   <div class="card" id="waterCard2"></div>
   <div class="card" id="pfCard"></div>
   <div class="card"><header><h3>Daftar tangki</h3></header><div class="scroll"><table id="tkTab"></table></div></div>
@@ -1691,7 +1691,7 @@ function addTanks(THREE, g) {
   const grp = new THREE.Group(), items = []; g.add(grp);
   for (const t of DATA.tanks) {
     const q = tankGeom(t); if (!q) continue; const col = COL[t.g] || 0x888888, { ed, fl } = tankMeshes(THREE, q, col, 0.55); grp.add(ed); grp.add(fl);
-    items.push({ n: t.name, g: t.g, ed, fl, lb: tankLabel(THREE, tDN(t.name), grp, q.lcg, q.z0 + q.H + 0.8, q.tcg, 5) });
+    items.push({ n: t.name, g: t.g, ed, fl, lb: tankLabel(THREE, tDN(t.name), grp, q.lcg, q.z0 + q.H / 2, q.tcg, 5) });
   }
   V3.tankG = grp; V3.tankItems = items; V3.showTank = true; V3.showCont = true;
 }
@@ -1853,14 +1853,15 @@ function tankFill(name) { const x = ((R.tanks && R.tanks.list) || []).find(q => 
 const TFR = { 'FPT': [165, 178], 'NO.2. DB WBT 1.S': [143, 161], 'NO.3.DB WBT 1.P': [143, 161], 'NO.4. DB WBT 2.S': [119, 140], 'NO.5. DB WBT 2.P': [119, 140], 'NO.6. DB WBT 3.S': [101, 119], 'NO.7. DB WBT 3.P': [101, 119], 'NO.8. DB WBT 4.S': [78, 101], 'NO.9. DB WBT 4.P': [78, 101], 'NO.10. DB WBT 5.S': [60, 78], 'NO.11. DB WBT 5.P': [60, 78], 'NO.12. DB WBT 6.S': [36, 60], 'NO.13. DB WBT 6.P': [36, 60], 'NO.14.S WBT.1.S': [143, 161], 'NO.15.S WBT.1.P': [143, 161], 'NO.16.S WBT.2.S': [119, 137], 'NO.17.S WBT.2.P': [119, 137], 'NO.18.S WBT.3.S': [101, 119], 'NO.19.S WBT.3.P': [101, 119], 'NO.20.S WBT.4.S': [78, 101], 'NO.21.S WBT.4.P': [78, 101], 'NO.22.S WBT.5.S': [60, 78], 'NO.23.S WBT.5.P': [60, 78], 'NO.24.S WBT.6.S': [36, 60], 'NO.25.S WBT.6.P': [36, 60], 'NO.26.CN WBT.1.S': [137, 143], 'NO.27.CN WBT.1.P': [137, 143], 'NO.40.DO.S': [25, 34], 'N0.41.DO.P': [25, 34], 'NO.42.DO.SET P': [18, 21], 'NO.43.DO SER P': [29, 34], 'NO.30.CEN FO TK 2 S': [96, 101], 'NO.31.CEN FO TK 2 P': [96, 101], 'NO.32 CEN FO TK 3 S': [54, 60], 'NO.33.CEN FO TK 3 P': [54, 60], 'NO.34.FO TK S': [27, 34], 'NO.35.FO SET.TK P': [27, 34], 'NO.36.FO SERV.TK P': [29, 34], 'TANK 6 FO .S': [36, 54], 'TANK 6 FO.P': [36, 54], 'NO.50.LO SUMP C': [20, 30], 'NO.51 ME DRT OIL C': [20, 30], 'NO.52. OIL TK S': [24, 26], 'NO.53.REN OIL': [21, 24], 'NO.80.AP FW TK C': [4, 12], 'NO.81.FW TK P': [-8, 12], 'NO.82.FW TK S': [-8, 6], 'NO.83.FW TK S': [6, 8] };
 /* VCG/LCG booklet untuk tangki tanpa tabel sounding (dipakai hanya bila isian manual kosong, hanya untuk gambar) */
 const TBK = { 'NO.50.LO SUMP C': [1.64, 16.64], 'NO.51 ME DRT OIL C': [0.495, 16.64], 'NO.52. OIL TK S': [9.217, 16.65], 'NO.53.REN OIL': [9.301, 14.92] };
-const FR_SP = 0.69; /* jarak gading rata-rata (m), dicocokkan dengan LCG tangki dan palka booklet; frame 0 = AP */
+const FR_SP = 0.7; /* GA: jarak gading 600 mm sampai Fr 14 dan dari Fr 165 ke depan, 700 mm di antaranya; frame 0 = AP */
+function frX(f) { return f <= 14 ? 0.6 * f : f <= 165 ? 8.4 + 0.7 * (f - 14) : 114.1 + 0.6 * (f - 165); }
 function hullSecHW(x, y) { /* setengah lebar lambung pada posisi x dan tinggi y, sama dengan bentuk buildHull */
   const hb = hullHB(x), bt = hullBot(x), bw = bt[0], yb = bt[1], bh = bt[2];
   if (y < yb) return 0; const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); return Math.min(bw + (hb - bw) * Math.sqrt(t), hb);
 }
 function tankShape(t) {
   const fr = TFR[t.name], side = /(\.|\s)P$/.test(t.name.trim()) ? -1 : /(\.|\s)S$/.test(t.name.trim()) ? 1 : 0;
-  let xa, xf; if (fr) { xa = fr[0] * FR_SP; xf = fr[1] * FR_SP; }
+  let xa, xf; if (fr) { xa = frX(fr[0]); xf = frX(fr[1]); }
   const lay = [];
   if (t.tb && t.tb.length > 1) {
     const tb = t.tb.slice().sort((a, b) => a[0] - b[0]), n = tb.length, last = tb[n - 1], top = last[0];
@@ -1893,7 +1894,7 @@ function tankShape(t) {
   /* tiap lapis: panjang dari frame (digeser ujungnya bila LCG lapis tidak di tengah), lebar = isi / (tinggi × panjang), tengah di TCG lapis */
   for (const l of lay) {
     const dz = Math.max(0.02, l.z1 - l.z0); let a = xa, f = xf; const d = Math.max(-0.4 * L, Math.min(0.4 * L, (l.xc - xm)));
-    const th = Math.max(0.1 * L, 0.5); if (d > th) a = Math.min(xf - 0.25 * L, 2 * l.xc - xf); else if (d < -th) f = Math.max(xa + 0.25 * L, 2 * l.xc - xa);
+    const th = Math.max(0.15 * L, 1.0); if (d > th) a = Math.min(xf - 0.25 * L, 2 * l.xc - xf); else if (d < -th) f = Math.max(xa + 0.25 * L, 2 * l.xc - xa);
     l.xa = a; l.xf = f; let w = l.dv / dz / Math.max(0.3, f - a); const zm = (l.z0 + l.z1) / 2, hw = Math.max(0.3, hullSecHW((a + f) / 2, zm) - 0.12);
     if (side === 0 && Math.abs(l.yc) < 0.5) { w = Math.min(w, 2 * hw); l.yi = -w / 2; l.yo = w / 2; }
     else { const c = Math.abs(l.yc); w = Math.min(w, hw); let o = c + w / 2, i = c - w / 2; if (o > hw) { o = hw; i = hw - w; } if (i < 0) { i = 0; o = Math.min(hw, w); } l.yi = i; l.yo = o; }
@@ -1917,12 +1918,12 @@ function tankRings(sh, frac) {
 }
 function tankBufGeo(THREE, sh, frac) {
   const R = tankRings(sh, frac); if (!R) return null; const pos = [], idx = [], K = R.length, N = R[0].length;
-  const P = (k, i, o) => { const r = R[k][i]; pos.push(r[0], r[1], o ? r[3] : r[2]); return pos.length / 3 - 1; };
+  const uv = [], P = (k, i, o) => { const r = R[k][i], zz = o ? r[3] : r[2]; pos.push(r[0], r[1], zz); uv.push(r[0] * 0.22, (zz + r[1]) * 0.22); return pos.length / 3 - 1; };
   const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
   for (const o of [0, 1]) for (let k = 0; k < K - 1; k++) for (let i = 0; i < N - 1; i++) { const a = P(k, i, o), b = P(k, i + 1, o), c = P(k + 1, i + 1, o), d = P(k + 1, i, o); o ? quad(a, b, c, d) : quad(a, d, c, b); }
   for (const k of [0, K - 1]) for (let i = 0; i < N - 1; i++) { const a = P(k, i, 0), b = P(k, i + 1, 0), c = P(k, i + 1, 1), d = P(k, i, 1); k ? quad(a, b, c, d) : quad(a, d, c, b); }
   for (const i of [0, N - 1]) for (let k = 0; k < K - 1; k++) { const a = P(k, i, 0), b = P(k + 1, i, 0), c = P(k + 1, i, 1), d = P(k, i, 1); i ? quad(a, d, c, b) : quad(a, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 function tankGeom(t) {
   const sh = tankShape(t); if (!sh || !sh.lay.length) return null;
@@ -1932,14 +1933,40 @@ function tankGeom(t) {
 }
 /* garis tepi + isi; isi dibangun ulang mengikuti persen volume */
 function tankMeshes(THREE, q, colHex, op) {
-  const geo = tankBufGeo(THREE, q.sh, null), ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), new THREE.LineBasicMaterial({ color: colHex }));
-  const fl = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colHex, transparent: true, opacity: op, roughness: 0.4, side: THREE.DoubleSide })); fl.userData.tq = q; fl.userData.p = 1; fl.visible = false; return { ed, fl };
+  const geo = tankBufGeo(THREE, q.sh, null), ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), tankLineMat(THREE, q.t.g));
+  ed.renderOrder = 10; const fl = new THREE.Mesh(geo, liqMat(THREE, q.t.g)); fl.renderOrder = 4; fl.userData.tq = q; fl.userData.p = 1; fl.visible = false; return { ed, fl };
 }
+/* v94: cairan per jenis (warna, tembus pandang, riak putih bergerak) dan garis tangki kontras */
+const LIQ = { fo: [0x0b0b0d, 0.8, 0.55], do: [0x6f7a3c, 0.62, 0.45], lo: [0xB57E1C, 0.86, 0.35], ballast: [0x16a79a, 0.55, 0.6], fw: [0x1f6fe0, 0.52, 0.6] };
+const TLINE = { fo: 0xff9d3b, do: 0xffd84a, lo: 0xd38bff, ballast: 0x35c9ff, fw: 0x7df9ff };
+function rippleTex(THREE) { if (LIQ._tx) return LIQ._tx; const t = canvasTex(THREE, 256, 256, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.lineCap = 'round';
+  for (let k = 0; k < 22; k++) { const y0 = (k * 37) % h, a = 0.25 + (k % 4) * 0.15; c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = 1.2 + (k % 3); c.beginPath();
+    for (let x = 0; x <= w; x += 8) { const y = y0 + Math.sin((x / w) * Math.PI * 2 * (1 + k % 3) + k) * 6; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return LIQ._tx = t; }
+function liqMat(THREE, g) { const k = LIQ[g] ? g : 'fw'; LIQ._m = LIQ._m || {}; if (LIQ._m[k]) return LIQ._m[k]; const [c, op, ri] = LIQ[k];
+  return LIQ._m[k] = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.12, metalness: 0.15, emissive: 0xffffff, emissiveMap: rippleTex(THREE), emissiveIntensity: ri, side: THREE.DoubleSide, depthWrite: false }); }
+function tankLineMat(THREE, g) { LIQ._l = LIQ._l || {}; if (LIQ._l[g]) return LIQ._l[g]; return LIQ._l[g] = new THREE.LineBasicMaterial({ color: TLINE[g] || 0xffffff, transparent: true, opacity: 0.95, depthTest: false }); }
 function tankFillTo(fl, p) {
   const q = fl.userData && fl.userData.tq; if (!q) { fl.scale.y = Math.max(0.001, p); return; }
   const r = Math.round(Math.max(0, Math.min(1, p)) * 100) / 100; if (r === fl.userData.p) return; fl.userData.p = r; if (r <= 0.002) return;
-  const g = tankBufGeo(window.THREE, q.sh, r); if (!g) return; fl.geometry.dispose(); fl.geometry = g;
+  const g = tankBufGeo(window.THREE, q.sh, r); if (!g) return; fl.geometry.dispose(); fl.geometry = g; tankBubbles(fl, q, r);
 }
+/* gelembung FO: titik putih naik dari dasar sampai permukaan isi */
+function tankBubbles(fl, q, r) {
+  if (q.t.g !== 'fo') return; const THREE = window.THREE, R = tankRings(q.sh, r); if (!R) return; const top = R[R.length - 1][0][1], bot = R[0][0][1];
+  let b = fl.userData.bub; const N = 18;
+  if (!b) { const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    b = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.85, depthWrite: false })); b.renderOrder = 5; fl.add(b); fl.userData.bub = b; b.userData.sp = Array.from({ length: N }, () => 0.4 + Math.random() * 0.8); }
+  const mid = R[Math.floor(R.length / 2)], ys = mid.map(p => [p[2], p[3]]);
+  b.userData.lim = { x0: mid[1][0], x1: mid[mid.length - 2][0], y0: Math.min(...ys.map(a => Math.min(a[0], a[1]))), y1: Math.max(...ys.map(a => Math.max(a[0], a[1]))), z0: bot, z1: top };
+  const a = b.geometry.attributes.position.array, L = b.userData.lim; for (let i = 0; i < N; i++) { a[i * 3] = L.x0 + Math.random() * (L.x1 - L.x0); a[i * 3 + 1] = L.z0 + Math.random() * (L.z1 - L.z0); a[i * 3 + 2] = L.y0 + 0.15 + Math.random() * Math.max(0, L.y1 - L.y0 - 0.3); }
+  b.geometry.attributes.position.needsUpdate = true; (LIQ._bubs = LIQ._bubs || new Set()).add(b);
+}
+(function liqTick() { let t0 = performance.now(); const step = () => { requestAnimationFrame(step); const t = performance.now(), dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
+  if (LIQ._tx) { LIQ._tx.offset.x = (t / 9000) % 1; LIQ._tx.offset.y = Math.sin(t / 2400) * 0.04; }
+  if (LIQ._bubs) for (const b of LIQ._bubs) { if (!b.parent || !b.parent.visible || !b.userData.lim) continue; const a = b.geometry.attributes.position.array, L = b.userData.lim, sp = b.userData.sp;
+    for (let i = 0; i < sp.length; i++) { a[i * 3 + 1] += sp[i] * dt; if (a[i * 3 + 1] > L.z1 - 0.05) { a[i * 3 + 1] = L.z0 + 0.05; a[i * 3] = L.x0 + Math.random() * (L.x1 - L.x0); } }
+    b.geometry.attributes.position.needsUpdate = true; } }; requestAnimationFrame(step); })();
 function svgTankPlan(o = {}) {
   const W = o.w || 940, sx = (W - 40) / 133, X = x => 20 + (x + 5) * sx, cy = 20 + 10.8 * sx, Hh = Math.round(cy * 2), g = o.g || 'all';
   let s = `<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="Denah tangki tampak atas">`;
@@ -1969,7 +1996,7 @@ function initT3() {
   const inner = new THREE.Group(); sc.add(inner); inner.position.set(-S.params.lbp / 2, -4, 0);
   const H = buildHull(THREE); inner.add(new THREE.Mesh(H.hull, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.16, depthWrite: false })));
   const items = [];
-  for (const t of DATA.tanks) { const q = tankGeom(t); if (!q) continue; const { ed, fl } = tankMeshes(THREE, q, new THREE.Color(q.col), 0.6); inner.add(ed); inner.add(fl); (T3.labels = T3.labels || []).push({ t, sp: tankLabel(THREE, t.name, inner, q.lcg, q.z0 + q.H + 1, q.tcg, 6.5) }); items.push({ t, ed, fl }); }
+  for (const t of DATA.tanks) { const q = tankGeom(t); if (!q) continue; const { ed, fl } = tankMeshes(THREE, q, new THREE.Color(q.col), 0.6); inner.add(ed); inner.add(fl); (T3.labels = T3.labels || []).push({ t, sp: tankLabel(THREE, t.name, inner, q.lcg, q.z0 + q.H / 2, q.tcg, 6.5) }); items.push({ t, ed, fl }); }
   const ctl = THREE.OrbitControls ? new THREE.OrbitControls(cam, r.domElement) : null; if (ctl) { ctl.enableDamping = true; ctl.target.set(0, 2, 0); }
   Object.assign(T3, { inited: true, THREE, r, sc, cam, items, ctl, el });
   new ResizeObserver(() => sizeT3()).observe(el); sizeT3(); setT3('iso');
@@ -2427,9 +2454,12 @@ function renderEval() {
 function tCode(name) { const m = String(name).match(/^N[O0]\.\s*(\d+)/i), no = m ? m[1] : '', c = tShort(name).replace(/\./g, ' ').replace(/\s+/g, ' ').trim().replace(/(\d) ([SPC])$/, '$1$2').replace(/ ([SPC])$/, ' $1'); return (no ? no + ' ' : '') + c; }
 const _tlc = {};
 function tankLabel(THREE, name, parent, x, y, z, w) {
+  /* v94: tulisan di dalam tangki, tepi bercahaya, selalu menghadap layar (tidak ikut berputar saat kapal diputar) */
   const txt = tCode(name); let tx = _tlc[txt];
-  if (!tx) tx = _tlc[txt] = canvasTex(THREE, 256, 64, (c, W, Hh) => { c.fillStyle = 'rgba(255,255,255,.9)'; c.strokeStyle = '#141B27'; c.lineWidth = 3; c.beginPath(); c.roundRect ? c.roundRect(3, 3, W - 6, Hh - 6, 12) : c.rect(3, 3, W - 6, Hh - 6); c.fill(); c.stroke(); c.fillStyle = '#141B27'; c.font = 'bold 28px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, Hh / 2 + 2, W - 14); });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); sp.scale.set(w, w / 4, 1); sp.position.set(x, y, z); sp.renderOrder = 8; parent.add(sp); return sp;
+  if (!tx) tx = _tlc[txt] = canvasTex(THREE, 512, 128, (c, W, Hh) => { c.font = '900 50px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.shadowColor = 'rgba(160,235,255,.95)'; c.shadowBlur = 16; c.lineWidth = 9; c.strokeStyle = '#08111c'; c.strokeText(txt, W / 2, Hh / 2 + 2, W - 24);
+    c.shadowBlur = 6; c.shadowColor = 'rgba(255,255,255,.9)'; c.fillStyle = '#ffffff'; c.fillText(txt, W / 2, Hh / 2 + 2, W - 24); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, depthWrite: false, transparent: true })); sp.scale.set(w, w / 4, 1); sp.position.set(x, y, z); sp.renderOrder = 12; parent.add(sp); return sp;
 }
 
 /* ---- kontainer bergaya SPIL: bergelombang, pintu di ujung, logo SPIL ---- */
@@ -6341,6 +6371,25 @@ function uiApply() {
 ['click', 'change'].forEach(ev => document.addEventListener(ev, e => { const t = e.target; if (t && t.matches && (t.matches(UI_SEL) || (t.closest && t.closest('#tgCut,#tgExag,#tgTank,#tgCont,#tgLab,#t3Lab,#ctSpil')))) setTimeout(uiCapture, 0); }));
 /* 3D: init menimpa showTank/showCont = true; setelan tersimpan dipasang ulang sesudah 3D siap */
 { const _u58 = update3; update3 = function () { _u58.apply(this, arguments); if (V3.inited && !V3._uiA) { V3._uiA = true; const u = S.ui && S.ui.v3; if (u) { uiApply(); _u58.apply(this, arguments); } } }; }
+/* ====== v94: opsi Isi tangki, Garis tangki (Visual 3D dan Denah 3D), Label Port Destinasi; ikut berkas lewat S.ui ====== */
+UI_SEL += ',#tgFill,#tgLine,#t3Fill,#t3Line';
+{ const _un = uiNow; uiNow = function () { const u = _un(); u.v3.fill = V3.fill !== false; u.v3.line = V3.line !== false; u.t3.fill = T3.fill !== false; u.t3.line = T3.line !== false; return u; };
+  const _ua = uiApply; uiApply = function () { const u = S.ui; _ua(); if (!u || typeof u !== 'object') return; const ar = (id, v) => { const b = $(id); if (b) b.setAttribute('aria-pressed', String(!!v)); };
+    if (u.v3) { if (typeof u.v3.fill === 'boolean') V3.fill = u.v3.fill; if (typeof u.v3.line === 'boolean') V3.line = u.v3.line; }
+    if (u.t3) { if (typeof u.t3.fill === 'boolean') T3.fill = u.t3.fill; if (typeof u.t3.line === 'boolean') T3.line = u.t3.line; }
+    ar('#tgFill', V3.fill !== false); ar('#tgLine', V3.line !== false); ar('#t3Fill', T3.fill !== false); ar('#t3Line', T3.line !== false); }; }
+{ const _u94 = update3; update3 = function () { _u94.apply(this, arguments); if (!V3.inited) return; const fo = V3.fill !== false, li = V3.line !== false;
+    for (const it of (V3.tankItems || [])) { if (!fo) it.fl.visible = false; it.ed.visible = li; }
+    const b = $('#tgPort'); if (b) b.setAttribute('aria-pressed', String(pLabCfg().m !== 'off')); }; }
+{ const _rd94 = renderDenah; renderDenah = function () { _rd94.apply(this, arguments); if (!T3.inited) return; const fo = T3.fill !== false, li = T3.line !== false;
+    for (const it of (T3.items || [])) { if (!fo) it.fl.visible = false; if (!li) it.ed.visible = false; } }; }
+$('#tgFill').addEventListener('click', e => { V3.fill = V3.fill === false; e.currentTarget.setAttribute('aria-pressed', V3.fill !== false); update3(); });
+$('#tgLine').addEventListener('click', e => { V3.line = V3.line === false; e.currentTarget.setAttribute('aria-pressed', V3.line !== false); update3(); });
+$('#t3Fill').addEventListener('click', e => { T3.fill = T3.fill === false; e.currentTarget.setAttribute('aria-pressed', T3.fill !== false); renderDenah(); setTimeout(uiCapture, 0); });
+$('#t3Line').addEventListener('click', e => { T3.line = T3.line === false; e.currentTarget.setAttribute('aria-pressed', T3.line !== false); renderDenah(); setTimeout(uiCapture, 0); });
+$('#tgPort').addEventListener('click', e => { const c = pLabCfg(); if (c.m === 'off') c.m = c.last && c.last !== 'off' ? c.last : 'top'; else { c.last = c.m; c.m = 'off'; }
+  const sel = $('#lbMode'); if (sel) sel.value = c.m; e.currentTarget.setAttribute('aria-pressed', String(c.m !== 'off')); try { pLabUpdate(); } catch (er) {} save(); });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'lbMode') { const b = $('#tgPort'); if (b) b.setAttribute('aria-pressed', String(e.target.value !== 'off')); } });
 /* riwayat ketikan (judul dokumen, voy, rute) ikut berkas; digabung saat dibuka */
 { const _ft58 = fileText; fileText = function (name) { const o = JSON.parse(_ft58(name)); o.appV = 58; try { o.typed = clone(TYM); } catch (e) {} return JSON.stringify(o, null, 1); }; }
 { const _pf58 = parseFile; parseFile = function (text) { const r = _pf58(text); try { const o = JSON.parse(String(text).replace(/^﻿/, '')); if (o && o.typed && typeof o.typed === 'object') Object.defineProperty(r.st, '__typed', { value: o.typed, enumerable: false }); } catch (e) {} return r; }; }
