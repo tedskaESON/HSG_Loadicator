@@ -505,7 +505,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
       <button class="btn" data-cam="iso">Isometrik</button><button class="btn" data-cam="side">Membujur</button><button class="btn" data-cam="aft">Melintang (dari buritan)</button><button class="btn" data-cam="top">Atas</button>
     </div>
     <div class="row v3row"><span class="v3cap">Tampilkan</span>
-      <button class="btn" id="tgHull" data-lay="lambung" aria-pressed="true">Lambung</button><button class="btn" id="tgCut" aria-pressed="true">Potongan lambung</button><button class="btn" data-lay="nama" aria-pressed="true">Nama kapal &amp; IMO</button><button class="btn" data-lay="baling" aria-pressed="true">Propeller &amp; kemudi</button><button class="btn" data-lay="jangkar" aria-pressed="true">Jangkar</button><button class="btn" data-lay="rail" aria-pressed="true">Railing</button><button class="btn" data-lay="hatch" aria-pressed="true">Hatch cover</button><button class="btn" data-lay="gangway" aria-pressed="true">Gangway</button>
+      <button class="btn" id="tgHull" data-lay="lambung" aria-pressed="true">Lambung</button><button class="btn" id="tgCut" aria-pressed="true">Potongan lambung</button><button class="btn" data-lay="nama" aria-pressed="true">Nama kapal &amp; IMO</button><button class="btn" data-lay="baling" aria-pressed="true">Propeller &amp; kemudi</button><button class="btn" data-lay="jangkar" aria-pressed="true">Jangkar</button><button class="btn" data-lay="rail" aria-pressed="true">Railing</button><button class="btn" data-lay="hatch" aria-pressed="true" title="Ponton penutup palka (hatch cover)">Tutup palka (hatch cover)</button><button class="btn" data-lay="gangway" aria-pressed="true">Gangway</button>
       <button class="btn" id="tgAkom" data-lay="akom" aria-pressed="true">Akomodasi</button><button class="btn" data-lay="sekoci" aria-pressed="true">Lifeboat freefall</button><button class="btn" data-lay="prov" aria-pressed="true">Provision crane &amp; rescue boat</button><button class="btn" id="tgCrane" data-lay="crane" aria-pressed="true">Ship crane</button><button class="btn" id="tgSea" data-lay="air" aria-pressed="true">Air laut</button>
       <button class="btn" id="tgTank" aria-pressed="true">Tangki</button><button class="btn" id="tgLine" aria-pressed="true">Garis tangki</button><button class="btn" id="tgFill" aria-pressed="true">Isi tangki</button><button class="btn" id="tgLab" aria-pressed="true">Label tangki</button>
       <button class="btn" id="tgCont" aria-pressed="true">Kontainer</button><button class="btn" id="tgPort" aria-pressed="true">Label Port Destinasi</button><button class="btn" id="tgExag" aria-pressed="false">Kemiringan ×5</button>
@@ -10660,7 +10660,7 @@ var CAT114 = [
   { k: 'kons', t: '🚢 Konstruksi kapal', g: [
     { k: 'lamb', t: 'Lambung & marking', q: ['[data-lay=lambung]', '#tgCut', '[data-lay=nama]', '[data-lay=dmark]', '[data-lay=plim]', '[data-lay=draft]'] },
     { k: 'akom', t: 'Akomodasi & keselamatan', q: ['[data-lay=akom]', '[data-lay=sekoci]', '[data-lay=prov]'] },
-    { k: 'geladak', t: 'Geladak & palka', q: ['[data-lay=hatch]', '[data-lay=coam]', '#pon104', '[data-lay=lashing]', '[data-lay=genset]', '[data-lay=gangway]', '[data-lay=rail]'] },
+    { k: 'geladak', t: 'Geladak & palka', q: ['#pal130', '[data-lay=hatch]', '[data-lay=coam]', '[data-lay=inhold]', '#pon104', '[data-lay=lashing]', '[data-lay=genset]', '[data-lay=gangway]', '[data-lay=rail]'] },
     { k: 'crane', t: 'Ship crane', q: ['[data-lay=crane]', '[data-lay=restb]', '#bm114'] },
     { k: 'ujung', t: 'Haluan & buritan', q: ['[data-lay=jangkar]', '[data-lay=baling]', '#pl108'] } ] },
   { k: 'dwt', t: '⚖️ Deadweight', g: [
@@ -10695,7 +10695,7 @@ function build114() {
       for (const b of bs) { const want = m === 'on' ? true : m === 'off' ? false : b.id !== 'tgExag'; if ((b.getAttribute('aria-pressed') === 'true') !== want) b.click(); } }
   });
 }
-function togs114(box) { return box ? [...box.querySelectorAll('button[aria-pressed]')].filter(b => !b.dataset.cam && !b.dataset.c114 && !b.dataset.s114 && !b.dataset.m98 && !b.closest('#s98Sub') && !b.closest('#s101Row') && !b.closest('#pl108') && !b.closest('#pon104') && !b.closest('#all114')) : []; }
+function togs114(box) { return box ? [...box.querySelectorAll('button[aria-pressed]')].filter(b => !b.dataset.cam && !b.dataset.c114 && !b.dataset.s114 && !b.dataset.m98 && !b.closest('#s98Sub') && !b.closest('#s101Row') && !b.closest('#pl108') && !b.closest('#pon104') && !b.closest('#all114') && b.id !== 'pal130') : []; }
 function all114(box) { const bs = togs114(box); if (!bs.length) return; const anyOn = bs.some(b => b.getAttribute('aria-pressed') === 'true'); for (const b of bs) if ((b.getAttribute('aria-pressed') === 'true') === anyOn) b.click(); }
 function reloc114() {
   const h = hdr114(); if (!h) return; build114(); const m = h.querySelector('#m114'); if (!m) return;
@@ -11866,7 +11866,7 @@ function hold122() {
 }
 function deck122Apply() { const d = V3.deck112, q = V3.deck122; if (!d || !q || !q.full) return; const on = !(V3.lay && V3.lay.inhold === false); const want = on ? q.hole : q.full; if (d.geometry !== want) d.geometry = want; }
 { const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); try { deck122Apply(); } catch (e) {} }; }
-function btn122() { const tg = document.querySelector('[data-lay="coam"]'); if (tg && !document.querySelector('[data-lay="inhold"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="inhold" aria-pressed="true" title="Ruang palka: dinding, tank top, cell guide per row, socket sepatu kontainer">InHold (ruang palka)</button>');
+function btn122() { const tg = document.querySelector('[data-lay="coam"]'); if (tg && !document.querySelector('[data-lay="inhold"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="inhold" aria-pressed="true" title="Ruang palka: dinding, tank top, cell guide per row, socket sepatu kontainer">Ruang palka (InHold)</button>');
   document.querySelector('[data-lay="inhold"]').addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.inhold = V3.lay.inhold === false; lay3Apply(); setTimeout(uiCapture, 0); }); lay3Apply(); } }
 btn122();
 { const _u = update3; update3 = function () { _u.apply(this, arguments); try { hold122(); if (V3.hold122in) V3.hold122in.visible = !V3.showTank; } catch (e) { console.warn('hold122', e); } }; }
@@ -12349,6 +12349,32 @@ function stays128() {
     const items = bs.map((b, k) => ({ p, o, b, t: 'BAY PLAN 3D PER BAY' + (bs.length > 1 ? ' (' + (k + 1) + '/' + bs.length + ')' : '') }));
     let at = -1; out.forEach((x, i) => { if (x.p && (x.p.id === 1 || x.p.id === 11)) at = i; });
     out.splice(at + 1, 0, ...items); return out; }; }
+})();
+</script>
+<script>/* ====== v130: tombol "Palka" tampil/sembunyi di Visual 3D › Konstruksi kapal › Geladak & palka.
+  Satu tombol menyalakan/mematikan sekaligus tutup palka (hatch), coaming & stanchion, dan ruang palka (InHold).
+  Tombol "Ruang palka (InHold)" yang sejak v122 nyasar ke Alat › Lainnya dipindah ke kelompok ini (CAT114). ====== */
+(function () {
+  const K = ['hatch', 'coam', 'inhold'];
+  const on = () => { const L = (typeof V3 !== 'undefined' && V3.lay) || {}; return K.some(k => L[k] !== false); };
+  function sync130() { const b = document.getElementById('pal130'); if (b) { const v = on(); b.setAttribute('aria-pressed', String(v)); b.textContent = v ? '🗃 Palka: tampil' : '🗃 Palka: tersembunyi'; } }
+  function fix130() {
+    const box = document.querySelector('[data-g114="kons.geladak"] .b114'); if (!box) return;
+    let b = document.getElementById('pal130');
+    if (!b) { box.insertAdjacentHTML('afterbegin', '<button class="btn" id="pal130" aria-pressed="true" title="Tampilkan / sembunyikan semua bagian palka: tutup palka (hatch cover), coaming & stanchion, ruang palka (InHold)">🗃 Palka: tampil</button>');
+      b = document.getElementById('pal130');
+      b.addEventListener('click', () => { if (typeof V3 === 'undefined') return; V3.lay = V3.lay || {}; const v = !on(); for (const k of K) V3.lay[k] = v; lay3Apply(); sync130(); setTimeout(uiCapture, 0); }); }
+    else if (b.parentElement !== box) box.prepend(b);
+    /* urutan: Palka, Tutup palka, Coaming, Ruang palka, Buka ponton, ... */
+    const c = box.querySelector('[data-lay="coam"]'), ih = document.querySelector('[data-lay="inhold"]');
+    if (c && ih && c.nextElementSibling !== ih) c.after(ih);
+    const lain = document.querySelector('[data-g114="alat.lain"]'); if (lain) lain.dataset.empty = lain.querySelector('.b114').children.length ? '' : '1';
+    sync130();
+  }
+  if (typeof reloc114 === 'function') { const _r = reloc114; reloc114 = function () { const x = _r.apply(this, arguments); try { fix130(); } catch (e) {} return x; }; }
+  if (typeof lay3Apply === 'function') { const _l = lay3Apply; lay3Apply = function () { const x = _l.apply(this, arguments); try { sync130(); } catch (e) {} return x; }; }
+  try { fix130(); } catch (e) {}
+  setTimeout(() => { try { fix130(); } catch (e) {} }, 600);
 })();
 </script>
 </body></html>
