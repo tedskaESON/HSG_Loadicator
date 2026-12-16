@@ -2996,7 +2996,7 @@ function svg3dBay(b, ev) {
     const num = String((+A.num + +B.num) / 2).padStart(2, '0'); b = { name: 'BAY ' + num };
     bm = { num, name: b.name, lcg: mid, cells: [...pos.values()].map(c => ({ ...c, lcg: mid })) };
   } else bm = bayModel(b);
-  const W = 27, HS = 20, HH = 22.4, padL = 26, hatch = 6, DX = 21;
+  const W = 27, HS = 20, HH = 22.4, padL = 26, LN = 16, hatch = 6 + LN, DX = 21, lane = {}; /* v129: LN = ruang identitas muatan antara on deck dan in hold */
   const SL = SL0;
   const kindOf = c => { const m = S.meta[c.cell] || {}, v = S.slots[c.cell], has = typeof v === 'number' && v > 0, sl = SL[c.cell], is40 = !!(has && sl && sl.size === 40), ct0 = cType(m.t, m.c), ct = is40 ? Object.assign({}, ct0, { hc: true }) : ct0, x = v === 'X';
     if (ev) return is40 ? { m, v, has, ct, is40, x: false, gh: false } : { m, v, has: false, ct, is40: false, x: false, gh: false };
@@ -3027,7 +3027,7 @@ function svg3dBay(b, ev) {
   } else { VH = yHB + 6; s += `<rect x="${padL}" y="${yDB + hatch}" width="${8 * W}" height="${baseH}" fill="#4A5560"/><text x="${padL + 4 * W}" y="${yDB + hatch + 11}" font-size="7" text-anchor="middle" fill="#fff">KAMAR MESIN / CASING</text>`; }
   for (let k = 0; k < deckLv; k++) s += `<text x="${padL - 3}" y="${yMid(true, k) + 3}" font-size="8.4" font-weight="700" text-anchor="end" fill="#33464F">${82 + 2 * k}</text>`;
   for (let k = 0; k < holdLv; k++) s += `<text x="${padL - 3}" y="${yMid(false, k) + 3}" font-size="8.4" font-weight="700" text-anchor="end" fill="#33464F">0${2 + 2 * k}</text>`;
-  s += `<polygon points="${padL},${yDB} ${padL + 10},${yDB - 7} ${padL + 8 * W + 10},${yDB - 7} ${padL + 8 * W},${yDB}" fill="#B8BDC1" opacity=".7"/><rect x="${padL}" y="${yDB}" width="${8 * W}" height="${hatch}" fill="#6E767C"/>`;
+  s += `<polygon points="${padL},${yDB} ${padL + 10},${yDB - 7} ${padL + 8 * W + 10},${yDB - 7} ${padL + 8 * W},${yDB}" fill="#B8BDC1" opacity=".7"/><rect x="${padL}" y="${yDB}" width="${8 * W}" height="6" fill="#6E767C"/><rect x="${padL}" y="${yDB + 6}" width="${8 * W}" height="${LN}" fill="#FFFDF3" stroke="#B9AE7E" stroke-width=".5" stroke-dasharray="2 1.5"/>`;
   // kumpulkan sel; lapis belakang (sisi, atas, dinding belakang) digambar dulu, lapis depan (muka + angka) terakhir
   const order = bm.cells.slice().sort((a, c) => (a.deck - c.deck) || a.lv - c.lv || a.n - c.n), back = [], front = [], KW = /^(HC|HQ|RF|REEFER|FR|FLAT|OD|OPEN|DG|21|40|TRUK|TRUCK|EKS|EXC|KAYU|LOG|ISO|ISOTANK|ISO-TANK|OFFICE|OFC|FT|FT-[A-Z0-9]+|FTMT\d?)$/i;
   for (const c of order) {
@@ -3036,7 +3036,7 @@ function svg3dBay(b, ev) {
     const h = ct.hc && has ? HH : HS, yb = yBot(c.deck, c.lv), y0 = yb - h;
     if (bl) { const gen = BLOCKED[bm.num][c.row] === 'GENSET'; front.push(gen ? `<rect x="${x0 + 3}" y="${yb - HS * .7}" width="${W - 6}" height="${HS * .7}" fill="#2F7FB8" stroke="#13222B" stroke-width=".7"/><text x="${x0 + W / 2}" y="${yb - HS * .28}" font-size="5.2" text-anchor="middle" font-weight="700" fill="#fff">GENSET</text>` : `<rect x="${x0 + W / 2 - 6}" y="${yb - 9}" width="12" height="9" fill="#5B6870" stroke="#13222B" stroke-width=".6"/><text x="${x0 + W / 2}" y="${yb - 12}" font-size="4.6" text-anchor="middle" fill="#13222B">MANHOLE</text>`); continue; }
     if (nb.has(b.name + '|' + c.row) && c.deck && c.lv === 0 && !has && !x) { front.push(`<rect x="${x0 + 2}" y="${yb - HS * .65}" width="${W - 4}" height="${HS * .65}" fill="#D5DADD" stroke="#9AA4AA" stroke-width=".5" stroke-dasharray="2 2"/><text x="${x0 + W / 2}" y="${yb - HS * .22}" font-size="4.8" text-anchor="middle" fill="#6B7C84">STASIUN</text>`); continue; }
-    const col = dc || NEU, dgc = /DG/i.test(m.t || '') || ct.dg, ed = dgc ? '#C0261E' : dk(col), sw = dgc ? 1.3 : .8;
+    const col = dc || NEU, dgc = /DG/i.test(m.t || '') || ct.dg, ed = dgc ? '#C0261E' : dk(col), sw = dgc ? 2.6 : .8;
     if (K.gh) { front.push(`<rect x="${x0}" y="${yb - HS}" width="${W}" height="${HS}" fill="#CBD5DA" fill-opacity=".38" stroke="#9AA9B1" stroke-width=".5" stroke-dasharray="1.6 1.8"/><path d="M${x0 + 3} ${yb - 3} L${x0 + W - 3} ${yb - HS + 3}" stroke="#9AA9B1" stroke-width=".4" opacity=".7"/>`); continue; }
     if (!has && !x) { front.push(`<rect x="${x0}" y="${yb - HS}" width="${W}" height="${HS}" fill="none" stroke="#C3CED3" stroke-width=".5" stroke-dasharray="2 2"/>`); continue; }
     if (x) { // bagian kedua kontainer 40' (bay pasangan): kerangka tipis berwarna tujuan
@@ -3086,13 +3086,20 @@ function svg3dBay(b, ev) {
     g += `<text x="${nx}" y="${ny}" font-size="${ct.rf && !doorF ? 9.4 : fr ? 9.6 : 10.8}" font-weight="800" text-anchor="middle" fill="#0B1620" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">${f(v, 1)}</text>`;
     const badge = is40 ? "40'" : '';
     if (badge) g += `<text x="${x0 + 2}" y="${y0 + 5.6}" font-size="4.8" font-weight="800" fill="${ed}" stroke="#fff" stroke-width="1.1" paint-order="stroke">${badge}</text>`;
-    const free = String(m.t || '').replace(DOORPH, ' ').trim().split(/\s+/).filter(t => t && !KW.test(t) && !SPEC[t.toUpperCase()])[0]; if (free && !ct.rf) g += `<text x="${x0 + 2}" y="${y0 + h - 1.8}" font-size="5" fill="#5A3B00" font-weight="800" stroke="#fff" stroke-width="1.1" paint-order="stroke">${esc(free.slice(0, 6))}</text>`;
-    if (has) { const kk = pillCodes(m.t, is40); if (kk.length) { const lab = kk.slice(0, 2).join('+'), pw = Math.min(W - (is40 ? 11 : 4), lab.length * 3.9 + 4), px = x0 + W - pw - 1.5, sc0 = SPEC[kk[0]]; g += `<rect x="${px.toFixed(1)}" y="${(y0 + 1.1).toFixed(1)}" width="${pw.toFixed(1)}" height="7.2" rx="1.4" fill="${sc0[0]}" stroke="#fff" stroke-width=".6"/><rect x="${(px + 1).toFixed(1)}" y="${(y0 + 7.8).toFixed(1)}" width="${(pw - 2).toFixed(1)}" height="1.3" fill="${sc0[1]}"/><text x="${(px + pw / 2).toFixed(1)}" y="${(y0 + 6.2).toFixed(1)}" font-size="5.6" font-weight="800" text-anchor="middle" fill="#fff" textLength="${(pw - 3).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(lab)}</text>`; } }
+    const free = String(m.t || '').replace(DOORPH, ' ').trim().split(/\s+/).filter(t => t && !KW.test(t) && !SPEC[t.toUpperCase()])[0];
+    if (has) { /* v129: identitas muatan ditulis di ruang antara on deck dan in hold, DG diberi panah */ const lk = c.n + (c.deck ? 'D' : 'H'), L = lane[lk] || (lane[lk] = { n: c.n, deck: c.deck, t: [], dg: [] }), pc0 = dgc ? dgParse(m.t).cls : '', idt = dgc ? 'DG' + (pc0 ? ' ' + pc0 : '') : free && !ct.rf ? free.slice(0, 7) : pillCodes(m.t, is40).filter(k => !['HC', 'RF', 'DG'].includes(k))[0] || '';
+      if (idt && !L.t.includes(idt)) L.t.push(idt); if (dgc) L.dg.push({ x: x0 + W / 2, y: c.deck ? yb : y0, lv: c.lv }); }
+    if (has) { const kk = pillCodes(m.t, is40).filter(k => k !== 'DG'); if (kk.length) { const lab = kk.slice(0, 2).join('+'), pw = Math.min(W - (is40 ? 11 : 4), lab.length * 3.9 + 4), px = x0 + W - pw - 1.5, sc0 = SPEC[kk[0]]; g += `<rect x="${px.toFixed(1)}" y="${(y0 + 1.1).toFixed(1)}" width="${pw.toFixed(1)}" height="7.2" rx="1.4" fill="${sc0[0]}" stroke="#fff" stroke-width=".6"/><rect x="${(px + 1).toFixed(1)}" y="${(y0 + 7.8).toFixed(1)}" width="${(pw - 2).toFixed(1)}" height="1.3" fill="${sc0[1]}"/><text x="${(px + pw / 2).toFixed(1)}" y="${(y0 + 6.2).toFixed(1)}" font-size="5.6" font-weight="800" text-anchor="middle" fill="#fff" textLength="${(pw - 3).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(lab)}</text>`; } }
     if (has && m.d) { const pc = pCode(m.d); if (pc) g += `<text x="${x0 + W - 1.5}" y="${y0 + h - 1.6}" font-size="5.8" text-anchor="end" font-weight="800" fill="#10202B" stroke="#fff" stroke-width="1.1" paint-order="stroke">${esc(pc)}</text>`; }
     if (m.c && has && !ct.rf) g += `<circle cx="${x0 + W - 2.5}" cy="${y0 + 3}" r="2.6" fill="#FFC107" stroke="#5b4300" stroke-width=".5"/>`;
     front.push(g);
   }
   s += back.join('') + front.join('');
+  { const yL0 = yDB + 6, yL1 = yL0 + LN; let ar = '';
+    for (const L of Object.values(lane)) { if (!L.t.length) continue; const cx = xc(L.n), ty = L.deck ? yL0 + 6.4 : yL1 - 2.2, dg = L.dg.length > 0, txt = L.t.join('/');
+      ar += `<text x="${cx}" y="${ty}" font-size="5.9" font-weight="800" text-anchor="middle" style="fill:${dg ? '#B3151C' : '#3B2A00'}" textLength="${Math.min(W - 1.5, txt.length * 3.6).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(txt)}</text>`;
+      for (const d of L.dg) { const y1 = L.deck ? ty - 6 : ty + 1.2, y2 = L.deck ? d.y + 1.2 : d.y - 1.2; if (Math.abs(y2 - y1) < 2) continue; const dir = y2 < y1 ? 1 : -1; ar += `<path d="M${cx} ${y1} L${d.x} ${y2}" stroke="#B3151C" stroke-width=".9" fill="none"/><path d="M${d.x} ${y2} l-2.3 ${dir * 3.6} h4.6 z" style="fill:#B3151C"/>`; } }
+    s += ar; }
   const tg = Object.entries(tags).sort((a, c) => c[1] - a[1]).slice(0, 5).map(([k, v]) => k + (v > 1 ? '×' + v : '')).join(' · ');
   if (tg) { VH += 11; s += `<text x="${padL}" y="${VH - 3}" font-size="8" fill="#5A3B00" font-weight="700">Jenis: ${esc(tg)}</text>`; }
   return `<div class="bx3">${s.replace('@@VH@@', VH)}</svg></div>`;
@@ -12018,5 +12025,330 @@ function stays128() {
 { const _u = upd120; upd120 = function (dt) { _u.apply(this, arguments); try { if (!C128.hf) return; const o = C120 && C120.A && C120.A.find(a => a.k === 'off'), q = o && o.q[0];
   if (q && q.hflag) C128.hT = Math.max(C128.hT, 0.05 + 0.85 * Math.min(1, (q.e || 0) / q.d)); C128.hf.position.copy(C128.hA).lerp(C128.hB, 1 - C128.hT); C128.hf.position.y -= 0.35;
   const t = performance.now() / 1000; C128.hf.rotation.y = 0.25 * Math.sin(t * 2.2); } catch (e) {} }; }
+</script>
+<style id="v129css">/* v129: laporan selalu bertema terang (tema gelap perangkat tidak ikut), tabel kanan tidak terpotong, halaman 3D per bay */
+#rpt{--bg:#fff;--panel:#fff;--panel-2:#F4F7F7;--ink:#13222B;--muted:#4E6068;--line:#C9D3D2;--line-2:#E1E8E7;color-scheme:light;color:#13222B}
+#rpt svg text:not([fill]):not([style*="fill"]){fill:#13222B}
+#rpt .b3x{overflow:hidden;min-width:0}
+#rpt .b3x.v129full{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:start}
+#rpt .b3x.v129full>.v129c{min-width:0}
+#rpt .b3x table{max-width:100%}
+#rpt .dgn129{font:700 10px Arial;color:#7B0D1E;margin:3px 0;padding:3px 6px;border-left:4px solid #C0261E;background:#FFF4F4}
+#rpt .b129{display:flex;flex-direction:column;gap:6px}
+#rpt .p129{border:1.5px solid #0E6B62;border-radius:3px;background:#fff;overflow:hidden;break-inside:avoid}
+#rpt .h129{display:flex;align-items:center;gap:10px;background:#0E6B62;padding:2px 8px;font:700 12px Arial}
+#rpt .h129 b{font-size:16px;color:#fff;letter-spacing:.3px}
+#rpt .h129 span{color:#FFE08A}
+#rpt .h129 i{margin-left:auto;font-style:normal;color:#fff}
+#rpt .g129{display:grid;grid-template-columns:minmax(0,1fr) 205px;gap:0}
+#rpt .d129{padding:2px 4px;min-width:0;display:flex;align-items:center;justify-content:center}
+#rpt .d129 svg{display:block;max-width:100%}
+#rpt .i129{border-left:1px solid #C9D3D2;padding:4px 6px;font:10px/1.3 Arial;color:#13222B;background:#FAFCFC}
+#rpt .i129 h5{margin:4px 0 2px;font:700 10px Arial;color:#0E6B62;text-transform:uppercase;letter-spacing:.3px}
+#rpt .i129 table{width:100%;border-collapse:collapse}
+#rpt .i129 td{padding:0 2px;font-size:10px;color:#13222B}
+#rpt .i129 td:last-child{text-align:right;font-weight:700}
+#rpt .i129 .pd{display:inline-block;width:9px;height:9px;border:1px solid #0006;vertical-align:-1px;margin-right:3px}
+#rpt .i129 .al{color:#B3151C;font-weight:700}
+#rpt .i129 .ok{color:#1C7F47}
+#rpt .l129{font:9.5px/1.35 Arial;color:#24343C;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 12px}
+#rpt .l129 b{color:#13222B}
+#rpt .l129 .pl{display:inline-block;background:#fff;color:#000;border:1.4px solid #000;font:800 9px Arial;padding:0 3px}
+</style>
+<script>/* ====== v129: laporan Bay Plan 3D ======
+   1) Judul bay: aturan CSS lama "svg text{fill:var(--ink)}" menimpa warna putih tulisan judul (judul hijau tua jadi tulisan gelap)
+      dan pada tema gelap perangkat semua tulisan laporan jadi terang di atas kertas putih. Laporan kini selalu tema terang
+      dan warna tulisan yang ditulis di gambar (fill="…") dipasang sebagai style agar tidak tertimpa.
+   2) Kotak tabel tujuan/manifest selebar halaman (dua kolom), tabel dikecilkan otomatis bila masih melebihi kotak (tidak terpotong),
+      tidak ada lagi ruang kosong di bawah Bay 31-33.
+   3) Rincian posisi DG (tulisan panjang) diganti catatan singkat; di gambar bay DG = kotak merah tebal + panah dari ruang identitas.
+   4) Halaman baru 17: Bay Plan 3D per bay (2 bay per halaman; ada 40' = 3 kotak: bay ganjil depan, bay genap 40', bay ganjil belakang). */
+(function () {
+  const EP = typeof EXP_PAGES !== 'undefined' ? EXP_PAGES : null;
+  if (EP && !EP.find(p => p.id === 17)) { const i = EP.findIndex(p => p.id === 11); EP.splice(i >= 0 ? i + 1 : 1, 0, { id: 17, t: 'Bay Plan 3D per bay: kontainer SPIL, 2 bay per halaman (ada 40\' = 3 kotak)', o: 'p' }); }
+  { const _ec = expCfg; expCfg = function () { const e = _ec.apply(this, arguments); if (e && !e.v129) { e.v129 = 1; if (Array.isArray(e.sel) && !e.sel.includes(17)) e.sel.push(17); } return e; }; }
+  try { renderExportCard(); } catch (e) {}
+
+  /* ---------- warna tulisan SVG di laporan ---------- */
+  function fixSvgText(root) {
+    (root || document).querySelectorAll('#rpt svg text[fill], #rpt svg tspan[fill]').forEach(t => { const f = t.getAttribute('fill'); if (f && !t.style.fill) t.style.fill = f; });
+  }
+  /* ---------- tabel di kotak kanan: kecilkan bila melebihi lebar ---------- */
+  function fitTables() {
+    document.querySelectorAll('#rpt .b3x table').forEach(tb => {
+      const box = tb.parentElement; if (!box) return; tb.style.fontSize = ''; tb.querySelectorAll('td,th').forEach(c => { c.style.fontSize = ''; c.style.padding = ''; });
+      let fs = parseFloat(getComputedStyle(tb.querySelector('td,th') || tb).fontSize) || 10, guard = 0;
+      while (tb.scrollWidth > box.clientWidth + 0.5 && fs > 6 && guard++ < 14) { fs -= 0.5; tb.querySelectorAll('td,th').forEach(c => { c.style.setProperty('font-size', fs + 'px', 'important'); c.style.padding = '0 2px'; }); }
+    });
+  }
+  /* ---------- kotak tabel selebar halaman (tanpa ruang kosong di bawah kartu terakhir) ---------- */
+  function fitFull(bx) {
+    const g = bx.querySelector('.b3g'), x = g && g.querySelector('.b3x.v129full'); if (!x) return;
+    const bd = bx.parentElement, cs = getComputedStyle(bd), aw = bd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = bd.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const inner = bx.firstElementChild, nw0 = +bx.dataset.nw, cands = [];
+    inner.style.transform = ''; inner.style.width = nw0 + 'px'; const gw = g.offsetWidth || nw0; for (let c = 2; c <= 7; c++) if ((gw - 5 * (c - 1)) / c >= 150) cands.push(c);
+    const apply = c => { g.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`; x.style.gridColumn = '1 / -1'; inner.style.transform = ''; inner.style.marginLeft = '0'; inner.style.width = nw0 + 'px'; fitTables(); return inner.scrollHeight; };
+    let best = null; for (const c of cands) { const h = apply(c), sc = Math.min(aw / nw0, ah / h, 1.6), fill = (nw0 * sc) * (h * sc) / (aw * ah), score = sc * (0.6 + 0.4 * fill); if (!best || score > best.score + 1e-4) best = { c, sc, score }; }
+    if (!best) return; apply(best.c); inner.style.transform = 'scale(' + best.sc + ')'; inner.style.marginLeft = Math.max(0, (aw - nw0 * best.sc) / 2) + 'px'; bx.dataset.sc = best.sc.toFixed(3); bx.dataset.cols = best.c;
+  }
+  { const _fp = fitPages; fitPages = function () { try { fixSvgText(); } catch (e) {} const r = _fp.apply(this, arguments); try { document.querySelectorAll('#rpt .fitbox').forEach(fitFull); fitTables(); } catch (e) {} return r; }; }
+
+  /* ---------- halaman Bay Plan 3D: tabel penuh di bawah, DG singkat ---------- */
+  const dgShort = h => { let n = 0; h = h.replace(/<div class="cgl"><b>DG · [^<]*<\/b>[^<]*<\/div>/g, m => { const k = /\((\d+)\):/.exec(m); n += k ? +k[1] : 0; return ''; });
+    return n ? h.replace(/(<div class="cgl">|<\/div>\s*$)/, m0 => `<div class="dgn129">DG ${n} box: ditandai kotak merah tebal dan panah merah di gambar bay (kode kelas di ruang identitas antara on deck dan in hold).</div>` + m0) : h; };
+  { const _pb = pBay3D; pBay3D = function (o) {
+    const out = _pb.apply(this, arguments);
+    return out.map(h => { h = dgShort(h);
+      // kotak kanan (tabel tujuan + tanda tangan) dijadikan selebar halaman, isi dua kolom
+      return h.replace(/<div class="b3x" style="grid-column:span \d+">([\s\S]*?)(<div class="sg2">[\s\S]*?<\/div><\/div>)<\/div>/, (m, inner, sg) => {
+        const cut = inner.indexOf('<table class="dt"><tr><th rowspan="2">ASAL'), a = cut > 0 ? inner.slice(0, cut) : inner, b = cut > 0 ? inner.slice(cut) : '';
+        return `<div class="b3x v129full" style="grid-column:1 / -1"><div class="v129c">${a}</div><div class="v129c">${b}${sg}</div></div>`; });
+    });
+  }; }
+
+  /* ================= halaman 17: Bay Plan 3D per bay ================= */
+  const SP = { body: '#2E9E4F', side: '#22813E', top: '#5DBB78', mt: '#6FCB86', mtSide: '#52AE69', mtTop: '#9ADDAB', rf: '#EEF2F3', rfSide: '#C9D2D6', rfTop: '#FFFFFF', fr: '#5B7A99', frSide: '#48627C', frTop: '#7E9AB5' };
+  const lum = hex => { const n = parseInt(String(hex).replace('#', ''), 16); if (!(n >= 0)) return 0.5; return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const fx = v => (Math.round(v * 10) / 10).toString();
+  function alarmCells() { const M = {}; try { const act = S.rkAct || {}; for (const x of rkEval()) { if (!(x.lv >= 3) || !Array.isArray(x.cells)) continue; const a = act[x.id] || {}; if (a.act) continue; for (const k of x.cells) (M[k] = M[k] || []).push({ lv: x.lv, t: x.title || x.name || '' }); } } catch (e) {} return M; }
+  function typeCode(ct, is40, mt) {
+    const sz = is40 ? "40'" : ct.f21 ? "21'" : "20'";
+    if (ct.ftmt) return { a: (is40 ? "40'" : "20'") + 'FT', b: 'MT' + (ct.mtN > 1 ? ' ×' + ct.mtN : '') };
+    if (ct.fr) return { a: sz + 'FT', b: ct.eks ? 'EKS' : ct.truk ? 'TRUK' : ct.part ? 'SP' : mt ? 'MT' : '' };
+    if (ct.iso) return { a: sz + 'ISO', b: '' };
+    if (ct.rf) return { a: sz + 'RFHC', b: '' };
+    if (ct.off) return { a: sz + 'OFC', b: '' };
+    if (ct.od) return { a: sz + 'OD', b: '' };
+    return { a: sz + (is40 || ct.hc ? 'HC' : 'DC'), b: '' };
+  }
+  function pairCells(A, B) { // sel 40' (bay genap) dari dua bay ganjil
+    const SL = {}; for (const sl of R.cargo.slots) SL[sl.cell] = sl;
+    const is40 = c => { const v = S.slots[c.cell], sl = SL[c.cell]; return typeof v === 'number' && v > 0 && !!sl && sl.size === 40; };
+    const pos = new Map(), key = c => (c.deck ? 1 : 0) + '|' + c.lv + '|' + c.n;
+    for (const c of [...A.cells, ...B.cells]) { const k = key(c), cur = pos.get(k); if (!cur) pos.set(k, Object.assign({}, c, { alt: [c.cell] })); else { cur.alt.push(c.cell); if (is40(c) && !is40(cur)) { const alt = cur.alt; pos.set(k, Object.assign({}, c, { alt })); } } }
+    return [...pos.values()];
+  }
+  /* gambar satu bay sebagai SVG perspektif (dilihat dari belakang ke depan) */
+  function bayPanel(b, ev, opt) {
+    ensureMeta(); const SL = {}; for (const sl of R.cargo.slots) SL[sl.cell] = sl;
+    let bm, num, L; const AL = opt.al;
+    if (ev) { const A = bayModel(ev.a), B = bayModel(ev.b); num = String((+A.num + +B.num) / 2).padStart(2, '0'); bm = { num, name: 'BAY ' + num, cells: pairCells(A, B) }; L = 12.19; }
+    else { bm = bayModel(b); num = bm.num; bm.cells.forEach(c => { c.alt = [c.cell]; }); L = 6.06; }
+    const isB3133 = num === '31' || num === '32' || num === '33', blockedRow = { '33': { O5: 'GENSET', O1: 'MANHOLE E/R' } }[num] || {};
+    const kind = c => { const m = S.meta[c.cell] || {}, v = S.slots[c.cell], has = typeof v === 'number' && v > 0, sl = SL[c.cell], is40 = !!(has && sl && sl.size === 40), ct0 = cType(m.t, m.c), ct = is40 ? Object.assign({}, ct0, { hc: true }) : ct0;
+      if (ev) return is40 ? { m, v, has: true, ct, is40 } : { m, v, has: false, ct, is40: false };
+      if (is40 || v === 'X') return { m, v, has: false, gh: true, ct, is40: false }; return { m, v, has, ct, is40 }; };
+    const cells = bm.cells.map(c => Object.assign(c, { K: kind(c) })), dMin = Math.min(...cells.filter(c => c.deck).map(c => c.lv)); if (isFinite(dMin) && dMin > 0) cells.forEach(c => { if (c.deck) c.lv -= dMin; });
+    const deck = cells.filter(c => c.deck), hold = cells.filter(c => !c.deck);
+    const nLv = a => a.length ? Math.max(...a.map(c => c.lv)) + 1 : 0, loadedTop = a => Math.max(0, ...a.filter(c => c.K.has || c.K.gh).map(c => c.lv + 1));
+    const dLv = Math.min(nLv(deck), Math.max(1, loadedTop(deck) + 1)), hLv = nLv(hold);
+    const lvH = (arr, n) => Array.from({ length: n }, (_, k) => arr.some(c => c.lv === k && c.K.has && c.K.ct.hc) ? 2.9 : 2.59), cum = a => { const r = [0]; a.forEach(x => r.push(r[r.length - 1] + x)); return r; };
+    const dC = cum(lvH(deck, dLv)), hC = cum(lvH(hold, hLv));
+    const maxZ = Math.max(4, ...cells.map(c => Math.abs(c.tcg))) + 1.22, S0 = opt.S, D0 = 30, pad = 30, laneH = 22;
+    const els = { bg: [], mid: [], fg: [], ann: [] }; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    const mkSec = (top, oy) => ({ cy: top + 3.2, oy });
+    const P = (sec, z, y, d) => { const k = D0 / (D0 + d), x = z * S0 * k, yy = sec.oy + (sec.cy - y) * S0 * k; if (x < minX) minX = x; if (x > maxX) maxX = x; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy; return [x, yy]; };
+    const poly = (pts, st) => `<polygon points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" ${st}/>`;
+    const line = (a, b, st) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" ${st}/>`;
+    const txt = (x, y, t, st) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${st}>${t}</text>`;
+    const callouts = [], info = { dg: [], sp: [], al: [], pod: {}, codes: {}, od: { n: 0, w: 0 }, ih: { n: 0, w: 0 }, eq: [] };
+
+    /* ---- satu kontainer ---- */
+    function box(sec, c, y0, hgt) {
+      const K = c.K, { m, v, ct, is40 } = K, zl = c.tcg - 1.22, zr = c.tcg + 1.22, yt = y0 + hgt, len = L, out = [], mt = K.has && isMtCell(c.cell);
+      const pal = ct.rf ? [SP.rf, SP.rfSide, SP.rfTop] : ct.fr || ct.ftmt ? [SP.fr, SP.frSide, SP.frTop] : mt ? [SP.mt, SP.mtSide, SP.mtTop] : [SP.body, SP.side, SP.top];
+      const dg = K.has && (/DG/i.test(m.t || '') || ct.dg), alm = [].concat(...(c.alt || [c.cell]).map(k => AL[k] || [])), edge = dg ? '#C0261E' : '#0F3D1E', ew = dg ? 2.4 : .6;
+      const f0 = [P(sec, zl, y0, 0), P(sec, zr, y0, 0), P(sec, zr, yt, 0), P(sec, zl, yt, 0)];
+      const tp = [P(sec, zl, yt, 0), P(sec, zr, yt, 0), P(sec, zr, yt, len), P(sec, zl, yt, len)];
+      const sideZ = zl > 0 ? zl : zr < 0 ? zr : null, sd = sideZ == null ? null : [P(sec, sideZ, y0, 0), P(sec, sideZ, yt, 0), P(sec, sideZ, yt, len), P(sec, sideZ, y0, len)];
+      if (ct.ftmt) { // flatrack kosong dilipat: pelat bertumpuk
+        const n = Math.max(1, ct.mtN || 1), uh = hgt / 4;
+        for (let i = 0; i < n; i++) { const b0 = y0 + i * uh, b1 = b0 + uh * .78, F = [P(sec, zl, b0, 0), P(sec, zr, b0, 0), P(sec, zr, b1, 0), P(sec, zl, b1, 0)], T = [P(sec, zl, b1, 0), P(sec, zr, b1, 0), P(sec, zr, b1, len), P(sec, zl, b1, len)];
+          if (sideZ != null) out.push(poly([P(sec, sideZ, b0, 0), P(sec, sideZ, b1, 0), P(sec, sideZ, b1, len), P(sec, sideZ, b0, len)], `fill="${pal[1]}" stroke="#1E2E3B" stroke-width=".4"`));
+          out.push(poly(T, `fill="${pal[2]}" stroke="#1E2E3B" stroke-width=".4"`), poly(F, `fill="${pal[0]}" stroke="${edge}" stroke-width="${ew}"`)); }
+      } else if (ct.fr) { // flatrack bermuatan: lantai + dinding ujung
+        const fl = y0 + 0.42, F = [P(sec, zl, y0, 0), P(sec, zr, y0, 0), P(sec, zr, fl, 0), P(sec, zl, fl, 0)], T = [P(sec, zl, fl, 0), P(sec, zr, fl, 0), P(sec, zr, fl, len), P(sec, zl, fl, len)];
+        out.push(poly([P(sec, zl, y0, len), P(sec, zr, y0, len), P(sec, zr, yt, len), P(sec, zl, yt, len)], `fill="${pal[0]}" fill-opacity=".55" stroke="#1E2E3B" stroke-width=".4"`));
+        if (sideZ != null) out.push(poly([P(sec, sideZ, y0, 0), P(sec, sideZ, fl, 0), P(sec, sideZ, fl, len), P(sec, sideZ, y0, len)], `fill="${pal[1]}" stroke="#1E2E3B" stroke-width=".4"`));
+        out.push(poly(T, `fill="${pal[2]}" stroke="#1E2E3B" stroke-width=".4"`));
+        const cz0 = zl + .25, cz1 = zr - .25, ch = ct.eks ? 2.0 : ct.truk ? 1.9 : 1.5, cc = ct.eks ? '#E3B23C' : ct.truk ? '#9AA5AB' : '#B8905A', ox = ct.ftl ? .35 : 0;
+        out.push(poly([P(sec, cz0 - ox, fl + ch, .5), P(sec, cz1 + ox, fl + ch, .5), P(sec, cz1 + ox, fl + ch, len - .5), P(sec, cz0 - ox, fl + ch, len - .5)], `fill="${cc}" stroke="#13222B" stroke-width=".4"`));
+        out.push(poly([P(sec, cz0 - ox, fl, .5), P(sec, cz1 + ox, fl, .5), P(sec, cz1 + ox, fl + ch, .5), P(sec, cz0 - ox, fl + ch, .5)], `fill="${cc}" stroke="#13222B" stroke-width=".5"`));
+        out.push(poly(F, `fill="${pal[0]}" stroke="${edge}" stroke-width="${ew}"`));
+        for (const zz of [zl, zr - .22]) out.push(poly([P(sec, zz, y0, 0), P(sec, zz + .22, y0, 0), P(sec, zz + .22, yt, 0), P(sec, zz, yt, 0)], `fill="${pal[1]}" stroke="${edge}" stroke-width="${ew * .7}"`));
+        if (ct.ftl) out.push(line(P(sec, zl - .35, fl, .5), P(sec, zl - .35, fl + ch, .5), 'stroke="#E02424" stroke-width="1.2" stroke-dasharray="2 1.5"'), line(P(sec, zr + .35, fl, .5), P(sec, zr + .35, fl + ch, .5), 'stroke="#E02424" stroke-width="1.2" stroke-dasharray="2 1.5"'));
+      } else {
+        if (sd) { out.push(poly(sd, `fill="${pal[1]}" stroke="#0F3D1E" stroke-width=".4"`));
+          if (!ct.rf && !ct.iso && !ct.off) { // pita putih + huruf SPIL merah di dinding samping (seperti 3D virtual)
+            const dd = len - 1.0, b = [P(sec, sideZ, y0 + .15, dd), P(sec, sideZ, yt - .15, dd), P(sec, sideZ, yt - .15, dd - .45), P(sec, sideZ, y0 + .15, dd - .45)];
+            out.push(poly(b, 'fill="#F4F4F4" stroke="none"'));
+            const cx0 = (b[0][0] + b[3][0]) / 2, ya = (b[1][1] + b[2][1]) / 2, yb = (b[0][1] + b[3][1]) / 2, fs = Math.max(2.2, (yb - ya) / 5.2);
+            ['S', 'P', 'I', 'L'].forEach((ch, k) => out.push(txt(cx0, ya + (yb - ya) * (0.2 + 0.22 * k) + fs * .35, ch, `font-size="${fs.toFixed(1)}" font-weight="700" text-anchor="middle" font-family="Georgia,serif" style="fill:#B3151C"`))); } }
+        out.push(poly(tp, `fill="${pal[2]}" stroke="#0F3D1E" stroke-width=".4"`));
+        out.push(poly(f0, `fill="${pal[0]}" stroke="${edge}" stroke-width="${ew}"`));
+        const fw = f0[1][0] - f0[0][0], fh = f0[0][1] - f0[3][1], fxl = f0[0][0], fyt = f0[3][1], doorF = ct.rf && ct.dir ? ct.dir === 'aft' : c.deck;
+        if (ct.iso) out.push(`<circle cx="${(fxl + fw / 2).toFixed(1)}" cy="${(fyt + fh / 2).toFixed(1)}" r="${(Math.min(fw, fh) * .42).toFixed(1)}" fill="#E3E8EA" stroke="#5b6b73" stroke-width=".8"/>`);
+        else if (ct.rf && !doorF) out.push(`<rect x="${(fxl + fw * .06).toFixed(1)}" y="${(fyt + fh * .08).toFixed(1)}" width="${(fw * .4).toFixed(1)}" height="${(fh * .84).toFixed(1)}" fill="#8A969C" stroke="#13222B" stroke-width=".4"/><circle cx="${(fxl + fw * .26).toFixed(1)}" cy="${(fyt + fh * .35).toFixed(1)}" r="${(fw * .13).toFixed(1)}" fill="#2B3338" stroke="#13222B" stroke-width=".4"/>`);
+        else if (doorF) { let dl = `M${(fxl + fw / 2).toFixed(1)} ${(fyt + 1).toFixed(1)}V${(fyt + fh - 1).toFixed(1)}`; for (const t of [.14, .33, .67, .86]) dl += `M${(fxl + fw * t).toFixed(1)} ${(fyt + fh * .06).toFixed(1)}V${(fyt + fh * .94).toFixed(1)}`; out.push(`<path d="${dl}" stroke="#0F3D1E" stroke-width=".55" opacity=".75"/>`); }
+        else { let dl = ''; for (let k = 1; k < 6; k++) dl += `M${(fxl + fw * k / 6).toFixed(1)} ${(fyt + 1).toFixed(1)}V${(fyt + fh - 1).toFixed(1)}`; out.push(`<path d="${dl}" stroke="#0F3D1E" stroke-width=".35" opacity=".45"/>`); }
+        if (ct.od || ct.kayu) out.push(`<g style="fill:#7A4B1E">${[.25, .5, .75].map(t => `<circle cx="${(fxl + fw * t).toFixed(1)}" cy="${(fyt + fh * .8).toFixed(1)}" r="${(fw * .09).toFixed(1)}"/>`).join('')}</g>`);
+      }
+      // sudut (corner casting)
+      out.push(f0.map(p => `<rect x="${(p[0] - 1.1).toFixed(1)}" y="${(p[1] - 1.1).toFixed(1)}" width="2.2" height="2.2" style="fill:#1B1F22"/>`).join(''));
+      // pelat kode di sisi kanan muka yang menghadap pembaca (pengganti nomor seri)
+      const fw = f0[1][0] - f0[0][0], fh = f0[0][1] - f0[3][1], fxl = f0[0][0], fyt = f0[3][1], code = typeCode(ct, is40, mt), pw = fw * .74, px = fxl + fw - pw - fw * .05;
+      const lines = [code.a, (code.b ? code.b + ' ' : '') + fmt1(v) + 't'].filter(Boolean), ph = Math.min(fh * (ct.ftmt ? .9 : .56), fh - 2), py = ct.ftmt ? fyt + (fh - ph) / 2 : fyt + fh * .07, lh = ph / lines.length;
+      out.push(`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx=".8" style="fill:#FFFFFF;stroke:#000;stroke-width:.5"/>`);
+      lines.forEach((t, k) => { const fs = Math.min(lh * .82, pw / Math.max(3, t.length) * 1.7); out.push(`<text x="${(px + pw / 2).toFixed(1)}" y="${(py + lh * (k + .5) + fs * .36).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="800" text-anchor="middle" font-family="Arial" textLength="${Math.min(pw - 1.2, t.length * fs * .62).toFixed(1)}" lengthAdjust="spacingAndGlyphs" style="fill:#000">${esc(t)}</text>`); });
+      // pita tujuan (warna tujuan + kode pelabuhan)
+      if (m.d && !ct.ftmt) { const dc = dcol(m.d), pc = pCode(m.d) || '', bh = Math.max(3.4, fh * .2), by = fyt + fh - bh - fh * .05; out.push(`<rect x="${(fxl + fw * .05).toFixed(1)}" y="${by.toFixed(1)}" width="${(fw * .9).toFixed(1)}" height="${bh.toFixed(1)}" style="fill:${dc};stroke:#000;stroke-width:.4"/>`);
+        if (pc) out.push(`<text x="${(fxl + fw / 2).toFixed(1)}" y="${(by + bh * .78).toFixed(1)}" font-size="${(bh * .86).toFixed(1)}" font-weight="800" text-anchor="middle" font-family="Arial" style="fill:${lum(dc) > .55 ? '#000' : '#fff'}">${esc(pc)}</text>`); }
+      // DG: plakat belah ketupat + panah komentar
+      if (dg) { const cls = dgParse(m.t).cls, r0 = Math.max(2.6, fw * .16), cx0 = fxl + fw * .17, cy0 = fyt + fh * .62; out.push(`<path d="M${cx0.toFixed(1)} ${(cy0 - r0).toFixed(1)}l${r0.toFixed(1)} ${r0.toFixed(1)}l${(-r0).toFixed(1)} ${r0.toFixed(1)}l${(-r0).toFixed(1)} ${(-r0).toFixed(1)}z" style="fill:#fff;stroke:#C0261E;stroke-width:.8"/><text x="${cx0.toFixed(1)}" y="${(cy0 + r0 * .35).toFixed(1)}" font-size="${(r0 * .95).toFixed(1)}" font-weight="800" text-anchor="middle" style="fill:#C0261E">${esc(cls || '!')}</text>`);
+        callouts.push({ x: f0[1][0], y: (f0[1][1] + f0[2][1]) / 2, t: 'DG' + (cls ? ' ' + cls : ''), c: '#C0261E' }); info.dg.push(`${rowNo(c.row)}/${c.tier}${cls ? ' kls ' + cls : ''} · ${fmt1(v)} t`); }
+      // peringatan L3+ yang belum ditindak: tanda silang
+      if (alm.length) { const lv = Math.max(...alm.map(a => a.lv)); out.push(`<path d="M${(fxl - 1).toFixed(1)} ${(fyt - 1).toFixed(1)}L${(fxl + fw + 1).toFixed(1)} ${(fyt + fh + 1).toFixed(1)}M${(fxl + fw + 1).toFixed(1)} ${(fyt - 1).toFixed(1)}L${(fxl - 1).toFixed(1)} ${(fyt + fh + 1).toFixed(1)}" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".9"/><path d="M${(fxl - 1).toFixed(1)} ${(fyt - 1).toFixed(1)}L${(fxl + fw + 1).toFixed(1)} ${(fyt + fh + 1).toFixed(1)}M${(fxl + fw + 1).toFixed(1)} ${(fyt - 1).toFixed(1)}L${(fxl - 1).toFixed(1)} ${(fyt + fh + 1).toFixed(1)}" stroke="${lv >= 5 ? '#000' : '#E00000'}" stroke-width="1.9" stroke-linecap="round"/>`);
+        callouts.push({ x: f0[1][0], y: (f0[1][1] + f0[2][1]) / 2 + 3, t: '✕ L' + lv, c: lv >= 5 ? '#000' : '#E00000' }); alm.forEach(a => { const s1 = `${rowNo(c.row)}/${c.tier} · L${a.lv} ${a.t}`; if (!info.al.includes(s1)) info.al.push(s1); }); }
+      const sp = pillCodes(m.t, is40).filter(k => !['HC', 'DG'].includes(k)); if (sp.length && !ct.rf) info.sp.push(`${rowNo(c.row)}/${c.tier} ${sp.join('+')}`);
+      info.codes[code.a + (code.b === 'MT' || /^MT/.test(code.b) ? ' MT' : mt ? ' (E)' : '')] = (info.codes[code.a + (code.b === 'MT' || /^MT/.test(code.b) ? ' MT' : mt ? ' (E)' : '')] || 0) + 1;
+      const pk = m.d || '–'; info.pod[pk] = info.pod[pk] || { n: 0, w: 0 }; info.pod[pk].n++; info.pod[pk].w += v; const sx = c.deck ? info.od : info.ih; sx.n++; sx.w += v;
+      return out.join('');
+    }
+    const fmt1 = v => f(v, 1);
+    /* ---- kerangka sel (kubus garis) + kode row/tier ---- */
+    function wire(sec, c, y0, hgt, ghost) {
+      const zl = c.tcg - 1.22, zr = c.tcg + 1.22, yt = y0 + hgt, A = [P(sec, zl, y0, 0), P(sec, zr, y0, 0), P(sec, zr, yt, 0), P(sec, zl, yt, 0)], B = [P(sec, zl, y0, L), P(sec, zr, y0, L), P(sec, zr, yt, L), P(sec, zl, yt, L)];
+      const st = ghost ? 'stroke="#2E9E4F" stroke-width=".55" stroke-dasharray="2.2 1.6" fill="none"' : 'stroke="#9FB0B8" stroke-width=".45" fill="none"';
+      let s = poly(B, st) + [0, 1, 2, 3].map(i => line(A[i], B[i], st)).join('') + poly(A, (ghost ? 'style="fill:#2E9E4F;fill-opacity:.07"' : 'style="fill:#fff;fill-opacity:.0"') + ' ' + st);
+      const cx = (A[0][0] + A[1][0]) / 2, cy = (A[0][1] + A[3][1]) / 2, fw = A[1][0] - A[0][0];
+      s += ghost ? txt(cx, cy + 2, "40'", `font-size="${(fw * .26).toFixed(1)}" font-weight="800" text-anchor="middle" style="fill:#1F6E37"`) : txt(cx, cy + 1.8, rowNo(c.row) + c.tier, `font-size="${(fw * .2).toFixed(1)}" text-anchor="middle" style="fill:#A3B3BA"`);
+      return s;
+    }
+    /* ---- susun bagian on deck ---- */
+    const dTop = dC[dLv] || 0, secD = mkSec(dTop, 0), bmD = deck.filter(c => c.lv < dLv);
+    const holdW = Math.max(...(hold.length ? hold : deck).map(c => Math.abs(c.tcg))) + 1.22 + .35, deckW = Math.max(...(deck.length ? deck : hold).map(c => Math.abs(c.tcg))) + 1.22;
+    // tutup palka (ponton) / geladak
+    const pT = 0, pB = -0.8, pw0 = isB3133 ? deckW + .6 : holdW + .2;
+    els.bg.push(poly([P(secD, -pw0, pT, 0), P(secD, pw0, pT, 0), P(secD, pw0, pT, L), P(secD, -pw0, pT, L)], `style="fill:${isB3133 ? '#1F5C46' : '#2E5B3C'}" stroke="#1B3626" stroke-width=".5"`));
+    els.bg.push(poly([P(secD, -pw0, pB, 0), P(secD, pw0, pB, 0), P(secD, pw0, pT, 0), P(secD, -pw0, pT, 0)], `style="fill:${isB3133 ? '#173F31' : '#264D33'}" stroke="#13261B" stroke-width=".5"`));
+    // garis dasar row di atas ponton + socket kuning
+    const rowsD = [...new Map(deck.map(c => [c.n, c])).values()];
+    for (const c of rowsD) { for (const zz of [c.tcg - 1.22, c.tcg + 1.22]) els.bg.push(line(P(secD, zz, pT, 0), P(secD, zz, pT, L), 'stroke="#E8EEF0" stroke-width=".6"'));
+      for (const zz of [c.tcg - 1.1, c.tcg + 1.1]) for (const dd of [.1, L - .1]) { const p = P(secD, zz, pT, dd); els.bg.push(`<rect x="${(p[0] - 1).toFixed(1)}" y="${(p[1] - .8).toFixed(1)}" width="2" height="1.6" style="fill:#F2C200"/>`); } }
+    // kubus garis tiap sel dek
+    const yD = c => dC[c.lv];
+    for (const c of bmD) { const bl = blockedRow[c.row] && c.lv === 0; if (bl) continue; if (!c.K.has) els.bg.push(wire(secD, c, yD(c), c.K.gh ? 2.59 : dC[c.lv + 1] - dC[c.lv], !!c.K.gh)); }
+    // genset & manhole Bay 33
+    for (const [row, nm] of Object.entries(blockedRow)) { const c = deck.find(q => q.row === row && q.lv === 0); if (!c) continue; const zl = c.tcg - 1.15, zr = c.tcg + 1.15;
+      if (nm === 'GENSET') { const h = 2.59 * .7, Fr = [P(secD, zl, 0, .3), P(secD, zr, 0, .3), P(secD, zr, h, .3), P(secD, zl, h, .3)];
+        els.mid.push(poly([P(secD, zl, h, .3), P(secD, zr, h, .3), P(secD, zr, h, L * .75), P(secD, zl, h, L * .75)], 'style="fill:#5AA0D0" stroke="#13222B" stroke-width=".4"') + poly(Fr, 'style="fill:#2F7FB8" stroke="#13222B" stroke-width=".6"') + txt((Fr[0][0] + Fr[1][0]) / 2, (Fr[0][1] + Fr[3][1]) / 2 + 2, 'GENSET', `font-size="${((Fr[1][0] - Fr[0][0]) * .2).toFixed(1)}" font-weight="800" text-anchor="middle" style="fill:#fff"`));
+        info.eq.push('Genset row 05 (tidak bisa dimuat)'); }
+      else { const h = .6, Fr = [P(secD, zl + .4, 0, .5), P(secD, zr - .4, 0, .5), P(secD, zr - .4, h, .5), P(secD, zl + .4, h, .5)];
+        els.mid.push(poly([P(secD, zl + .4, h, .5), P(secD, zr - .4, h, .5), P(secD, zr - .4, h, 2), P(secD, zl + .4, h, 2)], 'style="fill:#C9CED1" stroke="#13222B" stroke-width=".4"') + poly(Fr, 'style="fill:#8A949A" stroke="#13222B" stroke-width=".5"') + txt((Fr[0][0] + Fr[1][0]) / 2, Fr[0][1] + 6, 'MANHOLE E/R', `font-size="${((Fr[1][0] - Fr[0][0]) * .16 + 1.5).toFixed(1)}" font-weight="700" text-anchor="middle" style="fill:#13222B"`));
+        info.eq.push('Manhole E/R row 01 (tidak bisa dimuat)'); } }
+    // stanchion di ujung palka (sisi luar row 07/08)
+    const pairIdx = LC.PAIRS.findIndex(p => p.includes(ev ? ev.a.name : bm.name)), first = !ev && LC.PAIRS[pairIdx] && LC.PAIRS[pairIdx][0] === bm.name;
+    const stD = isB3133 ? [] : ev ? [0, L] : first ? [L] : [0];
+    for (const dd of stD) for (const sg of [-1, 1]) { const z = sg * (deckW + .45), a = P(secD, z, pT, dd), b2 = P(secD, z, 5.6, dd), c2 = P(secD, sg * (deckW - .2), pT, dd);
+      els.mid.push(line(a, b2, 'stroke="#111" stroke-width="2.4"') + line(P(secD, z, 3.4, dd), c2, 'stroke="#111" stroke-width="1"') + `<rect x="${(b2[0] - 1.6).toFixed(1)}" y="${(b2[1] - 1.2).toFixed(1)}" width="3.2" height="1.6" style="fill:#F2C200"/>`); }
+    if (stD.length) info.eq.push('Stanchion ujung palka ' + (stD.length === 2 ? 'depan & belakang' : stD[0] === 0 ? 'belakang (dekat pembaca)' : 'depan'));
+    // tangga dek (Bay 07 ke geladak Bay 01-03, Bay 33 ke poop deck)
+    const lad = (sec, z, dd, y0, h, lbl) => { const a = P(sec, z - .35, y0, dd), b = P(sec, z + .35, y0, dd), a2 = P(sec, z - .35, y0 + h, dd), b2 = P(sec, z + .35, y0 + h, dd); let s = line(a, a2, 'stroke="#E0A800" stroke-width="1.1"') + line(b, b2, 'stroke="#E0A800" stroke-width="1.1"'); for (let k = 1; k < 9; k++) { const t = k / 9; s += line([a[0] + (a2[0] - a[0]) * t, a[1] + (a2[1] - a[1]) * t], [b[0] + (b2[0] - b[0]) * t, b[1] + (b2[1] - b[1]) * t], 'stroke="#E0A800" stroke-width=".7"'); } if (lbl) s += txt((a2[0] + b2[0]) / 2, a2[1] - 2, lbl, 'font-size="5.2" font-weight="700" text-anchor="middle" style="fill:#7A5A00"'); return s; };
+    if (num === '07' && !ev) { for (const sg of [-1, 1]) els.mid.push(lad(secD, sg * (deckW + 1.3), L, pT, 2.6, sg > 0 ? 'TANGGA' : '')); info.eq.push('Tangga dek ke geladak Bay 01-03 (depan, kiri-kanan)'); }
+    if (num === '33' && !ev) { for (const sg of [-1, 1]) els.mid.push(lad(secD, sg * (deckW + 1.3), 0.2, pT, 2.8, sg > 0 ? 'TANGGA' : '')); info.eq.push('Tangga ke poop deck (belakang, kiri-kanan)'); }
+    // kontainer dek: luar ke dalam, bawah ke atas
+    const ordD = bmD.filter(c => c.K.has && !(blockedRow[c.row] && c.lv === 0)).sort((a, b) => Math.abs(b.tcg) - Math.abs(a.tcg) || a.lv - b.lv);
+    for (const c of ordD) els.fg.push(box(secD, c, yD(c), c.K.ct.hc ? 2.9 : 2.59));
+    // kode tier (kiri) & row (bawah) dek
+    const xL = Math.min(...[...deck, ...hold].map(c => c.tcg)) - 1.22;
+    for (let k = 0; k < dLv; k++) { const c = deck.find(q => q.lv === k); if (!c) continue; const p = P(secD, xL - .6, (dC[k] + dC[k + 1]) / 2, 0); els.ann.push(txt(p[0] - 4, p[1] + 3.5, String(c.tier), 'font-size="10" font-weight="800" text-anchor="end" style="fill:#13222B"')); }
+    let laneTop = -1e9; for (const c of rowsD) { const p = P(secD, c.tcg, pB, 0); laneTop = Math.max(laneTop, p[1]); }
+    for (const c of rowsD) { const p = P(secD, c.tcg, pB, 0); els.ann.push(txt(p[0], laneTop + 10, rowNo(c.row), 'font-size="9.5" font-weight="800" text-anchor="middle" style="fill:#13222B"')); }
+    /* ---- ruang identitas (antara on deck & in hold) ---- */
+    const yLane0 = laneTop + 13, yLane1 = yLane0 + laneH;
+    /* ---- bagian in hold ---- */
+    let holdOy = 0;
+    if (hold.length) {
+      const hTop = hC[hLv], tmp = mkSec(hTop, 0), pTop = (tmp.cy - hTop) * S0 * (D0 / (D0 + L)); holdOy = yLane1 + 6 - pTop; const secH = mkSec(hTop, holdOy);
+      const W0 = holdW, flo = 0, wallTop = hTop + .2;
+      els.bg.push(poly([P(secH, -W0, flo, L), P(secH, W0, flo, L), P(secH, W0, wallTop, L), P(secH, -W0, wallTop, L)], 'style="fill:#C4C9CC" stroke="#7D8489" stroke-width=".5"'));
+      els.bg.push(poly([P(secH, -W0, flo, 0), P(secH, -W0, flo, L), P(secH, -W0, wallTop, L), P(secH, -W0, wallTop, 0)], 'style="fill:#9EA4A8" stroke="#7D8489" stroke-width=".5"'));
+      els.bg.push(poly([P(secH, W0, flo, 0), P(secH, W0, flo, L), P(secH, W0, wallTop, L), P(secH, W0, wallTop, 0)], 'style="fill:#9EA4A8" stroke="#7D8489" stroke-width=".5"'));
+      els.bg.push(poly([P(secH, -W0, flo, 0), P(secH, W0, flo, 0), P(secH, W0, flo, L), P(secH, -W0, flo, L)], 'style="fill:#6B7176" stroke="#3E4449" stroke-width=".5"'));
+      const rowsH = new Map(); for (const c of hold) { const r = rowsH.get(c.n); if (!r || c.lv < r.lv) rowsH.set(c.n, c); }
+      const yH = c => hC[c.lv];
+      for (const [, c] of rowsH) { // pedestal bila dasar row lebih tinggi dari tank top
+        if (c.lv > 0) { const zl = c.tcg - 1.25, zr = c.tcg + 1.25, h = hC[c.lv]; els.bg.push(poly([P(secH, zl, h, 0), P(secH, zr, h, 0), P(secH, zr, h, L), P(secH, zl, h, L)], 'style="fill:#8C9398" stroke="#3E4449" stroke-width=".4"') + poly([P(secH, zl, 0, 0), P(secH, zr, 0, 0), P(secH, zr, h, 0), P(secH, zl, h, 0)], 'style="fill:#747B80" stroke="#3E4449" stroke-width=".5"')); }
+        const yb = yH(c); for (const zz of [c.tcg - 1.24, c.tcg + 1.24]) { els.bg.push(line(P(secH, zz, yb, 0), P(secH, zz, yb, L), 'stroke="#CFD4D8" stroke-width=".7"')); }
+        for (const zz of [c.tcg - 1.3, c.tcg + 1.3]) els.bg.push(line(P(secH, zz, yb, L), P(secH, zz, hTop, L), 'stroke="#3E4449" stroke-width="1"') + line(P(secH, zz, hTop - .5, L), P(secH, zz, hTop, L), 'stroke="#F2C200" stroke-width="1.4"'));
+      }
+      for (const c of hold) if (!c.K.has) els.bg.push(wire(secH, c, yH(c), c.K.gh ? 2.59 : hC[c.lv + 1] - hC[c.lv], !!c.K.gh));
+      // got palka & manhole + tangga (dari data InHold 3D)
+      const palk = typeof PALKA104 !== 'undefined' ? null : null; void palk;
+      try { for (const [pk, w] of Object.entries(typeof WELL125 !== 'undefined' ? WELL125 : {})) { if (ev || +w.bay !== +num) continue; for (const [rw, sd] of w.r) { const c = rowsH.get([...rowsH.keys()].find(n => +rowNo(rowsH.get(n).row) === rw)); if (!c) continue; const z = c.tcg + (sd === 'L' ? -.75 : .75), a = P(secH, z - .3, yH(c) + .02, .3), b = P(secH, z + .3, yH(c) + .02, .9);
+          els.mid.push(`<rect x="${Math.min(a[0], b[0]).toFixed(1)}" y="${Math.min(a[1], b[1]).toFixed(1)}" width="${Math.abs(b[0] - a[0]).toFixed(1)}" height="${Math.max(1.6, Math.abs(b[1] - a[1])).toFixed(1)}" style="fill:#1B1F22;stroke:#F28C28;stroke-width:.6"/>`); els.ann.push(txt((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 1.5, 'GOT', 'font-size="5" font-weight="800" text-anchor="middle" style="fill:#B85C00"')); info.eq.push('Got palka row ' + String(rw).padStart(2, '0') + (sd === 'L' ? ' kiri' : ' kanan') + ' belakang'); } } } catch (e) {}
+      try { for (const arr of Object.values(typeof MH125 !== 'undefined' ? MH125 : {})) for (const [bb, end, rw] of arr) { if (ev || +bb !== +num) continue; const c = rowsH.get([...rowsH.keys()].find(n => +rowNo(rowsH.get(n).row) === rw)); if (!c) continue; const dd = end === 'aft' ? .05 : L - .05, z = c.tcg + (c.tcg >= 0 ? .55 : -.55);
+          (end === 'aft' ? els.ann : els.mid).push(lad(secH, z, dd, 0, hTop + .2, '') + txt(P(secH, z, hTop + .2, dd)[0], P(secH, z, hTop + .2, dd)[1] - 2, 'MANHOLE', 'font-size="5.2" font-weight="800" text-anchor="middle" style="fill:#7A5A00"'));
+          info.eq.push('Manhole + tangga palka row ' + String(rw).padStart(2, '0') + ' ujung ' + (end === 'aft' ? 'belakang' : 'depan')); } } catch (e) {}
+      const ordH = hold.filter(c => c.K.has).sort((a, b) => Math.abs(b.tcg) - Math.abs(a.tcg) || a.lv - b.lv);
+      for (const c of ordH) els.fg.push(box(secH, c, yH(c), c.K.ct.hc ? 2.9 : 2.59));
+      for (let k = 0; k < hLv; k++) { const c = hold.find(q => q.lv === k); if (!c) continue; const p = P(secH, xL - .6, (hC[k] + hC[k + 1]) / 2, 0); els.ann.push(txt(p[0] - 4, p[1] + 3.5, String(c.tier).padStart(2, '0'), 'font-size="10" font-weight="800" text-anchor="end" style="fill:#13222B"')); }
+      let yb0 = -1e9; for (const [, c] of rowsH) yb0 = Math.max(yb0, P(secH, c.tcg, 0, 0)[1]); for (const [, c] of rowsH) { const p = P(secH, c.tcg, 0, 0); els.ann.push(txt(p[0], yb0 + 10, rowNo(c.row), 'font-size="9.5" font-weight="800" text-anchor="middle" style="fill:#13222B"')); }
+    } else { // Bay 31-33: kamar mesin
+      const a = P(secD, -deckW - .6, pB, 0), b = P(secD, deckW + .6, pB, 0); holdOy = yLane1 + 4;
+      els.bg.push(`<rect x="${a[0].toFixed(1)}" y="${holdOy.toFixed(1)}" width="${(b[0] - a[0]).toFixed(1)}" height="22" style="fill:#4A5560"/>`); els.ann.push(txt((a[0] + b[0]) / 2, holdOy + 14, 'KAMAR MESIN / CASING', 'font-size="8" text-anchor="middle" style="fill:#fff"'));
+      maxY = Math.max(maxY, holdOy + 24);
+    }
+    // ruang identitas: kotak + label + panah DG
+    const lx0 = minX - 4, lx1 = maxX + 4; els.bg.push(`<rect x="${lx0.toFixed(1)}" y="${yLane0.toFixed(1)}" width="${(lx1 - lx0).toFixed(1)}" height="${laneH}" style="fill:#FFFDF3;stroke:#B9AE7E;stroke-width:.6;stroke-dasharray:2.5 1.8"/>`);
+    els.ann.push(txt(lx0 + 2, yLane0 + 6.5, 'IDENTITAS MUATAN', 'font-size="5.2" font-weight="700" style="fill:#8A7A3A"'));
+    // label identitas per kolom row (on deck di atas, in hold di bawah)
+    const lab = {}; for (const c of cells) { if (!c.K.has) continue; const m = c.K.m, dg = /DG/i.test(m.t || '') || c.K.ct.dg, free = String(m.t || '').replace(DOORPH, ' ').trim().split(/\s+/).filter(t => t && !/^(HC|HQ|RF|REEFER|FR|FLAT|OD|OPEN|DG|21|40|TRUK|TRUCK|EKS|EXC|KAYU|LOG|ISO|ISOTANK|ISO-TANK|OFFICE|OFC|FT|FT-[A-Z0-9]+|FTMT\d?|FULL|EMPTY|MTY|MT|\d(\.\d)?)$/i.test(t) && !SPEC[t.toUpperCase()])[0];
+      const idt = dg ? 'DG' + (dgParse(m.t).cls ? ' ' + dgParse(m.t).cls : '') : free && !c.K.ct.rf ? free.slice(0, 8) : ''; if (!idt) continue; const k = c.n + (c.deck ? 'D' : 'H'), o = lab[k] || (lab[k] = { c, t: [], dg }); if (!o.t.includes(idt)) o.t.push(idt); o.dg = o.dg || dg; }
+    for (const o of Object.values(lab)) { const sec = o.c.deck ? secD : { cy: 0, oy: 0 }, zx = o.c.tcg * S0, ty = o.c.deck ? yLane0 + 9.5 : yLane1 - 3, t = o.t.join('/'), fw = 2.44 * S0;
+      els.ann.push(txt(zx, ty, esc(t), `font-size="${Math.min(7.5, fw / Math.max(3, t.length) * 1.75).toFixed(1)}" font-weight="800" text-anchor="middle" textLength="${Math.min(fw - 2, t.length * 4.6).toFixed(1)}" lengthAdjust="spacingAndGlyphs" style="fill:${o.dg ? '#B3151C' : '#3B2A00'}"`)); void sec; }
+    // panah komentar (DG / peringatan) ke kanan gambar
+    const cx1 = maxX + 10; callouts.sort((a, b) => a.y - b.y); let lastY = -1e9;
+    for (const q of callouts) { const ly = Math.max(q.y, lastY + 9); lastY = ly; els.ann.push(`<path d="M${(cx1 + 1).toFixed(1)} ${ly.toFixed(1)}L${(q.x + 3.5).toFixed(1)} ${q.y.toFixed(1)}" stroke="${q.c}" stroke-width=".9" fill="none"/><path d="M${(q.x + .6).toFixed(1)} ${q.y.toFixed(1)}l4.2 -2.2v4.4z" style="fill:${q.c}"/>` + `<rect x="${(cx1 + 1).toFixed(1)}" y="${(ly - 4.6).toFixed(1)}" width="${(q.t.length * 4.6 + 5).toFixed(1)}" height="8.4" rx="1.5" style="fill:#fff;stroke:${q.c};stroke-width:.8"/>` + txt(cx1 + 3.5, ly + 2.3, esc(q.t), `font-size="7" font-weight="800" style="fill:${q.c}"`)); maxX = Math.max(maxX, cx1 + q.t.length * 4.6 + 8); }
+    const x0 = Math.min(minX, lx0) - pad, y0 = minY - 8, w = Math.max(maxX, lx1) + 6 - x0, h = maxY + 16 - y0;
+    const svg = `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" style="height:${opt.H}px;width:auto;max-width:100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="BAY ${num}">${els.bg.join('')}${els.mid.join('')}${els.fg.join('')}${els.ann.join('')}</svg>`;
+    return { svg, info, num, L, ev: !!ev };
+  }
+  function infoHtml(r) {
+    const I = r.info, n = I.od.n + I.ih.n, w = I.od.w + I.ih.w, pods = Object.entries(I.pod);
+    const li = (a, cls, lim) => a.slice(0, lim || 6).map(x => `<div class="${cls || ''}">${esc(x)}</div>`).join('') + (a.length > (lim || 6) ? `<div>… +${a.length - (lim || 6)}</div>` : '');
+    return `<table><tr><td>On deck</td><td>${I.od.n} box · ${f(I.od.w, 1)} t</td></tr><tr><td>In hold</td><td>${I.ih.n} box · ${f(I.ih.w, 1)} t</td></tr><tr><td><b>Total</b></td><td>${n} box · ${f(w, 1)} t</td></tr></table>`
+      + (pods.length ? `<h5>Tujuan</h5><table>${pods.map(([d, o]) => `<tr><td><span class="pd" style="background:${d === '–' ? '#9AA5AB' : dcol(d)}"></span>${d === '–' ? 'belum ditandai' : esc(pCode(d) || d)}</td><td>${o.n} · ${f(o.w, 1)} t</td></tr>`).join('')}</table>` : '')
+      + (Object.keys(I.codes).length ? `<h5>Kode kontainer</h5><table>${Object.entries(I.codes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</table>` : '')
+      + (I.dg.length ? `<h5 style="color:#B3151C">DG (row/tier)</h5>${li(I.dg, 'al')}` : '')
+      + (I.sp.length ? `<h5>Muatan khusus</h5>${li(I.sp)}` : '')
+      + `<h5>Peringatan L3+ belum ditindak</h5>${I.al.length ? li(I.al, 'al', 5) : '<div class="ok">Tidak ada</div>'}`
+      + (I.eq.length ? `<h5>Perlengkapan di bay</h5>${li([...new Set(I.eq)], '', 6)}` : '');
+  }
+  function legend129() {
+    return `<div class="l129"><span>Pandangan dari belakang menghadap haluan (kiri = port, kanan = stbd). Kontainer SPIL hijau, empty hijau muda, reefer putih, flatrack biru abu.</span><span><span class="pl">40'HC</span> pelat kode di sisi kanan muka yang menghadap pembaca: ukuran + jenis (DC, HC, RFHC, FT, FT MT ×n lipat, ISO, OD) dan tonase; pita bawah = warna + kode tujuan.</span><span><b style="color:#C0261E">Kotak merah tebal + panah</b> = DG (angka kelas di plakat belah ketupat).</span><span><b style="color:#E00000">✕</b> = peringatan level 3 ke atas yang belum diisi tindak lanjutnya.</span><span>Garis tipis = posisi sel kosong (kode row+tier), garis putus hijau = posisi yang dipakai kontainer 40'.</span><span>Ruang krem antara on deck dan in hold = identitas muatan (kode barang / kelas DG).</span></div>`;
+  }
+  window.pBayPer129 = function (o) {
+    const Bm = {}; DATA.bays.forEach(b => { Bm[bnum(b.name)] = b; }); const AL = alarmCells(), pages = [];
+    const SL = {}; for (const sl of R.cargo.slots) SL[sl.cell] = sl;
+    for (const pr of LC.PAIRS) {
+      const A = Bm[bnum(pr[0])], B = Bm[bnum(pr[1])]; if (!A && !B) continue;
+      const has40 = [A, B].filter(Boolean).some(b => bayModel(b).cells.some(c => { const v = S.slots[c.cell], sl = SL[c.cell]; return typeof v === 'number' && v > 0 && sl && sl.size === 40; }));
+      const n = has40 && A && B ? 3 : (A && B ? 2 : 1), H = o === 'p' ? (n === 3 ? 276 : 430) : (n === 3 ? 400 : 470), opt = { al: AL, H, S: n === 3 ? 11 : 14 };
+      const list = []; if (A) list.push(bayPanel(A, null, opt)); if (has40 && A && B) list.push(bayPanel(null, { a: A, b: B }, opt)); if (B) list.push(bayPanel(B, null, opt));
+      const pan = list.map(r => `<div class="p129"><div class="h129"><b>BAY ${r.num}</b><span>${r.ev ? "40' · BAY " + bnum(A.name) + '–' + bnum(B.name) : "20' · bay ganjil"}</span><i>${r.info.od.n + r.info.ih.n} box · ${f(r.info.od.w + r.info.ih.w, 1)} t</i></div><div class="g129"><div class="d129">${r.svg}</div><div class="i129">${infoHtml(r)}</div></div></div>`).join('');
+      const wrap = o === 'p' ? `<div class="b129">${pan}</div>` : `<div class="b129" style="flex-direction:row">${pan.replace(/class="g129"/g, 'class="g129" style="grid-template-columns:1fr"')}</div>`;
+      pages.push(wrap + legend129());
+    }
+    return pages;
+  };
+  { const _rl = rptList; rptList = function () {
+    const out = _rl.apply(this, arguments); const E = expCfg(), p = EXP_PAGES.find(q => q.id === 17);
+    if (!p || !E.sel.includes(17) || pageOff(p)) return out;
+    const o = typeof oriOf === 'function' ? oriOf(p) : 'p'; let bs = []; try { CUR_O = o; bs = pBayPer129(o); } catch (e) { bs = [`<p style="color:#B42318">Halaman gagal dibuat: ${esc(e.message)}</p>`]; }
+    const items = bs.map((b, k) => ({ p, o, b, t: 'BAY PLAN 3D PER BAY' + (bs.length > 1 ? ' (' + (k + 1) + '/' + bs.length + ')' : '') }));
+    let at = -1; out.forEach((x, i) => { if (x.p && (x.p.id === 1 || x.p.id === 11)) at = i; });
+    out.splice(at + 1, 0, ...items); return out; }; }
+})();
 </script>
 </body></html>
