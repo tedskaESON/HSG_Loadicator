@@ -9855,9 +9855,9 @@ function hull101() {
 }
 /* ---------- draft mark (angka 10 cm tiap 20 cm) dan plimsoll mark ---------- */
 function dmTex101(top) { /* 0..top m, 256 px per m */
-  const ppm = 256; return canv101(160, Math.ceil(top * ppm), (g, w, h) => { g.fillStyle = '#fff'; g.textBaseline = 'bottom'; g.textAlign = 'left';
-    for (let d = 2; d <= Math.round(top * 10); d += 2) { const v = d / 10, y = h - v * ppm, full = d % 10 === 0; g.font = `bold ${Math.round(0.1 * ppm)}px Arial`;
-      g.fillText(full ? (v + 'M') : String(d % 10), 6, y + 1); } }); }
+  const ppm = 256; return canv101(320, Math.ceil(top * ppm), (g, w, h) => { g.fillStyle = '#fff'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)';
+    for (let d = 2; d <= Math.round(top * 10); d += 2) { const v = d / 10, y = h - v * ppm, full = d % 10 === 0; g.font = `bold ${Math.round((full ? 0.19 : 0.16) * ppm)}px Arial`; g.lineWidth = 5;
+      const t = full ? (v + 'M') : String(d % 10); g.strokeText(t, 8, y + 1); g.fillText(t, 8, y + 1); } }); }
 function marks101() {
   const THREE = V3.THREE; if (!THREE || V3.mk101) return; const D = HULL.D, LBP = S.params.lbp, LL = loadLines(), Ss = LL.S;
   const DM = new THREE.Group(); DM.userData.lay = 'dmark'; V3.inner.add(DM);
@@ -9866,20 +9866,21 @@ function marks101() {
   const put = (grp, mesh, x, y, sd, off) => { const hw = Math.max(0.3, hullSecHW(x, y)), hw2 = Math.max(0.3, hullSecHW(x + 1, y)), ang = Math.atan2(hw2 - hw, 1);
     mesh.position.set(x, y, sd * (hw + (off || 0.03))); mesh.rotation.y = sd > 0 ? -ang : Math.PI + ang; grp.add(mesh); };
   /* depan (dekat FP), tengah, buritan (dekat AP/rudder post), kedua sisi */
-  for (const [x, y0] of [[LBP - 1.2, 0.6], [LBP / 2 - 2.5, 0], [1.2, 2.6]]) for (const sd of [1, -1]) {
-    const h = top - y0, g = new THREE.PlaneGeometry(0.62, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / top + y0 / top);
+  for (const [x, y0] of [[LBP - 1.2, 0.6], [LBP / 2 - 3.8, 0], [1.2, 2.6]]) for (const sd of [1, -1]) {
+    const h = top - y0, g = new THREE.PlaneGeometry(1.24, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / top + y0 / top);
     put(DM, new THREE.Mesh(g, mat), x, y0 + h / 2, sd); }
   /* plimsoll mark di tengah kapal (ILLC 1966): garis geladak 300×25 mm, cincin Ø300 tebal 25 mm, garis 450 mm, garis muat 230 mm pada garis tegak 540 mm di depan pusat cincin */
-  const ppm = 300, SC = 2.2, W = 2.2 * SC, H = Math.max(1.6, D - Ss + 0.7), y0 = Ss - 0.7; /* v116d: tanda diperbesar ×2,2 agar terlihat di 3D; tinggi garis muat tetap sesungguhnya */
+  const ppm = 300, SC = 3.6, W = 2.2 * SC, H = Math.max(1.6, D - Ss + 0.7), y0 = Ss - 0.7; /* v116d: tanda diperbesar ×2,2 agar terlihat di 3D; tinggi garis muat tetap sesungguhnya */
   const tx = sd => canv101(Math.round(W * ppm), Math.round(H * ppm), (g, w, h) => { const Y = v => h - (v - y0) * ppm, X0 = v => (v + 0.75) * SC * ppm, X = v => sd > 0 ? X0(v) : w - X0(v), mm = v => v / 1000 * ppm * SC; g.fillStyle = '#fff'; g.strokeStyle = '#fff'; const fr = g.fillRect.bind(g); g.fillRect = (x, y, ww, hh) => fr(sd > 0 ? x : x - ww, y, ww, hh);
     const dy = Y(D); g.fillRect(X(-0.15), dy, mm(300), mm(25)); /* garis geladak, tepi atas = geladak */
     g.lineWidth = mm(25); g.beginPath(); g.arc(X(0), Y(Ss) + mm(12.5), mm(150) - mm(12.5), 0, Math.PI * 2); g.stroke();
     g.fillRect(X(-0.225), Y(Ss), mm(450), mm(25)); /* tepi atas = summer */
     g.font = `bold ${Math.round(mm(115))}px Arial`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('B', X(-0.2 * sd), Y(Ss) - mm(6)); g.fillText('K', X(0.2 * sd), Y(Ss) - mm(6));
     const xv = X(0.54); g.fillRect(xv - sd * mm(25), Y(LL.rows[0][2] + 0.03), mm(25), (LL.rows[0][2] - LL.rows[4][2] + 0.06) * ppm);
-    g.font = `bold ${Math.round(mm(80))}px Arial`; g.textBaseline = 'bottom';
+    g.font = `bold ${Math.round(Math.min(mm(80), 0.12 * ppm))}px Arial`; g.textBaseline = 'bottom';
     for (const [k, , v] of LL.rows) { const fwd = k === 'S' || k === 'T' || k === 'W'; const x0 = fwd ? xv : xv - sd * (mm(25) + mm(230)); g.fillRect(x0, Y(v), mm(230), mm(25)); g.textAlign = (fwd ? sd > 0 : sd < 0) ? 'left' : 'right'; g.fillText(k, fwd ? x0 + sd * mm(235) : x0 - sd * mm(5), Y(v) + mm(25)); } });
   for (const sd of [1, -1]) { const pm = new THREE.MeshBasicMaterial({ map: tx(sd), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pm); put(PL, m, LBP / 2 + (W / 2 - 0.75 * SC), y0 + H / 2, sd, 0.035); }
+  DM.traverse(o => { if (o.isMesh) o.renderOrder = 1; }); PL.traverse(o => { if (o.isMesh) o.renderOrder = 1; }); /* v125: digambar sesudah lambung agar tidak tertutup */
   if (V3.hullMat && V3.hullMat.userData.h101) V3.hullMat.userData.h101.uS.value = Ss;
   try { lay3Apply(); } catch (e) {}
 }
@@ -11745,6 +11746,31 @@ try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v) Object.assign(S121, v); 
 <script>
 /* ===== v122: ruang palka 3D. Lubang palka dibuka pada pelat main deck, lalu di dalamnya dibuat dinding dalam dan lantai tank top ===== */
 const C122 = { wall: 0x9EA4A8, rib: 0x7D8489, top: 0x6B7176, guide: 0x3E4449 };
+/* v125: sumur got & manhole (posisi dari permintaan Mas Eson, nomor row sesuai cell Bayplan) */
+const WELL125 = { '1': { bay: 3, r: [[2, 'L'], [3, 'R']], mir: 1 }, '2-B': { bay: 13, r: [[3, 'R'], [4, 'L']] }, '3-B': { bay: 23, r: [[3, 'R'], [4, 'L']] }, '4': { bay: 27, r: [[3, 'R'], [4, 'L']] } };
+const MH125 = { '1': [[3, 'aft', 1]], '2-B': [[13, 'aft', 1]], '2-A': [[7, 'fwd', 2]], '3-B': [[23, 'aft', 1]], '3-A': [[17, 'fwd', 2]], '4': [[27, 'fwd', 2]] };
+function txt125(t, w, h, o) { o = o || {}; const c = document.createElement('canvas'); c.width = Math.round(512 * w / h) > 1024 ? 1024 : Math.round(512 * w / h); c.height = Math.round(c.width * h / w); const g = c.getContext('2d');
+  if (o.bg) { g.fillStyle = o.bg; const r = c.height * 0.3; g.beginPath(); g.roundRect ? g.roundRect(2, 2, c.width - 4, c.height - 4, r) : g.rect(2, 2, c.width - 4, c.height - 4); g.fill(); }
+  g.font = `${o.w || 700} ${Math.round(c.height * (o.fs || 0.62))}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = o.fg || '#111'; g.fillText(t, c.width / 2, c.height / 2 + 1, c.width - 12);
+  const tx = new V3.THREE.CanvasTexture(c); tx.anisotropy = 4; return tx; }
+function well125(THREE, G, p) { const S = 0.6, d = 0.6, dk = new THREE.MeshStandardMaterial({ color: 0x3a3f43, roughness: 0.9, side: THREE.DoubleSide }), ye = new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 });
+  const W = new THREE.Group(); W.position.set(p.x, p.y, p.z); G.add(W);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ color: 0x0c0e10, polygonOffset: true, polygonOffsetFactor: -4 })); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.012; W.add(hole); /* bukaan sumur rata tank top */
+  for (const [x, z, sx, sz] of [[0, S / 2, S, 0.04], [0, -S / 2, S, 0.04], [S / 2, 0, 0.04, S], [-S / 2, 0, 0.04, S]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, d, sz), dk); m.position.set(x, -d / 2, z); W.add(m);
+    const e = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.04, 0.02, sz + 0.04), ye); e.position.set(x, 0.012, z); W.add(e); }
+  const bt = new THREE.Mesh(new THREE.BoxGeometry(S, 0.04, S), dk); bt.position.y = -d; W.add(bt); /* dasar sumur: 60 × 60 × 60 cm */
+  for (let i = -2; i <= 2; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, S - 0.06), dk); b.position.set(i * 0.11, 0.004, 0); W.add(b); } /* kisi penutup */
+  const am = new THREE.MeshStandardMaterial({ color: 0xFF5A1F, roughness: 0.45, emissive: 0x331000 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 16), am); cone.rotation.x = Math.PI; cone.position.y = 1.05; W.add(cone);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 10), am); sh.position.y = 1.6; W.add(sh); /* tanda panah ke bawah */
+  const lb = new THREE.Sprite(new THREE.SpriteMaterial({ map: txt125('Got Palka', 3.2, 0.8, { bg: 'rgba(255,255,255,.95)', fg: '#1b1b1b' }), transparent: true })); lb.scale.set(1.6, 0.4, 1); lb.position.y = 2.25; W.add(lb); }
+function manhole125(THREE, G, x, sx, y, z) { const w = 0.7, hh = Math.max(1.75, 1.9 * (typeof S120 !== 'undefined' && S120.sz || 1)), r = 0.3, yb = y + 0.3;
+  const shp = (ww, h, rr) => { const s = new THREE.Shape(), x0 = -ww / 2, y0 = 0; s.moveTo(x0 + rr, y0); s.lineTo(x0 + ww - rr, y0); s.quadraticCurveTo(x0 + ww, y0, x0 + ww, y0 + rr); s.lineTo(x0 + ww, y0 + h - rr); s.quadraticCurveTo(x0 + ww, y0 + h, x0 + ww - rr, y0 + h); s.lineTo(x0 + rr, y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - rr); s.lineTo(x0, y0 + rr); s.quadraticCurveTo(x0, y0, x0 + rr, y0); return s; };
+  const M = new THREE.Group(); M.position.set(x, yb, z); M.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; G.add(M);
+  const hole = new THREE.Mesh(new THREE.ShapeGeometry(shp(w, hh, r), 12), new THREE.MeshBasicMaterial({ color: 0x0b0d0f, polygonOffset: true, polygonOffsetFactor: -4 })); hole.position.z = 0.01; M.add(hole); /* bukaan pintu: lebar 70 cm, tinggi seukuran kru */
+  const ring = shp(w + 0.16, hh + 0.16, r + 0.08); ring.holes.push(shp(w, hh, r)); const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: false, curveSegments: 12 }), new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })); fr.position.y = -0.08; M.add(fr); /* bingkai */
+  const tl = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.13), new THREE.MeshBasicMaterial({ map: txt125('access [enter] manhole', 1.15, 0.13, { fg: '#0f1418', w: 700, fs: 0.7 }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  tl.position.set(0, hh + 0.2, 0.07); M.add(tl); }
 function hold122() {
   const THREE = window.THREE, d = V3.deck112, P4 = V3.pal104;
   if (!THREE || !d || !P4 || !d.parent || d.userData.hole122) return;
@@ -11790,7 +11816,9 @@ function hold122() {
       for (const k in r.bays) { const q = r.bays[k];
         if (q.y > yb + 0.05) pd.box(q.x, (yb + q.y) / 2, z, 2 * HLc + 0.1, q.y - yb, 2 * HWc + 0.1); /* pedestal / tank top bertingkat */
         for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const x = q.x + ex * 2.87, zz = z + ez * 1.1; sy.box(x, q.y - 0.035, zz, 0.34, 0.07, 0.24); sk.box(x, q.y - 0.03, zz, 0.2, 0.075, 0.07); }
-        ln.box(q.x, q.y + 0.006, z, 2 * HLc - 0.8, 0.01, 0.08); }
+        /* v125: garis tepi row (abu-abu cerah tipis) mengikuti tepi cell, sejajar cell guide & sepatu kontainer */
+        for (const ez of [-1, 1]) ln.box(q.x, q.y + 0.006, z + ez * (HWc + 0.02), 2 * HLc, 0.01, 0.035);
+        for (const ex of [-1, 1]) ln.box(q.x + ex * HLc, q.y + 0.006, z, 0.035, 0.01, 2 * HWc + 0.04); }
       const gy0 = r.bot, gh = yTop - 0.15 - gy0;
       for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1;
         for (const ez of [-1, 1]) { const zc = z + ez * (HWc + 0.06), xc = x + sx * 0.14;
@@ -11799,13 +11827,21 @@ function hold122() {
         cg.box(x + sx * 0.06, yTop - 0.9, z, 0.12, 0.14, 2 * HWc + 0.3); } /* palang penghubung antar guide */
       const lb = yText104(THREE, 'ROW ' + rw.replace(/^O/, '0'), 2.0, 0.55); lb.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
       const xs = Object.values(r.bays).sort((a, b) => b.x - a.x)[0]; lb.position.set(xs.x + HLc - 0.55, xs.y + 0.02, z); G.add(lb); }
+    /* v125: sumur got (2 per palka, simetris) dan lubang pintu akses (manhole) */
+    const num = k => parseInt(String(k).replace(/\D/g, ''), 10) || 0, rowN = n => Object.keys(rows).find(k => num(k) === n && /[1-9]/.test(k));
+    const W1 = WELL125[h.k]; if (W1) { const ps = []; for (const [rn, sd] of W1.r) { const rk = rowN(rn), r = rk && rows[rk], q = r && r.bays[W1.bay]; if (!q) continue;
+        ps.push({ x: q.x - HLc + 0.35, z: r.tcg + (sd === 'R' ? 1 : -1) * (HWc - 0.35), y: q.y }); }
+      if (ps.length === 2) { const zz = W1.mir ? Math.abs(ps[0].z) : (Math.abs(ps[0].z) + Math.abs(ps[1].z)) / 2; ps[0].z = Math.sign(ps[0].z) * zz; ps[1].z = -Math.sign(ps[0].z) * zz; for (const p of ps) { const rr = Object.values(rows).find(r => Math.abs(r.tcg - p.z) <= HWc + 0.05 && r.bays[W1.bay]); if (rr) p.y = rr.bays[W1.bay].y; } } /* atas sumur rata lantai tier terbawah di posisinya */
+      for (const p of ps) well125(THREE, G, p); }
+    for (const [bay, wall, rn] of (MH125[h.k] || [])) { const rk = rowN(rn), r = rk && rows[rk]; if (!r) continue; const q = r.bays[bay] || Object.values(r.bays)[0];
+      manhole125(THREE, G, wall === 'aft' ? h.a + 0.06 : h.b - 0.06, wall === 'aft' ? 1 : -1, q.y, r.tcg); }
     const t = yText104(THREE, 'PALKA ' + h.k + ' · INHOLD', 6.5, 1.0); t.position.set(h.b - 0.1, yb + Hh * 0.72, 0); t.rotation.y = -Math.PI / 2; G.add(t);
   }
   G.add(rb.mesh(new THREE.MeshStandardMaterial({ color: C122.rib, roughness: 0.8 })));
   G.add(pd.mesh(mT)); G.add(cg.mesh(new THREE.MeshStandardMaterial({ color: C122.guide, roughness: 0.6 })));
   G.add(cy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })));
   G.add(sy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 }))); G.add(sk.mesh(new THREE.MeshBasicMaterial({ color: 0x15181c })));
-  G.add(ln.mesh(new THREE.MeshBasicMaterial({ color: 0xF4F4F0 })));
+  G.add(ln.mesh(new THREE.MeshBasicMaterial({ color: 0xCFD4D8 })));
   /* stencil: piksel ruang palka ditandai 1, permukaan laut tidak digambar di atasnya (air laut tidak tampak di dalam palka) */
   G.traverse(o => { if (o.isMesh && !o.material.transparent) { const m = o.material; m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } });
   for (const o of V3.sc.children) if (o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width >= 400) { const m = o.material; m.stencilWrite = true; m.stencilWriteMask = 0; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.needsUpdate = true; }
