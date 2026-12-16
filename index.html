@@ -12427,7 +12427,8 @@ function stays128() {
 </script>
 <script>/* ====== v130: tombol "Palka" tampil/sembunyi di Visual 3D › Konstruksi kapal › Geladak & palka.
   Satu tombol menyalakan/mematikan sekaligus tutup palka (hatch), coaming & stanchion, dan ruang palka (InHold).
-  Tombol "Ruang palka (InHold)" yang sejak v122 nyasar ke Alat › Lainnya dipindah ke kelompok ini (CAT114). ====== */
+  Tombol "Ruang palka (InHold)" yang sejak v122 nyasar ke Alat › Lainnya dipindah ke kelompok ini (CAT114).
+  v130b: InHold disatukan dengan tombol Hatch coaming (V3.lay.inhold selalu = V3.lay.coam), tombol InHold disembunyikan. ====== */
 (function () {
   const K = ['hatch', 'coam', 'inhold'];
   const on = () => { const L = (typeof V3 !== 'undefined' && V3.lay) || {}; return K.some(k => L[k] !== false); };
@@ -12442,11 +12443,14 @@ function stays128() {
     /* urutan: Palka, Tutup palka, Coaming, Ruang palka, Buka ponton, ... */
     const c = box.querySelector('[data-lay="coam"]'), ih = document.querySelector('[data-lay="inhold"]');
     if (c && ih && c.nextElementSibling !== ih) c.after(ih);
+    /* v130b: struktur palka (InHold) dan hatch coaming jadi satu tombol: dinding samping palka ikut tampil bersama coaming */
+    if (ih) ih.style.display = 'none';
+    if (c && !c.dataset.v130b) { c.dataset.v130b = '1'; c.textContent = 'Hatch coaming & ruang palka'; c.title = 'Hatch coaming, stanchion dan struktur ruang palka (dinding samping, sekat ujung, tank top, cell guide) tampil/sembunyi bersama'; }
     const lain = document.querySelector('[data-g114="alat.lain"]'); if (lain) lain.dataset.empty = lain.querySelector('.b114').children.length ? '' : '1';
     sync130();
   }
   if (typeof reloc114 === 'function') { const _r = reloc114; reloc114 = function () { const x = _r.apply(this, arguments); try { fix130(); } catch (e) {} return x; }; }
-  if (typeof lay3Apply === 'function') { const _l = lay3Apply; lay3Apply = function () { const x = _l.apply(this, arguments); try { sync130(); } catch (e) {} return x; }; }
+  if (typeof lay3Apply === 'function') { const _l = lay3Apply; lay3Apply = function () { try { if (typeof V3 !== 'undefined' && V3.lay) V3.lay.inhold = V3.lay.coam !== false; } catch (e) {} /* v130b: ruang palka menyatu dengan hatch coaming */ const x = _l.apply(this, arguments); try { sync130(); } catch (e) {} return x; }; }
   try { fix130(); } catch (e) {}
   setTimeout(() => { try { fix130(); } catch (e) {} }, 600);
 })();
