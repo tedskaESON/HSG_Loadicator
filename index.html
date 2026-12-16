@@ -10474,7 +10474,7 @@ function breakwater110(THREE, g) {
   bm.box(x - 0.15, D + H - 0.05, 0, 0.42, 0.1, 2 * hw); /* flens atas */
   for (let z = -hw + 0.8; z < hw - 0.4; z += 1.2) sf.box(x - 0.22, D + H / 2, z, 0.32, H - 0.15, 0.1); /* penegar di sisi belakang */
   for (const dz of [-3.2, 3.2]) if (Math.abs(dz) < hw - 1) bm.box(x - 0.08, D + 0.5, dz, 0.18, 0.9, 1.0); /* lubang pembuang */
-  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0xD9DEE0, roughness: 0.6 }))); G.add(sf.mesh(new THREE.MeshStandardMaterial({ color: 0xC4CACD, roughness: 0.6 })));
+  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6 }))); G.add(sf.mesh(new THREE.MeshStandardMaterial({ color: 0x264D33, roughness: 0.6 }))); /* v127: warna ponton */
 }
 { const _bc110 = buildCranes; buildCranes = function (THREE, g) { _bc110.apply(this, arguments); for (const f of [stairs110, breakwater110]) try { f(THREE, g); } catch (e) { console.warn('v110', f.name, e); } }; }
 </script>
