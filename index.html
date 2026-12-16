@@ -6592,9 +6592,13 @@ function addExtras97(THREE, g) {
   try { hatch104(THREE, HC, g); } catch (e) { console.warn('v104 hatch', e); }
   /* gangway / accommodation ladder: di bawah Tier 82 Bay 31-33 Row 07 & 08, kedua sisi */
   { const gw = boxMerge(THREE), x0 = 10.6, x1 = 21.8, y0 = D + 0.85, y1 = D + 1.65;
-    for (const sd of [1, -1]) { const z = sd * 9.25; gw.box((x0 + x1) / 2, y0, z, x1 - x0, 0.14, 0.08); gw.box((x0 + x1) / 2, y1, z, x1 - x0, 0.14, 0.08);
-      for (let x = x0 + 0.3; x < x1; x += 0.3) gw.box(x, (y0 + y1) / 2, z, 0.05, y1 - y0, 0.05);
-      gw.box(x1 + 0.5, (y0 + y1) / 2, z, 1.0, y1 - y0 + 0.1, 0.12); for (const x of [x0 + 1, x1 - 1]) gw.box(x, (D + y0) / 2, z, 0.1, y0 - D, 0.1); }
+    /* v126: tangga disimpan di sisi LUAR lambung (tepi lambung), sejajar railing main deck, dengan braket ke kulit lambung */
+    const hw0 = hullSecHW(x0, D), hw1 = hullSecHW(x1, D), ang = Math.atan2(hw1 - hw0, x1 - x0), L = Math.hypot(x1 - x0, hw1 - hw0), zAt = x => hw0 + (hw1 - hw0) * (x - x0) / (x1 - x0) + 0.22;
+    for (const sd of [1, -1]) { const zm = sd * zAt((x0 + x1) / 2), ry = -sd * ang;
+      gw.box((x0 + x1) / 2, y0, zm, L, 0.14, 0.08, ry); gw.box((x0 + x1) / 2, y1, zm, L, 0.14, 0.08, ry);
+      for (let x = x0 + 0.3; x < x1; x += 0.3) gw.box(x, (y0 + y1) / 2, sd * zAt(x), 0.05, y1 - y0, 0.05);
+      gw.box(x1 + 0.5, (y0 + y1) / 2, sd * zAt(x1), 1.0, y1 - y0 + 0.1, 0.12, ry);
+      for (const x of [x0 + 1, (x0 + x1) / 2, x1 - 1]) { const hz = hullSecHW(x, y0 - 0.3), zz = zAt(x); gw.box(x, y0 - 0.12, sd * (hz + zz) / 2, 0.1, 0.1, Math.max(0.1, zz - hz + 0.05)); gw.box(x, y0 - 0.45, sd * (hz + 0.04), 0.14, 0.6, 0.08); } }
     GW.add(gw.mesh(new THREE.MeshStandardMaterial({ color: 0xc9ced1, roughness: 0.4, metalness: 0.4 }))); }
   /* pagar main deck Bay 01-29 sampai haluan (menyambung pagar forecastle) */
   { const rl = boxMerge(THREE);
