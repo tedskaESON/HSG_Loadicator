@@ -6727,15 +6727,15 @@ function addExtras97(THREE, g) {
   V3.bulbMat = bm;
   /* propeller (4 daun, Ø ±4,0 m) + poros, dan kemudi (GA) */
   const brz = new THREE.MeshStandardMaterial({ color: 0xC8A045, roughness: 0.35, metalness: 0.6 }), stl = M(0x4a4f55, 0.5);
-  const pr = new THREE.Group(); pr.position.set(2.9, 2.35, 0); BL.add(pr); V3.prop = pr;
+  const pr = new THREE.Group(); pr.position.set(2.0, 3.0, 0); pr.scale.set(1, 1.28, 1.28); BL.add(pr); V3.prop = pr; /* v146: GA/shafting: CPP Ø 5,2 m, 4 daun, hub Ø 1,25 m, poros 3,0 m dari lunas */
   { const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.0, 16), brz); hub.rotation.z = Math.PI / 2; pr.add(hub);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 16), brz); cone.rotation.z = Math.PI / 2; cone.position.x = -0.85; pr.add(cone);
     for (let k = 0; k < 4; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.65, 0.75), brz); bl.geometry.translate(0, 1.2, 0); const piv = new THREE.Group(); piv.rotation.x = k * Math.PI / 2; bl.rotation.y = 0.45; piv.add(bl); pr.add(piv); } }
-  { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.5, 12), stl); sh.rotation.z = Math.PI / 2; sh.position.set(5.6, 2.35, 0); BL.add(sh); }
-  { const s = new THREE.Shape(); s.moveTo(-2.6, 6.0); s.lineTo(0.7, 6.0); s.lineTo(0.95, 0.7); s.quadraticCurveTo(-0.4, 0.35, -1.9, 0.7); s.lineTo(-2.6, 6.0);
-    const rg = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }); rg.translate(-0.9, 0, -0.25);
+  { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.5, 12), stl); sh.rotation.z = Math.PI / 2; sh.position.set(4.7, 3.0, 0); BL.add(sh); }
+  { const s = new THREE.Shape(); s.moveTo(-3.6, 6.5); s.lineTo(0.4, 6.5); s.lineTo(0.4, 0.6); s.quadraticCurveTo(-0.7, 0.4, -1.9, 0.5); s.lineTo(-3.6, 6.5); /* v146: kemudi GA: tepi depan x 0,4, tinggi 0,5-6,5 m, chord 2,3-4,0 m */
+    const rg = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }); rg.translate(0, 0, -0.25);
     const rd = new THREE.Mesh(rg, M(0x8E2F22, 0.7)); rd.position.set(0, 0, 0); BL.add(rd);
-    const stock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 12), stl); stock.position.set(-1.2, 7.0, 0); BL.add(stock); }
+    const stock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 12), stl); stock.position.set(-0.3, 7.5, 0); BL.add(stock); }
   /* jangkar kanan & kiri di lubang hawse haluan (GA: ±Fr 172, tinggi 7,9-10,3 m dari lunas) */
   const blk = M(0x1d2024, 0.5);
   for (const sd of [1, -1]) { const x = 118.2, a = new THREE.Group(), hw = Math.max(hullSecHW(x, 8.6), hullSecHW(x, 10.0)); a.position.set(x, 10.1, sd * (hw + 0.3)); a.rotation.y = sd > 0 ? 0 : Math.PI; AN.add(a);
@@ -10514,7 +10514,7 @@ function bulw108(THREE, g) {
   const chock = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, y0 + 0.55, z); q.rotation.y = ry; LB.add(q);
     const t = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.07, 8, 22), rim); t.scale.set(1.45, 0.85, 1.6); q.add(t);
     const d = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), hole); d.scale.set(1.45, 0.85, 1); q.add(d); };
-  for (const sd of [1, -1]) { chock(ax - 0.0, sd * 6.0, Math.PI / 2); for (const x of [ax + 0.8, ax + 2.8]) chock(x, sd * hw(x), 0); }
+  chock(ax, 0, Math.PI / 2); for (const sd of [1, -1]) { chock(ax - 0.0, sd * 3.2, Math.PI / 2); for (const x of [ax + 0.8, -0.4, 6.0]) chock(x, sd * hw(x), 0); } /* v146: panama buritan GA: 3 di transom (tengah, ±3,2), samping */
 }
 function bow108(THREE, g) {
   const D = HULL.D + 2.6, Hb = 1.2, x0 = 110, tip = 127.95, fl = 0.25, hw = x => Math.max(0.12, hullHB(x)); /* D = geladak forecastle */
@@ -10546,7 +10546,7 @@ function bow108(THREE, g) {
   { const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
     const ch = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, D + 0.6, z); q.rotation.y = ry; LB.add(q); const t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 22), rim); t.scale.set(1.45, 0.85, 1.6); q.add(t); const d = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), hole); d.scale.set(1.45, 0.85, 1); q.add(d); };
     ch(tip - 0.25, 0, Math.PI / 2); const xm = bowMast108();
-    for (const sd of [1, -1]) for (const x of [xm, xm + 2]) { const k = hw(x + 0.5) - hw(x - 0.5); ch(x, sd * (hw(x) + fl * 0.5 + 0.02), sd > 0 ? -Math.atan(k) : Math.atan(k)); } }
+    for (const sd of [1, -1]) for (const x of [111.6, 119.7]) { const k = hw(x + 0.5) - hw(x - 0.5); /* v146: panama samping GA Fr 161 & Fr 174 */ ch(x, sd * (hw(x) + fl * 0.5 + 0.02), sd > 0 ? -Math.atan(k) : Math.atan(k)); } }
   /* tiang bola berlabuh 2 m dari platform */
   { const m = new THREE.MeshStandardMaterial({ color: 0xEDEDED, roughness: 0.5 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 10), m); c.position.set(127.15, yP + 1.0, 0); RL.add(c);
     const y = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), m); y.position.set(127.4, yP + 1.95, 0); RL.add(y);
@@ -10607,20 +10607,24 @@ function ui108() {
 </script>
 <script>
 /* ====== v109: mooring winch & bollard double haluan/buritan kiri-kanan, ujung tali di drum winch atau angka 8 di bollard; tombol gulir ke rincian manifest vs bayplan ====== */
-function bB109() { const xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5; return [[xm + 1.0, 'fb'], [xm + 3.0, 'fs']]; }
+function bB109() { return [[115.7, 'fb'], [112.8, 'fs']]; } /* v146: GA forecastle (bollard double Fr 167) */
 var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
-  wB: 120.0, wBz: 3.2, /* v138e: segaris dengan windlass (z = WL111.z), satu as poros */ wS: -2.9, wSz: 4.3, rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
-  bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
+  wB: 120.0, wBz: 3.2, /* v138e: segaris dengan windlass (z = WL111.z), satu as poros */ wS: -3.45, wSz: 3.55, /* v146: GA poop deck */ rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
+  bS: [[-1.55, 'ab', 6.0], [4.5, 'as', 8.9]] }; /* v146: GA poop deck */
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
 /* v137: arah mooring winch & bollard mengikuti jalur tali. Winch: drum tegak lurus arah tali; pedestal roller segaris antara drum dan panama
    (buritan: tali ke arah samping-luar-belakang); gearbox/motor di sisi luar. Bollard: kedua tiang segaris dengan arah tali dari panama. */
 function moorW137(k, sd) { const D = HULL.D, fc = MOOR109.fc(), pp = MOOR109.pp(), bow = k === 'hd';
   const d = bow ? [MOOR109.wB, fc, sd * MOOR109.wBz] : [MOOR109.wS, pp, sd * MOOR109.wSz], c = bow ? [127.7, sd * 0.12] : [HULL.aft - 0.05, sd * 6.0];
   /* v138c/d: arah PERMANEN */
-  const ux = 0, uz = sd, ax = 1, az = 0, rd = bow ? 2.2 : 1.5; void c; /* v138d: drum memanjang, tali keluar tegak lurus ke lambung samping (sketsa) */
-  return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: bow ? Math.PI : Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; } /* v138e: winch haluan gearbox menghadap windlass */
+  void c; const W = WL146;
+  if (bow) { const ux = Math.cos(W.phi), uz = -sd * Math.sin(W.phi), x = W.gx + W.L * ux, z = sd * W.gz + W.L * uz; /* v146: satu poros dengan windlass, poros miring sesuai GA */
+    return { x, y: fc, z, rx: 120.1, rz: sd * 4.4, th: Math.PI + sd * W.phi, psi: Math.atan2(ux, uz) }; } /* pedestal roller GA Fr 175 */
+  const ux = Math.cos(W.phiS), uz = -sd * Math.sin(W.phiS); /* v146: winch buritan miring 21° (GA): warping head depan-dalam, motor belakang-luar; tali menyilang ke panama buritan */
+  return { x: d[0], y: d[1], z: d[2], rx: d[0], rz: d[2], th: Math.PI + sd * W.phiS, psi: Math.atan2(ux, uz) }; }
+var WL146 = { gx: 116.3, gz: 2.6, phi: 22 * Math.PI / 180, L: 3.2, phiS: 21 * Math.PI / 180 }; /* v138e: winch haluan gearbox menghadap windlass */
 function bollRy137(k, bx, bz, sd) { const D = HULL.D, hw = x => Math.max(0.5, hullSecHW(x, D)) + 0.05, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
-  if (k === 'fb' || k === 'fs') { const q = hullHB(bx + 0.5) - hullHB(bx - 0.5); return sd > 0 ? -Math.atan(q) : Math.atan(q); } return 0; } /* v138c: bollard/bolder permanen sesuai mooring arrangement (haluan sejajar bulwark, buritan memanjang) */
+  if (k === 'fb' || k === 'fs') { const q = hullHB(bx + 0.5) - hullHB(bx - 0.5); return sd > 0 ? -Math.atan(q) : Math.atan(q); } if (k === 'ab') return -sd * 1.17; return 0; } /* v146: bollard breast buritan miring (GA) */ /* v138c: bollard/bolder permanen sesuai mooring arrangement (haluan sejajar bulwark, buritan memanjang) */
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
@@ -10644,10 +10648,12 @@ function moor109(THREE, g) {
     for (const dy of [0.5, 0.95]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), blk); f.position.y = dy; q.add(f); } }; /* pedestal roller */
   const fc = MOOR109.fc(), pp = MOOR109.pp();
   for (const sd of [1, -1]) {
-    for (const k of ['hd', 'st']) { const w = moorW137(k, sd); winch(w.x, w.y, w.z, w.th); proll(w.rx, w.y, w.rz); }
+    for (const k of ['hd', 'st']) { const w = moorW137(k, sd); winch(w.x, w.y, w.z, w.th); if (k === 'hd') proll(w.rx, w.y, w.rz); }
+    proll(-0.4, pp, sd * 8.9); /* v146: pedestal roller samping poop deck (GA) */
     for (const [x, k] of bB109()) boll(x, fc, sd * bollZ109(x), bollRy137(k, x, sd * bollZ109(x), sd));
     for (const [x, k, z] of MOOR109.bS) boll(x, pp, sd * z, bollRy137(k, x, sd * z, sd));
   }
+  boll(124.35, fc, 0, Math.PI / 2); boll(-3.2, pp, 0, Math.PI / 2); /* v146: bollard double di garis tengah haluan & buritan (GA) */
 }
 /* lilitan angka 8 pada bollard double (posisi lokal 0, tiang di x ±0,4) */
 function fig8Mesh109(THREE, mat, n) {
@@ -10658,6 +10664,9 @@ function fig8Mesh109(THREE, mat, n) {
     for (const q of r) {
       if (q.k === 'hd' || q.k === 'st') { const w = moorW137(q.k, sd), w2 = moorW137(q.k, -sd); q.m = 'w'; q.w = q.k === 'hd' ? 'bowW' : 'stnW';
         q.d = new T.Vector3(w.x, w.y + 0.75, w.z); q.d2 = new T.Vector3(w2.x, w2.y + 0.75, w2.z); q.r = new T.Vector3(w.rx, w.y + 0.72, w.rz); q.r2 = new T.Vector3(w2.rx, w2.y + 0.72, w2.rz); q.psi = w.psi; q.psi2 = w2.psi; } /* v137 */
+      if (q.k === 'st') { q.r = null; q.r2 = null; q.c = new T.Vector3(HULL.aft - 0.05, pp + 0.55, sd * 3.2); } /* v146: panama buritan GA (z ±3,2), tali dari winch sisi seberang menyilang */
+      if (q.k === 'fb') q.c = new T.Vector3(119.7, fc + 0.6, sd * (hullSecHW(119.7, HULL.D) + 0.05)); if (q.k === 'fs') q.c = new T.Vector3(111.6, fc + 0.6, sd * (hullSecHW(111.6, HULL.D) + 0.05));
+      if (q.k === 'as') q.c = new T.Vector3(6.0, pp + 0.55, sd * (hullSecHW(6.0, HULL.D) + 0.05));
       else { const b = bB109().find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
         if (b) { q.m = 'b'; q.d = new T.Vector3(b[0], fc + 0.5, sd * bollZ109(b[0])); q.ry = bollRy137(q.k, b[0], sd * bollZ109(b[0]), sd); }
         else if (c) { q.m = 'b'; q.d = new T.Vector3(c[0], pp + 0.5, sd * c[2]); q.ry = bollRy137(q.k, c[0], sd * c[2], sd); }
@@ -10722,20 +10731,23 @@ function breakwater110(THREE, g) {
 </script>
 <script>
 /* ====== v111: windlass haluan kiri-kanan di belakang mooring winch: hawse pipe geladak, chain roller guide (stopper), gypsy, rem, motor, lubang spurling pipe ke chain locker, rantai di jalurnya ====== */
-var WL111 = { x: 116.6, z: 3.2, hx: 118.6, hz: 3.2, gx: 117.85 }; /* v137: windlass segaris dengan hawse pipe (gypsy tegak lurus arah rantai ke ulup), roller guide di tengah jalur */
+var WL111 = { x: 116.3, z: 2.6, hx: 118.3, hz: 2.6, gx: 117.55 }; /* v146: gypsy GA Fr 168,5 */ /* v137: windlass segaris dengan hawse pipe (gypsy tegak lurus arah rantai ke ulup), roller guide di tengah jalur */
 function windlass111(THREE, g) {
   const fc = HULL.D + 2.6, M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G); const CH = new THREE.Group(); CH.userData.lay = 'jangkar'; g.add(CH);
   const add = (p, m, x, y, z) => { m.position.set(x, y, z); p.add(m); return m; };
-  const G0 = G, CH0 = CH;
+  const GA0 = G, CHA0 = CH;
   for (const sd of [1, -1]) { const z = sd * WL111.z, x = WL111.x, gy = fc + 0.6;
+    /* v146: seluruh unit windlass + as poros diputar 22° di sekitar gypsy (GA forecastle): poros miring depan-dalam, rantai ke ulup depan-luar */
+    const piv = (P) => { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = sd * WL146.phi; P.add(r); const l = new THREE.Group(); l.position.set(-x, 0, -z); r.add(l); return l; };
+    const G0 = piv(GA0), CH0 = piv(CHA0);
     /* v138d: windlass diputar 90° di sekitar gypsy: rantai keluar ke SAMPING menuju ulup jangkar di sisi luar (sketsa tampak atas Mas Eson); gypsy tegak lurus arah rantai */
     const rot = (P) => { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = -sd * Math.PI / 2; P.add(r); const l = new THREE.Group(); l.position.set(-x, 0, -z); r.add(l); return l; };
     const G = rot(G0), CH = rot(CH0);
-    { const x1 = (typeof MOOR109 === 'object' ? MOOR109.wB : 120.0) - 0.55, sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, x1 - (x + 0.3), 12), steel); sh.rotation.z = Math.PI / 2; sh.position.set((x1 + x + 0.3) / 2, fc + 0.68, z); G0.add(sh);
-      for (const xx of [x + 2.1, x1 - 0.15]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), dk); cp.rotation.z = Math.PI / 2; cp.position.set(xx, fc + 0.68, z); G0.add(cp); }
-      const pb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.4), mach); pb.position.set((x + 2.1 + x1) / 2, fc + 0.3, z); G0.add(pb); } /* v138e: as poros bersama windlass ↔ mooring winch (kopling + bantalan) */
+    { const x1 = x + WL146.L - 1.25, sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, x1 - (x + 0.3), 12), steel); sh.rotation.z = Math.PI / 2; sh.position.set((x1 + x + 0.3) / 2, fc + 0.68, z); G0.add(sh);
+      for (const xx of [x + 1.85, x1 - 0.1]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), dk); cp.rotation.z = Math.PI / 2; cp.position.set(xx, fc + 0.68, z); G0.add(cp); }
+      const pb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.4), mach); pb.position.set(x + 1.85, fc + 0.3, z); G0.add(pb); } /* v138e: as poros bersama windlass ↔ mooring winch (kopling + bantalan) */
     /* badan windlass */
     add(G, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2.2), dk), x, fc + 0.11, z - sd * 0.75);
     for (const dz of [-0.4, 0.4]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.12), mach), x, fc + 0.5, z + dz);
@@ -13327,4 +13339,20 @@ try { const x = S.ui && S.ui.v3 && S.ui.v3.s135; if (x) for (const k of ['clr', 
 #v3d.uw135 #vig135{opacity:1}
 @media (max-width:640px){#hud135{font-size:11.5px;padding:4px 7px;top:6px;left:6px}#hud135 .btn{font-size:11.5px;padding:3px 8px}}
 </style>
+<script>
+/* ====== v146: lambung sesuai GA (General Arrangement): garis geladak forecastle haluan lebih tajam (tetap selebar kontainer Bay 01-03 s/d x 112),
+   buritan lebih penuh, counter/transom naik ke atas garis Summer (dasar transom ±8,0 m), skeg & stern tube sampai hub propeller, aperture propeller ====== */
+var GA146 = { bow: [[96,10],[97,10],[98,10],[99,9.92],[100,9.89],[101,9.85],[102,9.81],[103,9.75],[104,9.65],[105,9.55],[106,9.47],[107,9.35],[108,9.22],[109,9.09],[110,8.95],[111,8.79],[112,8.59],[113,8.36],[114,8.07],[115,7.74],[116,7.36],[117,7.01],[118,6.57],[119,6.11],[120,5.61],[121,5.01],[122,4.33],[123,3.56],[124,2.69],[125,1.64],[125.73,0.52]] };
+function gaBow146(x) { const T = GA146.bow, xg = x <= 112 ? x : 112 + (x - 112) * (125.73 - 112) / (HULL.stem - 112); if (xg <= T[0][0]) return T[0][1]; if (xg >= T[T.length - 1][0]) return Math.max(0.15, T[T.length - 1][1] * (1 - (xg - 125.73) / 0.5));
+  for (let i = 0; i < T.length - 1; i++) if (xg <= T[i + 1][0]) { const u = (xg - T[i][0]) / (T[i + 1][0] - T[i][0]); return T[i][1] + (T[i + 1][1] - T[i][1]) * u; } return 0.15; }
+{ const _HB = HB116; HB116 = function (x) { if (x < 0) return 9.0 + (x + 5) / 5 * 0.7; if (x < 18) return 9.7 + 0.3 * Math.sin(x / 18 * Math.PI / 2); return _HB(x); }; }
+{ const _fl = flare116, X0 = 112.04; flare116 = function (x) { if (x <= X0) return _fl(x); const s = Math.min(1, (x - X0) / 5), k = 1 - s * s * (3 - 2 * s), T = gaBow146(x) + (10 - gaBow146(X0)) * k; return Math.max(0, T - HB116(x)); }; }
+{ const _hb = hullBot; hullBot = function (x) {
+    if (x >= 9) return _hb(x); const r = _hb(Math.max(0, x)), bw0 = r[0];
+    if (x >= 3.6) return [bw0, 2.4 * Math.pow((9 - x) / 5.4, 2.6), Math.max(r[2], 2.4 * Math.pow((9 - x) / 5.4, 2.6) + 2.0)]; /* skeg + stern tube boss */
+    if (x >= 3.2) { const u = (x - 3.2) / 0.4, y = 5.7 + (2.4 - 5.7) * u; return [1.2 + (bw0 - 1.2) * u, y, y + 1.6]; } /* tepi depan aperture */
+    if (x >= 1.4) { const y = 6.1 - (x - 1.4) / 1.8 * 0.4; return [1.2, y, y + 1.6]; } /* counter di atas propeller */
+    const y = 6.1 + (1.4 - x) / 5.5 * 1.65; return [1.2 + (1.4 - x) / 6.4 * 3.3, y, y + 1.3]; /* counter naik ke transom (bawah transom di atas Summer) */
+  }; }
+</script>
 </body></html>
