@@ -6511,7 +6511,35 @@ function dr106(THREE, p, x, y0, z, frameMat) {
   for (const dz of [-0.5, 0.5]) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.08), frameMat); j.position.set(x - 0.05, y0 + 1.15, z + dz); p.add(j); }
   const h = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.05), frameMat); h.position.set(x - 0.05, y0 + 2.12, z); p.add(h);
 }
+/* v137: pintu beranimasi. Bingkai lokal: dinding sepanjang sumbu z lokal, sisi luar = -x lokal.
+   rot 0 = dinding belakang, PI/2 = dinding kanan (+z), -PI/2 = dinding kiri (-z). Daun engsel membuka keluar; pintu geser bergeser sepanjang dinding. */
+function door137(THREE, p, o) {
+  const G = new THREE.Group(); G.position.set(o.x, o.y0, o.z); G.rotation.y = o.rot || 0; p.add(G);
+  const fm = o.frame || new THREE.MeshStandardMaterial({ color: 0xEFF1F0, roughness: 0.6 }), dw = o.slide ? 0.9 : 0.85, dh = o.slide ? 1.95 : 1.75, yb = o.slide ? 0.08 : 0.3;
+  const bx = (w, h, d, x, y, z, m, q) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (q || G).add(b); return b; };
+  if (!o.slide) bx(0.08, 0.3, 1.05, -0.04, 0.15, 0, fm); /* ambang (sill) */
+  for (const dz of [-1, 1]) bx(0.1, yb + dh + 0.1, 0.08, -0.05, (yb + dh + 0.1) / 2, dz * (dw / 2 + 0.06), fm);
+  bx(0.1, 0.08, dw + 0.2, -0.05, yb + dh + 0.08, 0, fm);
+  bx(0.02, dh, dw, -0.005, yb + dh / 2, 0, new THREE.MeshBasicMaterial({ color: 0x0c1014 })); /* lubang pintu gelap saat terbuka */
+  const tx = canvasTex(THREE, 128, 256, (c, W, H) => { c.fillStyle = o.fill || '#d9dddf';
+    if (o.slide) { c.fillRect(0, 0, W, H); c.fillStyle = '#1b2a35'; c.fillRect(14, 14, W - 28, H * 0.55); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(22, 22, 18, H * 0.4); c.fillStyle = '#3b4247'; c.fillRect(W - 22, H * 0.62, 8, 40); return; }
+    const r = 22; c.beginPath(); c.moveTo(8 + r, 8); c.arcTo(W - 8, 8, W - 8, H - 8, r); c.arcTo(W - 8, H - 8, 8, H - 8, r); c.arcTo(8, H - 8, 8, 8, r); c.arcTo(8, 8, W - 8, 8, r); c.fill();
+    c.strokeStyle = '#2a3036'; c.lineWidth = 5; c.stroke(); c.lineWidth = 3; c.strokeRect(22, 22, W - 44, H - 44);
+    c.fillStyle = '#7a1f16'; for (const yy of [0.18, 0.5, 0.82]) { c.fillRect(W - 26, H * yy - 4, 18, 8); c.fillRect(8, H * yy - 4, 18, 8); }
+    c.fillStyle = o.ink || '#15181f'; c.textAlign = 'center';
+    if (o.txt) { let y = H * 0.3; for (const [t, f] of o.txt) { c.font = 'bold ' + f + 'px Arial'; c.fillText(t, W / 2, y); y += f + 8; } }
+    else { c.fillStyle = '#c0392b'; c.fillRect(W / 2 - 3, H * 0.45, 6, H * 0.1); c.fillStyle = o.ink || '#15181f'; c.font = 'bold 15px Arial'; c.fillText('W/T DOOR', W / 2, H * 0.32); c.fillText('KEEP CLOSED', W / 2, H * 0.68); } });
+  const lm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5, metalness: 0.2 }), em = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.fill || '#d9dddf'), roughness: 0.5 });
+  const piv = new THREE.Group(); G.add(piv); const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, dh, dw), [em, lm, em, em, em, em]);
+  if (o.slide) { piv.position.set(-0.06, 0, 0); leaf.position.set(0, yb + dh / 2, 0); }
+  else { piv.position.set(-0.05, 0, -dw / 2); leaf.position.set(0, yb + dh / 2, dw / 2); }
+  leaf.material[1] = lm; piv.add(leaf); /* muka -x lokal = indeks 1 */
+  if (o.sign) { const st = canvasTex(THREE, 256, 64, (c, W, H) => { c.fillStyle = o.signBg || '#15181f'; c.fillRect(0, 0, W, H); c.fillStyle = o.signInk || '#ffffff'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.sign, W / 2, H / 2 + 2); });
+    const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.27), new THREE.MeshBasicMaterial({ map: st })); sp.position.set(-0.03, yb + dh + 0.32, 0); sp.rotation.y = -Math.PI / 2; G.add(sp); }
+  const d = { G, piv, slide: !!o.slide, sd: o.sdir || 1, dw, v: 0 }; (V3.doors137 = V3.doors137 || []).push(d); return d;
+}
 addSuper = function (THREE, g) {
+  V3.doors137 = [];
   const D = HULL.D, H = GEO97.h, XA = GEO97.xa, XF = GEO97.xf, M = (c, r = 0.6, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o || {}));
   const white = M(0xEFF1F0), red = M(0xC8461E), blk = M(0x15181F), glass = M(0x1b2a35, 0.2), green = M(0x3F6B4D, 0.85), yel = M(0xE3B23C), grey = M(0x7b858a), orange = M(0xE8641B, 0.5), dark = M(0x2a2f33, 0.8);
   const grp = k => { const q = new THREE.Group(); q.userData.lay = k; g.add(q); return q; };
@@ -6537,10 +6565,14 @@ addSuper = function (THREE, g) {
     else box(A, XA, XF, y0, y1 - 0.15, -hw, hw, white);
     if (cut && i < 5) { railLine(wrails, [[FN.x1, FN.z1 + 0.05], [FN.x1, hw], [nx, hw]], y1, 1.6); box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
     else box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, hw + 0.1, green); /* lantai tingkat berikutnya: melintang, tanpa selasar samping */
-    for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 1.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
+    if (i !== 1) for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 1.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
       else win106(THREE, A, 'side', XA + 1.6, XF - 0.6, y0 + 1.55, sd * (hw + 0.02), sd, L.sw, L.sk); }
     win106(THREE, A, 'front', -hw + 1.0, hw - 1.0, y0 + 1.55, XF + 0.02, 1, L.fw, L.sk === 'big' || L.sk === 'port' ? 'sq' : L.sk);
-    dr106(THREE, A, XA - 0.02, y0, -2.4, white);
+    door137(THREE, A, { x: XA - 0.02, y0, z: -2.4, fill: '#2f6db5', ink: '#ffffff', frame: white }); /* v137: semua pintu belakang akomodasi biru */
+    if (i === 0) for (const sd of [1, -1]) door137(THREE, A, { x: 2.9, y0, z: sd * (hw + 0.01), rot: sd * Math.PI / 2, fill: '#e3b23c', frame: white }); /* v137: pintu kuning poop deck kiri & kanan */
+    if (i === 1) { /* v137: boat deck tanpa jendela samping; pintu ruang generator darurat (kanan) & Cabin's 3E (kiri) */
+      door137(THREE, A, { x: 8.7, y0, z: hw + 0.01, rot: Math.PI / 2, fill: '#e3b23c', frame: white, txt: [['EMERGENCY', 15], ['GENERATOR', 15], ['ROOM', 30]] });
+      door137(THREE, A, { x: 4.5, y0, z: -hw - 0.01, rot: -Math.PI / 2, fill: '#e3b23c', frame: white, sign: "Cabin's 3E" }); }
   });
   /* boat deck: bentuk U, lebih pendek ke belakang daripada poop deck */
   const yB = D + H; box(A, -2.9, XF + 0.6, yB - 0.15, yB, -10.0, 10.0, green);
@@ -6561,8 +6593,9 @@ addSuper = function (THREE, g) {
   const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, FN.z0 - 1.0, white); /* v136b: lorong di sisi kiri cerobong */
   box(A, 6.0, XF + 0.3, yR - 0.15, yR, -10.4, 10.4, green); /* lantai sayap anjungan */
   for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); }
-  win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) win106(THREE, A, 'side', 3.8, 9.4, yR + 1.6, sd * 7.02, sd, 4, 'br');
-  dr106(THREE, A, XA - 0.02, yR, -2.4, white);
+  win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) { win106(THREE, A, 'side', 3.8, 7.15, yR + 1.6, sd * 7.02, sd, 3, 'br'); win106(THREE, A, 'side', 8.35, 9.4, yR + 1.6, sd * 7.02, sd, 1, 'br');
+    door137(THREE, A, { x: 7.75, y0: yR, z: sd * 7.01, rot: sd * Math.PI / 2, slide: true, sdir: sd, fill: '#c9ced1', frame: grey }); } /* v137: pintu geser sayap anjungan kiri & kanan */
+  door137(THREE, A, { x: XA - 0.02, y0: yR, z: -2.4, fill: '#2f6db5', ink: '#ffffff', frame: white });
   box(A, XA - 0.2, XF + 0.35, yR + H - 0.2, yR + H, -7.3, 7.3, white); box(A, XF - 0.3, XF + 0.4, yR + H - 0.5, yR + H - 0.2, -7.3, 7.3, red);
   railLine(wrails, [[XA - 0.2, -7.2], [XA - 0.2, 7.2], [XF + 0.3, 7.2]], yR + H, 1.8); railLine(wrails, [[XA - 0.2, -7.2], [XF + 0.3, -7.2]], yR + H, 1.8);
   /* tiang radar & antena di atas anjungan */
@@ -9726,7 +9759,7 @@ function sea98Build() {
     s.drums.clear(); s.fig8 = []; const dmB = {}; /* v110: tiap head/stern line dari winch sendiri (tali ke-2 dari winch sisi seberang) lewat pedestal roller; breast/spring angka 8 di bollard */
     for (const q of sp) for (let i = 0; i < (q.k === 'fb' || q.k === 'ab' ? 1 : 2); i++) { const c = q.c.clone(); c.y += (i ? 0.16 : 0); const m = new THREE.Mesh(new THREE.BufferGeometry(), s.lineM); s.lineG.add(m); let d;
       if (q.m === 'b') { d = dmB[q.k]; if (!d) { d = new THREE.Group(); d.position.copy(q.d); d.userData.fix = true; const f8 = fig8Mesh109(THREE, s.lineM, q.n || 1); f8.position.copy(q.d); f8.rotation.y = q.ry || 0; s.drums.add(f8); s.fig8.push({ k: q.k, m: f8 }); s.drums.add(d); dmB[q.k] = d; } }
-      else { d = new THREE.Group(); d.position.copy(i && q.d2 ? q.d2 : q.d); const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.9, 16), s.lineM); rp.rotation.x = Math.PI / 2; d.add(rp); d.userData.ax = 'z'; s.drums.add(d); }
+      else { d = new THREE.Group(); d.position.copy(i && q.d2 ? q.d2 : q.d); const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.9, 16), s.lineM); rp.rotation.x = Math.PI / 2; d.add(rp); d.userData.ax = 'z'; { const ps = i && q.psi2 != null ? q.psi2 : q.psi; if (ps != null) d.rotation.y = ps; } s.drums.add(d); }
       s.lines.push({ k: q.k, i, c, d, r: q.m === 'b' ? null : (i && q.r2 ? q.r2 : q.r) || null, b: new THREE.Vector3(q.b + x0 + (i ? (q.b > q.c.x ? 3 : -3) : 0), QT98 + 0.9, sdQ * (QZ98 + 1.3)), f: 0, mesh: m, dirty: true }); } }
   const kcr = kq + '|' + S98.bm;
   if (S98.mode === 'sandar' && s.keys.crn !== kcr) { s.keys.crn = kcr; if (s.crn) s.G.remove(s.crn); s.crn = new THREE.Group();
@@ -10540,11 +10573,20 @@ var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
   wB: 119.4, wBz: 1.6, wS: -2.9, wSz: 4.3, rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
   bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
+/* v137: arah mooring winch & bollard mengikuti jalur tali. Winch: drum tegak lurus arah tali; pedestal roller segaris antara drum dan panama
+   (buritan: tali ke arah samping-luar-belakang); gearbox/motor di sisi luar. Bollard: kedua tiang segaris dengan arah tali dari panama. */
+function moorW137(k, sd) { const D = HULL.D, fc = MOOR109.fc(), pp = MOOR109.pp(), bow = k === 'hd';
+  const d = bow ? [MOOR109.wB, fc, sd * MOOR109.wBz] : [MOOR109.wS, pp, sd * MOOR109.wSz], c = bow ? [127.7, sd * 0.12] : [HULL.aft - 0.05, sd * 6.0];
+  let ux = c[0] - d[0], uz = c[1] - d[2]; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
+  let ax = -uz, az = ux; if (az * sd < 0) { ax = -ax; az = -az; } const rd = bow ? 2.2 : 1.5;
+  return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; }
+function bollRy137(k, bx, bz, sd) { const D = HULL.D, hw = x => Math.max(0.5, hullSecHW(x, D)) + 0.05, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
+  const cx = k === 'fb' || k === 'fs' ? xm : k === 'ab' ? HULL.aft + 0.8 : HULL.aft + 2.8, cz = sd * hw(cx); return Math.atan2(-(bz - cz), bx - cx); }
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G);
-  const winch = (x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = z > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(q); /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
+  const winch = (x, y, z, th) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = th; G.add(q); /* v137: arah dari moorW137 */ /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
     const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
     for (const dx of [-0.62, 0.62]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 0.9), mach); st.position.set(dx, 0.62, 0); q.add(st); }
     const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16), mach); dr.rotation.z = Math.PI / 2; dr.position.y = 0.75; q.add(dr);
@@ -10563,9 +10605,9 @@ function moor109(THREE, g) {
     for (const dy of [0.5, 0.95]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), blk); f.position.y = dy; q.add(f); } }; /* pedestal roller */
   const fc = MOOR109.fc(), pp = MOOR109.pp();
   for (const sd of [1, -1]) {
-    winch(MOOR109.wB, fc, sd * MOOR109.wBz); winch(MOOR109.wS, pp, sd * MOOR109.wSz); proll(MOOR109.rB, fc, sd * MOOR109.wBz); proll(MOOR109.rS, pp, sd * MOOR109.wSz);
-    for (const [x] of bB109()) { const k = hullHB(x + 0.5) - hullHB(x - 0.5); boll(x, fc, sd * bollZ109(x), sd > 0 ? -Math.atan(k) : Math.atan(k)); }
-    for (const [x, , z] of MOOR109.bS) boll(x, pp, sd * z, 0);
+    for (const k of ['hd', 'st']) { const w = moorW137(k, sd); winch(w.x, w.y, w.z, w.th); proll(w.rx, w.y, w.rz); }
+    for (const [x, k] of bB109()) boll(x, fc, sd * bollZ109(x), bollRy137(k, x, sd * bollZ109(x), sd));
+    for (const [x, k, z] of MOOR109.bS) boll(x, pp, sd * z, bollRy137(k, x, sd * z, sd));
   }
 }
 /* lilitan angka 8 pada bollard double (posisi lokal 0, tiang di x ±0,4) */
@@ -10575,11 +10617,11 @@ function fig8Mesh109(THREE, mat, n) {
 }
 { const _ls = lineSpec98; lineSpec98 = function (sd) { const r = _ls(sd), T = V3.THREE, fc = MOOR109.fc(), pp = MOOR109.pp();
     for (const q of r) {
-      if (q.k === 'hd') { q.m = 'w'; q.w = 'bowW'; q.d = new T.Vector3(MOOR109.wB, fc + 0.75, sd * MOOR109.wBz); q.d2 = q.d.clone(); q.d2.z *= -1; q.r = new T.Vector3(MOOR109.rB, fc + 0.72, sd * MOOR109.wBz); q.r2 = q.r.clone(); q.r2.z *= -1; }
-      else if (q.k === 'st') { q.m = 'w'; q.w = 'stnW'; q.d = new T.Vector3(MOOR109.wS, pp + 0.75, sd * MOOR109.wSz); q.d2 = q.d.clone(); q.d2.z *= -1; q.r = new T.Vector3(MOOR109.rS, pp + 0.72, sd * MOOR109.wSz); q.r2 = q.r.clone(); q.r2.z *= -1; }
+      if (q.k === 'hd' || q.k === 'st') { const w = moorW137(q.k, sd), w2 = moorW137(q.k, -sd); q.m = 'w'; q.w = q.k === 'hd' ? 'bowW' : 'stnW';
+        q.d = new T.Vector3(w.x, w.y + 0.75, w.z); q.d2 = new T.Vector3(w2.x, w2.y + 0.75, w2.z); q.r = new T.Vector3(w.rx, w.y + 0.72, w.rz); q.r2 = new T.Vector3(w2.rx, w2.y + 0.72, w2.rz); q.psi = w.psi; q.psi2 = w2.psi; } /* v137 */
       else { const b = bB109().find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
-        if (b) { const k = hullHB(b[0] + 0.5) - hullHB(b[0] - 0.5); q.m = 'b'; q.d = new T.Vector3(b[0], fc + 0.5, sd * bollZ109(b[0])); q.ry = sd > 0 ? -Math.atan(k) : Math.atan(k); }
-        else if (c) { q.m = 'b'; q.d = new T.Vector3(c[0], pp + 0.5, sd * c[2]); q.ry = 0; }
+        if (b) { q.m = 'b'; q.d = new T.Vector3(b[0], fc + 0.5, sd * bollZ109(b[0])); q.ry = bollRy137(q.k, b[0], sd * bollZ109(b[0]), sd); }
+        else if (c) { q.m = 'b'; q.d = new T.Vector3(c[0], pp + 0.5, sd * c[2]); q.ry = bollRy137(q.k, c[0], sd * c[2], sd); }
         q.n = q.k === 'fb' || q.k === 'ab' ? 1 : 2; } }
     return r; }; }
 { const _t = tick98; tick98 = function (t, dt) { _t.apply(this, arguments); const s = V3.s98; if (!s || !s.fig8) return; for (const f of s.fig8) { const on = s.lines.some(l => l.k === f.k && l.f > 0.6); f.m.visible = on; } }; }
@@ -10641,7 +10683,7 @@ function breakwater110(THREE, g) {
 </script>
 <script>
 /* ====== v111: windlass haluan kiri-kanan di belakang mooring winch: hawse pipe geladak, chain roller guide (stopper), gypsy, rem, motor, lubang spurling pipe ke chain locker, rantai di jalurnya ====== */
-var WL111 = { x: 116.6, z: 2.6, hx: 118.6, hz: 3.2, gx: 117.85 };
+var WL111 = { x: 116.6, z: 3.2, hx: 118.6, hz: 3.2, gx: 117.85 }; /* v137: windlass segaris dengan hawse pipe (gypsy tegak lurus arah rantai ke ulup), roller guide di tengah jalur */
 function windlass111(THREE, g) {
   const fc = HULL.D + 2.6, M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
@@ -11768,16 +11810,19 @@ function brain120(A) {
     const n = lp.length, s = A.seg % n, nxt = []; for (let k = 1; k <= n; k++) nxt.push(lp[(s + k) % n]);
     const acts = []; const r = Math.random(), mid = Math.floor(nxt.length / 2);
     acts.push(W(nxt.slice(0, mid)));
-    if (A.k === 'abkA') { if (r < 0.3) acts.push(Dd('smoke', 9)); else if (r < 0.55) acts.push(Dd('check', 6, { emo: '🔧' })); else if (r < 0.75) { const p0 = nxt[mid - 1]; if (p0.y > G.P - 0.1 && p0.x < 2) acts.push(W([V120(-1.4, G.P, -1.2), V120(-1.4, G.P + 2.8, -1.2)]), Dd('check', 4, { emo: '🚪' }), W([V120(-1.4, G.P, -1.2), p0])); else acts.push(Dd('sweep', 8)); } }
+    if (A.k === 'abkA') { if (r < 0.3) acts.push(Dd('smoke', 9)); else if (r < 0.55) acts.push(Dd('check', 6, { emo: '🔧' })); else if (r < 0.75) { const p0 = nxt[mid - 1]; if (p0.y > G.P - 0.1 && p0.x < 2) acts.push(W([V120(-1.4, G.P, -1.2), V120(-1.4, G.P + 2.8, -1.2), V120(-1.1, G.P + 2.8, -2.4)]), Dd('check', 4, { emo: '🚪', yaw: Math.PI }), W([V120(-1.4, G.P + 2.8, -1.2)]), W([V120(-1.4, G.P, -1.2), p0])); else acts.push(Dd('sweep', 8)); } }
     else if (r < 0.2) acts.push(Dd('sweep', 7));
+    { const p0 = nxt[mid - 1]; if ((A.k === 'abkB' ? r >= 0.2 && r < 0.55 : r >= 0.75) && Math.abs(p0.y - G.P) < 0.1 && Math.abs(p0.z) > 7 && p0.x < 12) { const z = Math.sign(p0.z), o = V120(2.9, G.P, z * 8.3), i = V120(2.9, G.P, z * 7.1);
+      acts.push(W([o, i]), Dd('idle', 5, { hide: true }), TP(i, true), W([o, p0])); } } /* v137: masuk lewat pintu samping poop deck, keluar lagi */
     acts.push(W(nxt.slice(mid))); acts.push(Fn(() => { A.seg = (s + n) % n; })); return acts;
   }
   if (A.k === 'kap') { const inS = V120(6.3, G.B, 0), dS = V120(7.6, G.B, 6.4), wS = V120(8.3, G.B, 9.5), dP = V120(7.6, G.B, -6.4), wP = V120(8.3, G.B, -9.5);
     return [TP(inS, true), Dd('idle', 3), W([dS, wS]), Dd('binoc', 8, { yaw: -0.6 }), W([dS, inS]), Dd('idle', 4), W([dP, wP]), Dd('binoc', 8, { yaw: 0.6 }), W([dP, inS]), Dd('idle', 3)]; }
   if (A.k === 'off') {
     if (md === 'sandar') { const sd = G.sd, P = G.P, D = G.D, a = V120(8.0, P, sd * 8.3), top = V120(17.6, D + 0.2, sd * 9.4), q0 = V120(17.6, G.Qy, sd * (QZ98 + 1.6)), meet = V120(23.6, G.Qy, sd * (QZ98 + 4.5));
-      return [TP(V120(4.5, P, sd * 7.9), true), W([a, V120(11.0, P, sd * 8.3), V120(12.4, P, sd * 8.9), V120(16.5, D, sd * 9.0), top, q0, meet]), Dd('talk', 6, { look: 'pot' }), Dd('clip', 4, { look: 'pot' }), Dd('laugh', 2, { look: 'pot' }),
-        W([q0, top, V120(16.5, D, sd * 9.0), V120(12.4, P, sd * 8.9), V120(11.0, P, sd * 8.3), a, V120(4.5, P, sd * 7.9)]), TP(V120(4.5, P, sd * 7.9), false), Dd('idle', 6, { hide: true })]; }
+      const di = V120(2.9, P, sd * 7.2), dO = V120(2.9, P, sd * 8.3); /* v137: keluar-masuk lewat pintu kuning poop deck */
+      return [TP(di, true), W([dO, a, V120(11.0, P, sd * 8.3), V120(12.4, P, sd * 8.9), V120(16.5, D, sd * 9.0), top, q0, meet]), Dd('talk', 6, { look: 'pot' }), Dd('clip', 4, { look: 'pot' }), Dd('laugh', 2, { look: 'pot' }),
+        W([q0, top, V120(16.5, D, sd * 9.0), V120(12.4, P, sd * 8.9), V120(11.0, P, sd * 8.3), a, dO, di]), TP(di, false), Dd('idle', 6, { hide: true })]; }
     if (md === 'labuh') { const F = G.F2, r = Math.random(); const pS = V120(121.5, F, 3.3), pP = V120(121.5, F, -3.3), tip = V120(125.9, F + 0.72, 0);
       if (r < 0.45) return [TP(pS, true), W([pP]), Dd('idle', 2, { yaw: Math.PI / 2 }), W([pS]), Dd('idle', 2, { yaw: -Math.PI / 2 }), W([pP]), W([pS])];
       return [W([V120(124.6, F, 0.6), tip]), Fn(() => { A.sitting = true; }), Dd('sit', 22, { yaw: 0, sitsmoke: true }), Fn(() => { A.sitting = false; }), W([V120(124.6, F, 0.6), pS])]; }
@@ -12241,6 +12286,16 @@ function stays128() {
 { const _u = upd120; upd120 = function (dt) { _u.apply(this, arguments); try { if (!C128.hf) return; const o = C120 && C120.A && C120.A.find(a => a.k === 'off'), q = o && o.q[0];
   if (q && q.hflag) C128.hT = Math.max(C128.hT, 0.05 + 0.85 * Math.min(1, (q.e || 0) / q.d)); C128.hf.position.copy(C128.hA).lerp(C128.hB, 1 - C128.hT); C128.hf.position.y -= 0.35;
   const t = performance.now() / 1000; C128.hf.rotation.y = 0.25 * Math.sin(t * 2.2); } catch (e) {} }; }
+/* v137: pintu terbuka saat kru keluar/masuk (berdiri di ambang atau langkahnya menembus bidang pintu), tertutup lagi setelah lewat */
+{ const _u = upd120; upd120 = function (dt) { _u.apply(this, arguments); doors137(dt); }; }
+function doors137(dt) { const L = V3.doors137; if (!L || !L.length || !V3.inner) return; const THREE = V3.THREE, A = (C120 && C120.G && C120.G.visible && C120.A) || [], c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const d of L) { d.G.getWorldPosition(c); V3.inner.worldToLocal(c); n.set(-Math.cos(d.G.rotation.y), 0, Math.sin(d.G.rotation.y)); let want = 0;
+    for (const a of A) { if (!a.g.visible) continue; const dy = a.pos.y - c.y; if (dy < -0.6 || dy > 1.2) continue; const dx = a.pos.x - c.x, dz = a.pos.z - c.z; if (dx * dx + dz * dz > 2.6) continue;
+      const s1 = dx * n.x + dz * n.z, q = a.q && a.q[0]; let hit = Math.abs(s1) < 0.45;
+      if (!hit && q && q.t === 'w' && q.pts[q.i]) { const t = q.pts[q.i], s2 = (t.x - c.x) * n.x + (t.z - c.z) * n.z; hit = s1 * s2 < 0 || (Math.abs(s2) < 0.5 && Math.hypot(t.x - c.x, t.z - c.z) < 0.9); }
+      if (hit) { want = 1; break; } }
+    d.v += Math.sign(want - d.v) * Math.min(Math.abs(want - d.v), dt * (want ? 1.6 : 0.9)); const e = d.v * d.v * (3 - 2 * d.v);
+    if (d.slide) d.piv.position.z = d.sd * e * (d.dw + 0.02); else d.piv.rotation.y = -1.5 * e; } }
 </script>
 <style id="v129css">/* v129: laporan selalu bertema terang (tema gelap perangkat tidak ikut), tabel kanan tidak terpotong, halaman 3D per bay */
 #rpt{--bg:#fff;--panel:#fff;--panel-2:#F4F7F7;--ink:#13222B;--muted:#4E6068;--line:#C9D3D2;--line-2:#E1E8E7;color-scheme:light;color:#13222B}
