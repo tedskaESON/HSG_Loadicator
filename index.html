@@ -6523,6 +6523,11 @@ function door137(THREE, p, o) {
   bx(0.02, dh, dw, -0.005, yb + dh / 2, 0, new THREE.MeshBasicMaterial({ color: 0x0c1014 })); /* lubang pintu gelap saat terbuka */
   const tx = canvasTex(THREE, 128, 256, (c, W, H) => { c.fillStyle = o.fill || '#d9dddf';
     if (o.slide) { c.fillRect(0, 0, W, H); c.fillStyle = '#1b2a35'; c.fillRect(14, 14, W - 28, H * 0.55); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(22, 22, 18, H * 0.4); c.fillStyle = '#3b4247'; c.fillRect(W - 22, H * 0.62, 8, 40); return; }
+    if (o.eg) { /* v144: pintu ruang generator darurat (foto): merah, kotak tulisan kuning, panah O-C, gagang kuning */
+      c.fillStyle = '#c8261e'; const r = 24; c.beginPath(); c.moveTo(6 + r, 6); c.arcTo(W - 6, 6, W - 6, H - 6, r); c.arcTo(W - 6, H - 6, 6, H - 6, r); c.arcTo(6, H - 6, 6, 6, r); c.arcTo(6, 6, W - 6, 6, r); c.fill();
+      c.strokeStyle = '#f2c200'; c.lineWidth = 3; c.strokeRect(14, H * 0.2, W - 28, H * 0.16); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.font = 'bold 13px Arial'; c.fillText('EMER.GENERATOR', W / 2, H * 0.27); c.font = 'bold 17px Arial'; c.fillText('ROOM', W / 2, H * 0.34);
+      c.strokeStyle = '#f2c200'; c.lineWidth = 3; c.beginPath(); c.arc(W / 2, H * 0.58, 30, Math.PI * 1.2, Math.PI * 1.8); c.stroke(); c.fillStyle = '#f2c200'; c.font = 'bold 14px Arial'; c.fillText('O', W / 2 - 38, H * 0.54); c.fillText('C', W / 2 + 38, H * 0.54);
+      c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(W / 2 - 24, H * 0.6); c.lineTo(W / 2 + 24, H * 0.64); c.stroke(); return; }
     const r = 22; c.beginPath(); c.moveTo(8 + r, 8); c.arcTo(W - 8, 8, W - 8, H - 8, r); c.arcTo(W - 8, H - 8, 8, H - 8, r); c.arcTo(8, H - 8, 8, 8, r); c.arcTo(8, 8, W - 8, 8, r); c.fill();
     c.strokeStyle = '#2a3036'; c.lineWidth = 5; c.stroke(); c.lineWidth = 3; c.strokeRect(22, 22, W - 44, H - 44);
     c.fillStyle = '#7a1f16'; for (const yy of [0.18, 0.5, 0.82]) { c.fillRect(W - 26, H * yy - 4, 18, 8); c.fillRect(8, H * yy - 4, 18, 8); }
@@ -6575,7 +6580,7 @@ addSuper = function (THREE, g) {
       door137(THREE, A, { x: XA - 0.02, y0, z: 0.6, fill: '#e3b23c', frame: white }); }
     if (i === 0) for (const sd of [1, -1]) door137(THREE, A, { x: 2.9, y0, z: sd * (hw + 0.01), rot: sd * Math.PI / 2, fill: '#e3b23c', frame: white }); /* v137: pintu kuning poop deck kiri & kanan */
     if (i === 1) { /* v137: boat deck tanpa jendela samping; pintu ruang generator darurat (kanan) & Cabin's 3E (kiri) */
-      door137(THREE, A, { x: 8.7, y0, z: hw + 0.01, rot: Math.PI / 2, fill: '#e3b23c', frame: white, txt: [['EMERGENCY', 15], ['GENERATOR', 15], ['ROOM', 30]] });
+      door137(THREE, A, { x: FN.x1 + 1.0 + 0.7, y0, z: hw + 0.01, rot: Math.PI / 2, fill: '#c8261e', frame: yel, eg: true }); /* v144: merah (foto), mepet dinding siku belakang */
       door137(THREE, A, { x: 4.5, y0, z: -hw - 0.01, rot: -Math.PI / 2, fill: '#e3b23c', frame: white, sign: "Cabin's 3E" }); }
   });
   /* boat deck: bentuk U, lebih pendek ke belakang daripada poop deck */
