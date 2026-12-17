@@ -10586,8 +10586,8 @@ function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
    (buritan: tali ke arah samping-luar-belakang); gearbox/motor di sisi luar. Bollard: kedua tiang segaris dengan arah tali dari panama. */
 function moorW137(k, sd) { const D = HULL.D, fc = MOOR109.fc(), pp = MOOR109.pp(), bow = k === 'hd';
   const d = bow ? [MOOR109.wB, fc, sd * MOOR109.wBz] : [MOOR109.wS, pp, sd * MOOR109.wSz], c = bow ? [127.7, sd * 0.12] : [HULL.aft - 0.05, sd * 6.0];
-  /* v138c: arah PERMANEN: drum melintang (sumbu ke sisi luar lambung kanan/kiri), gearbox di sisi luar, tali keluar memanjang ke roller */
-  const ux = bow ? 1 : -1, uz = 0, ax = 0, az = sd, rd = bow ? 2.2 : 1.5; void c;
+  /* v138c/d: arah PERMANEN */
+  const ux = 0, uz = sd, ax = 1, az = 0, rd = bow ? 2.2 : 1.5; void c; /* v138d: drum memanjang, tali keluar tegak lurus ke lambung samping (sketsa) */
   return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; }
 function bollRy137(k, bx, bz, sd) { const D = HULL.D, hw = x => Math.max(0.5, hullSecHW(x, D)) + 0.05, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
   if (k === 'fb' || k === 'fs') { const q = hullHB(bx + 0.5) - hullHB(bx - 0.5); return sd > 0 ? -Math.atan(q) : Math.atan(q); } return 0; } /* v138c: bollard/bolder permanen sesuai mooring arrangement (haluan sejajar bulwark, buritan memanjang) */
@@ -10698,7 +10698,11 @@ function windlass111(THREE, g) {
   const mach = M(0x01796F), dk = M(0x2a2f33), blk = M(0x15181f), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), chainM = M(0x3a3d40, 0.5, { metalness: 0.6 }), red = M(0xd0141e), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G); const CH = new THREE.Group(); CH.userData.lay = 'jangkar'; g.add(CH);
   const add = (p, m, x, y, z) => { m.position.set(x, y, z); p.add(m); return m; };
+  const G0 = G, CH0 = CH;
   for (const sd of [1, -1]) { const z = sd * WL111.z, x = WL111.x, gy = fc + 0.6;
+    /* v138d: windlass diputar 90° di sekitar gypsy: rantai keluar ke SAMPING menuju ulup jangkar di sisi luar (sketsa tampak atas Mas Eson); gypsy tegak lurus arah rantai */
+    const rot = (P) => { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = -sd * Math.PI / 2; P.add(r); const l = new THREE.Group(); l.position.set(-x, 0, -z); r.add(l); return l; };
+    const G = rot(G0), CH = rot(CH0);
     /* badan windlass */
     add(G, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2.2), dk), x, fc + 0.11, z - sd * 0.75);
     for (const dz of [-0.4, 0.4]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.12), mach), x, fc + 0.5, z + dz);
