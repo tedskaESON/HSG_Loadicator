@@ -6530,11 +6530,11 @@ addSuper = function (THREE, g) {
   /* v109: bollard double & mooring winch buritan di moor109 */
   /* --- tingkat rumah kapal (lantai 2,8 m): poop, boat, officer I, officer II, captain --- */
   const LV = [{ n: 'poop', w: 15.4, sw: 4, sk: 'port', fw: 4 }, { n: 'boat', w: 15.0, sw: 3, sk: 'big', fw: 6 }, { n: 'off1', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'off2', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'capt', w: 14.6, sw: 3, sk: 'sq', fw: 8 }]; /* v106: lebih ramping, jumlah jendela per GA/foto */
-  const FN = { x0: XA - 0.1, x1: 3.6, z0: 2.1, z1: 7.35 }; /* v134: cerobong menempati sudut kanan-belakang rumah kapal dari boat deck ke atas */
-  LV.forEach((L, i) => { const y0 = D + i * H, y1 = y0 + H, hw = L.w / 2, cut = i >= 1;
+  const FN = { x0: XA - 0.1, x1: 3.6, z0: 2.1, z1: 5.9 }; /* v136: dimensi cerobong kembali semula (GA); pojok kanan-belakang rumah kapal officer deck 1 s/d deck anjungan dibuka bentuk L (siku) */
+  LV.forEach((L, i) => { const y0 = D + i * H, y1 = y0 + H, hw = L.w / 2, cut = i >= 2;
     if (cut) { box(A, XA, XF, y0, y1 - 0.15, -hw, FN.z0, white); box(A, FN.x1, XF, y0, y1 - 0.15, FN.z0, hw, white); } /* v134: dinding putih kanan-belakang (sejajar cerobong) dihilangkan */
     else box(A, XA, XF, y0, y1 - 0.15, -hw, hw, white);
-    if (cut && i < 5) { box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
+    if (cut && i < 5) { railLine(wrails, [[XA - 0.15, hw], [FN.x1, hw]], y1, 1.6); box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
     else box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, hw + 0.1, green); /* lantai tingkat berikutnya: melintang, tanpa selasar samping */
     for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 0.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
       else win106(THREE, A, 'side', XA + 1.6, XF - 0.6, y0 + 1.55, sd * (hw + 0.02), sd, L.sw, L.sk); }
@@ -6557,7 +6557,7 @@ addSuper = function (THREE, g) {
   /* pagar depan tiap tingkat atas (melintang) */
   for (let i = 2; i <= 4; i++) { const y = D + i * H; railLine(wrails, [[XF + 0.15, -7.3], [XF + 0.15, 7.3]], y, 1.6); railLine(wrails, [[XA - 0.15, -7.3], [XA - 0.15, 7.3]], y, 1.6); }
   /* --- bridge deck: anjungan + sayap penuh lebar (melintang) --- */
-  const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, FN.z0, white); /* v134: bagian kanan-belakang = cerobong */
+  const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, 5.4, white);
   box(A, 6.0, XF + 0.3, yR - 0.15, yR, -10.4, 10.4, green); /* lantai sayap anjungan */
   for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); }
   win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) win106(THREE, A, 'side', 3.8, 9.4, yR + 1.6, sd * 7.02, sd, 4, 'br');
@@ -6571,14 +6571,14 @@ addSuper = function (THREE, g) {
   /* v134: badan cerobong merah dari boat deck ke atas, puncak hitam; sisi kanan: pita putih bertulisan SPIL merah selebar sisi (depan s/d belakang),
      di atas dan di bawahnya satu garis putih (foto KM. Hijau Segar) */
   const fx0 = FN.x0, fx1 = FN.x1, fz0 = FN.z0, fz1 = FN.z1, fy0 = D + H, fy1 = D + 6 * H + 2.6, fred = M(0xC8261E, 0.55), ftop = 1.3;
-  box(A, fx0, fx1, fy0, fy1 - ftop, fz0, fz1, fred); box(A, fx0, fx1, fy1 - ftop, fy1, fz0, fz1, blk);
+  box(A, fx0, fx1, fy0, fy1, fz0, fz1, blk); box(A, fx0 + 0.3, fx1, D + 2 * H, fy1 - ftop, fz1, fz1 + 0.04, fred); /* v136: badan & belakang hitam seperti semula, sisi kanan merah (terlihat dari officer deck 1 ke atas) */
   box(A, fx0 - 0.12, fx1 + 0.12, fy1, fy1 + 0.35, fz0 - 0.12, fz1 + 0.12, blk);
   for (const z of [3.0, 4.1, 5.1, 6.2]) { cyl(A, 0.3, 0.36, 1.6, dark, 1.0, fy1 + 1.1, z); }
-  { const L = fx1 - fx0, ph = 2.0, gap = 0.32, ln = 0.24, yc = fy1 - ftop - 0.7 - ln - gap - ph / 2, wm = new THREE.MeshBasicMaterial({ color: 0xF4F4F2 });
+  { const L = fx1 - fx0 - 0.3, ph = 2.0, gap = 0.32, ln = 0.24, yc = fy1 - ftop - 0.7 - ln - gap - ph / 2, wm = new THREE.MeshBasicMaterial({ color: 0xF4F4F2 });
     const logo = canvasTex(THREE, 512, Math.round(512 * ph / L), (c, w, h) => { c.fillStyle = '#F4F4F2'; c.fillRect(0, 0, w, h); c.fillStyle = '#C8261E'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `${Math.round(h * 0.78)}px Arial, Helvetica, sans-serif`; c.fillText('SPIL', w / 2, h * 0.54, w * 0.86); });
-    const pn = new THREE.Mesh(new THREE.PlaneGeometry(L, ph), new THREE.MeshBasicMaterial({ map: logo })); pn.position.set((fx0 + fx1) / 2, yc, fz1 + 0.02); A.add(pn);
-    for (const dy of [ph / 2 + gap + ln / 2, -(ph / 2 + gap + ln / 2)]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(L, ln), wm); st.position.set((fx0 + fx1) / 2, yc + dy, fz1 + 0.02); A.add(st); }
+    const pn = new THREE.Mesh(new THREE.PlaneGeometry(L, ph), new THREE.MeshBasicMaterial({ map: logo })); pn.position.set((fx0 + fx1) / 2 + 0.15, yc, fz1 + 0.06); A.add(pn);
+    for (const dy of [ph / 2 + gap + ln / 2, -(ph / 2 + gap + ln / 2)]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(L, ln), wm); st.position.set((fx0 + fx1) / 2 + 0.15, yc + dy, fz1 + 0.06); A.add(st); }
     V3.fn134 = { x0: fx0, x1: fx1, z0: fz0, z1: fz1, y0: fy0, y1: fy1, yc }; }
   /* --- tangga akses luar di sisi belakang rumah kapal (foto dari buritan): selasar tiap tingkat + tangga zig-zag dengan anak tangga dan pegangan --- */
   { const sl = (a, b, r, mat) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), mat); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); A.add(o); };
