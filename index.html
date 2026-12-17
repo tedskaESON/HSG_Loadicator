@@ -6563,7 +6563,7 @@ addSuper = function (THREE, g) {
     const nx = FN.x1 + 1.0, nz = FN.z0 - 1.0; /* v136b: lorong plat deck luar 1 m mengelilingi sisi kiri & depan cerobong */
     if (cut) { box(A, XA, XF, y0, y1 - 0.15, -hw, nz, white); box(A, nx, XF, y0, y1 - 0.15, nz, hw, white); } /* v134: dinding putih kanan-belakang (sejajar cerobong) dihilangkan */
     else box(A, XA, XF, y0, y1 - 0.15, -hw, hw, white);
-    if (cut && i === 4) { box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, nz, green); box(A, nx, XF + 0.15, y1 - 0.15, y1, nz, hw + 0.1, green); } /* v140: topside anjungan kanan-belakang = dinding akomodasi tanpa deck; cerobong bebas persegi dari master deck ke atas */
+    if (cut && i === 4) { box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); box(A, XA - 1.6, 6.0, y1 - 0.15, y1, -8.4, -hw - 0.1, green); box(A, FN.x1, 6.0, y1 - 0.15, y1, hw + 0.1, 8.4, green); } /* v142: deck luar anjungan keliling (gambar tangan): lorong cerobong + plat tambahan kiri & kanan 1 m tembus ke sayap */ /* v140: topside anjungan kanan-belakang = dinding akomodasi tanpa deck; cerobong bebas persegi dari master deck ke atas */
     else if (cut && i < 5) { railLine(wrails, [[FN.x1, FN.z1 + 0.05], [FN.x1, hw], [nx, hw]], y1, 1.6); box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
     else box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, hw + 0.1, green); /* lantai tingkat berikutnya: melintang, tanpa selasar samping */
     if (i !== 1) for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 1.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
@@ -6596,9 +6596,9 @@ addSuper = function (THREE, g) {
   /* --- bridge deck: anjungan + sayap penuh lebar (melintang) --- */
   const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, FN.z0 - 1.0, white); /* v136b: lorong di sisi kiri cerobong */ box(A, FN.x1 + 1.0, 3.4, yR, yR + H - 0.2, FN.z0 - 1.0, 7.0, white); /* v140: dinding kanan-belakang anjungan */
   box(A, 6.0, XF + 0.3, yR - 0.15, yR, -10.4, 10.4, green); /* lantai sayap anjungan */
-  for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.4 : -10.4, sd > 0 ? 10.4 : -7.4, white); /* v140: dinding pembatas plat samping ↔ sayap dibuka (lalu lalang) */  box(A, XF + 0.15, XF + 0.3, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); } /* v138: bulwark putih depan sayap anjungan */
+  for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 8.4 : -10.4, sd > 0 ? 10.4 : -8.4, white); /* v140: dinding pembatas plat samping ↔ sayap dibuka (lalu lalang) */  box(A, XF + 0.15, XF + 0.3, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); } /* v138: bulwark putih depan sayap anjungan */
   railLine(wrails, [[XF + 0.22, -7.0], [XF + 0.22, 7.0]], yR, 1.1);
-  railLine(wrails, [[XA - 0.1, -7.33], [6.0, -7.33]], yR, 1.6); railLine(wrails, [[FN.x1 + 1.0, 7.0], [FN.x1 + 1.0, 7.33], [6.0, 7.33]], yR, 1.6); /* v140: railing plat sisi kiri & kanan anjungan, menempel bulwark sayap */ /* v138: railing plat lantai depan anjungan sepanjang batas depan akomodasi */
+  railLine(wrails, [[XA - 1.6, -8.35], [6.0, -8.35]], yR, 1.6); railLine(wrails, [[FN.x1, FN.z1 + 0.05], [FN.x1, 8.35], [6.0, 8.35]], yR, 1.6); /* v142: railing di tepi luar saja */ /* v140: railing plat sisi kiri & kanan anjungan, menempel bulwark sayap */ /* v138: railing plat lantai depan anjungan sepanjang batas depan akomodasi */
   win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) { win106(THREE, A, 'side', 3.8, 7.15, yR + 1.6, sd * 7.02, sd, 3, 'br'); win106(THREE, A, 'side', 8.35, 9.4, yR + 1.6, sd * 7.02, sd, 1, 'br');
     door137(THREE, A, { x: 7.75, y0: yR, z: sd * 7.01, rot: sd * Math.PI / 2, slide: true, sdir: sd, fill: '#c9ced1', frame: grey }); } /* v137: pintu geser sayap anjungan kiri & kanan */
   door137(THREE, A, { x: XA - 0.02, y0: yR, z: -4.4, fill: '#2f6db5', ink: '#ffffff', frame: white, sign: 'BATTERY ROOM', signBg: '#c0392b' }); /* v140: pintu biru anjungan geser kiri 2 m (battery room) */
@@ -6638,7 +6638,7 @@ addSuper = function (THREE, g) {
       else { gbox(y, -7.3, 2.1);
         if (i === 2) { railLine(wr, [[XA, -7.3], [xo, -7.3], [xo, -5.35], [XA, -5.35]], y, 1.2); railLine(wr, [[XA, zd], [xo, zd], [xo, ze]], y, 1.2); } /* officer 1: railing bentuk U, area dewi-dewi bebas */
         else if (i === 3) railLine(wr, [[xo, zd], [xo, ze]], y, 1.2); /* officer 2: lantai s/d sisi kiri akomodasi, railing s/d sisi dalam dewi-dewi */
-        else railLine(wr, [[XA, -7.3], [xo, -7.3], [xo, ze]], y, 1.2); } } /* v136b: plat deck luar menempel cerobong, railing berhenti di cerobong */
+        else if (i === 5) railLine(wr, [[xo, -8.35], [xo, ze]], y, 1.2); else railLine(wr, [[XA, -7.3], [xo, -7.3], [xo, ze]], y, 1.2); } } /* v136b: plat deck luar menempel cerobong, railing berhenti di cerobong */
     /* v140: tangga satu arah (kanan bawah → kiri atas), curam, lebar 60 cm, menempel dinding akomodasi; railing sisi belakang (buritan), pegangan hitam di dinding;
        ujung atas masuk lubang kotak di lantai atasnya (foto). Anak tangga hijau, ujung kuning; ibu tangga putih. */
     { const tg = boxMerge(THREE), ty = boxMerge(THREE), x0 = HX0 + 0.05, x1 = HX1 - 0.05, xc = (x0 + x1) / 2, w = x1 - x0, bk = M(0x15181F, 0.5);
@@ -12353,7 +12353,7 @@ function lb140(THREE, g) {
     const br = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.2), bar); br.position.y = -0.22; q.add(br); return q; };
   const P = D + 2.8, H = 2.8;
   for (let i = 1; i <= 4; i++) buoy(XA97() - 1.6 - 0.08, P + i * H + 0.6, 1.3, -Math.PI / 2); /* deck belakang, menghadap buritan */
-  const yR = P + 5 * H; for (const sd of [1, -1]) { buoy(5.95, yR + 0.58, sd * 9.4, -Math.PI / 2, 1.3); mobL(5.95, yR + 0.6, sd * 8.5, 0); } /* sayap anjungan sisi belakang + MOB */
+  const yR = P + 5 * H; for (const sd of [1, -1]) { buoy(5.95, yR + 0.58, sd * 9.4, -Math.PI / 2, 1.3); mobL(5.95, yR + 0.6, sd * 10.05, 0); } /* sayap anjungan sisi belakang + MOB */
   const xs = []; if (V3.pl108 && V3.pl108.xl) xs.push(V3.pl108.xl + 2.2);
   try { const b = n => { const a = R.cargo.slots.filter(s => s.deck && parseInt(String(s.bay).replace(/\D/g, ''), 10) === n).map(s => s.lcg); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; }; const b7 = b(7), b9 = b(9); if (b7 != null && b9 != null) xs.push((b7 + b9) / 2); } catch (e) {}
   for (const x of xs) for (const sd of [1, -1]) { const rz = Math.max(1, hullSecHW(x, D) - 0.15); buoy(x, D + 0.55, sd * (rz - 0.12), sd > 0 ? 0 : Math.PI); } /* main deck: di sisi dalam railing */
