@@ -9916,26 +9916,18 @@ function dl134Build(THREE, LBP, yl, key) {
   const H = 0.05; /* jarak garis dari kulit lambung */
   /* teks sisi kiri/kanan hanya tampil bila kamera di sisi itu (lambung transparan di bawah air) */
   const side = (sp, sd) => { sp.onBeforeRender = (r, sc, cam) => { sp.material.opacity = cam.position.z * sd > -3 ? 1 : 0; }; return sp; };
-  /* --- tengah (M) & belakang (A): garis di kulit lambung, z = lebar lambung pada tinggi itu --- */
-  for (const [k, x, d] of [['A', 0, R.dA], ['M', LBP / 2, R.dM]]) for (const sd of [1, -1]) {
+  /* v134b: digabung dengan draft mark (posisi lama: depan LBP−1,2, tengah LBP/2−3,8, belakang 1,2) — garis di tepi kolom angka draft mark,
+     strip skala mengarah keluar dari angka; tetap lapisan sendiri ('dline'), draft mark tetap 'dmark'. Garis menempel kulit lambung (termasuk bulbous). */
+  for (const [k, xm, d] of [['F', LBP - 1.2, R.dF], ['M', LBP / 2 - 3.8, R.dM], ['A', 1.2, R.dA]]) for (const sd of [1, -1]) {
+    const e = sd > 0 ? -1 : 1, x = xm + e * 0.68; /* tepi kiri kolom angka (sisi kanan: ke belakang, sisi kiri: ke depan) */
     const yw = yl(x, sd * hullSecHW(x, yl(x, 0))), pts = []; let yb = null;
     for (let y = 0; y <= yw + 1e-6; y += 0.1) { const yy = Math.min(y, yw), hw = hullSecHW(x, yy); if (hw > 0.3) { if (yb === null) yb = yy; pts.push(new THREE.Vector3(x, yy, sd * (hw + H))); } }
     if (pts.length < 2) continue; tube(pts, 0.06);
-    for (let t = Math.ceil(yb / 0.2) * 0.2; t <= yw + 1e-6; t += 0.2) { const mj = Math.abs(t - Math.round(t)) < 0.01, hw = hullSecHW(x, t); if (hw <= 0.3) continue;
-      bar(x + (mj ? 0.3 : 0.15), t, sd * (hw + H), mj ? 0.6 : 0.3, 0.05);
-      if (mj && t > 0.05) { const sp = side(txt(Math.round(t) + 'M'), sd); sp.position.set(x + 1.15, t, sd * (hw + 0.35)); } }
-    const lb = side(txt(k + ' ' + f(d, 2) + ' m', 1), sd); lb.position.set(x, yw + 1.1, sd * (hullSecHW(x, Math.min(yw + 1.1, HULL.D)) + 0.6));
+    for (let t = Math.ceil(yb / 0.2) * 0.2; t <= yw + 1e-6; t += 0.2) { const mj = Math.abs(t - Math.round(t)) < 0.01, hw = hullSecHW(x + e * 0.3, t); if (hw <= 0.3) continue;
+      bar(x + e * (mj ? 0.3 : 0.15), t, sd * (hw + H), mj ? 0.6 : 0.3, 0.05);
+      if (mj && t > 0.05) { const sp = side(txt(Math.round(t) + 'M'), sd); sp.position.set(x + e * 1.15, t, sd * (hullSecHW(x + e * 1.15, t) + 0.35)); } }
+    const lb = side(txt(k + ' ' + f(d, 2) + ' m', 1), sd); lb.position.set(xm, yw + 1.1, sd * (hullSecHW(xm, Math.min(yw + 1.1, HULL.D)) + 0.6));
   }
-  /* --- depan (F): garis mengikuti profil depan linggi haluan & bulbous (titik paling depan lambung pada tiap tinggi) --- */
-  const front = y => { for (let x = HULL.stem + 0.5; x > LBP - 12; x -= 0.04) if (hullSecHW(x, y) > 0.06) return x; return null; };
-  const yw = yl(LBP, 0), pts = [], ed = []; let yb = null;
-  for (let y = 0; y <= yw + 1e-6; y += 0.1) { const yy = Math.min(y, yw), xe = front(yy); if (xe === null) continue; if (yb === null) yb = yy; ed.push([yy, xe]); pts.push(new THREE.Vector3(xe + 0.04, yy, 0)); }
-  if (pts.length > 1) { tube(pts, 0.07);
-    const xAt = t => { let b = ed[0]; for (const e of ed) if (Math.abs(e[0] - t) < Math.abs(b[0] - t)) b = e; return b[1]; };
-    for (let t = Math.ceil(yb / 0.2) * 0.2; t <= yw + 1e-6; t += 0.2) { const mj = Math.abs(t - Math.round(t)) < 0.01, xe = xAt(t);
-      bar(xe + 0.02, t, 0, 0.08, mj ? 1.1 : 0.55);
-      if (mj && t > 0.05) { const sp = txt(Math.round(t) + 'M'); sp.position.set(xe + 1.0, t, 0); } }
-    const lb = txt('F ' + f(R.dF, 2) + ' m', 1); lb.position.set(xAt(yw) + 0.8, yw + 1.1, 0); }
 }
 /* ====== v100: garis air hasil perhitungan (draft F/M/A, trim, list) di lambung 3D + tanda draft ====== */
 function wl100Build() {
@@ -9952,7 +9944,7 @@ function wl100Build() {
   const m = new THREE.MeshBasicMaterial({ color: 0x1E8FD0 }); /* v124: biru laut, sedikit lebih tua dari air laut */
   for (const sd of [1, -1]) { const p = side(sd); if (p.length > 3) G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), p.length * 2, 0.09, 6), m)); }
   /* v134: garis draft dipisah dari garis air (lapisan 'dline'): garis tegak menempel lambung dari lunas/dasar lambung sampai garis air + skala 0,2 m / 1 m.
-     Depan = mengikuti profil linggi haluan termasuk bulbous; tengah & belakang (AP) = di kulit lambung kiri-kanan. */
+     v134b: posisi = kolom draft mark (depan/tengah/belakang), menempel kulit lambung kiri-kanan. */
   try { dl134Build(THREE, LBP, yl, key); } catch (e) { console.warn('v134 dline', e); }
   try { lay3Apply(); } catch (e) {}
 }
@@ -12815,5 +12807,31 @@ html.tur133 body{padding-top:var(--t133h,48px)}html.tur133 header.top{top:var(--
   function go(){if(window.__spl133done)auto();else addEventListener('hsgsplashend',auto,{once:true})}
   if(document.readyState==='complete')go();else addEventListener('load',go);
 })();
+</script>
+<script>
+/* ====== v134b: kerangka penopang (stanchion) di bawah dudukan sepatu Bay 31-33 Row 07 & 08 Tier 82 — konsep rangka tepi kontainer 20' (sketsa Mas Eson):
+   per row 2 rangka 20' (Bay 31 & Bay 33) berbagi tiang tengah: 6 tiang sudut, rail atas memanjang kiri-kanan, rail atas melintang di ujung & tengah,
+   corner fitting di puncak (dudukan sepatu tier 82), kaki pelat di main deck. Ikut tombol Hatch coaming (lay 'coam'). ====== */
+function frame134(THREE, g) {
+  const D = HULL.D, sl = R.cargo.slots.filter(q => q.deck && String(q.tier) === '82' && ['O7', 'O8'].includes(q.row) && [31, 33].includes(parseInt(String(q.bay).replace(/\D/g, ''), 10)));
+  if (!sl.length) return; const G = new THREE.Group(); G.userData.lay = 'coam'; g.add(G); const bm = boxMerge(THREE), cf = boxMerge(THREE), HL = 3.029, HWc = 1.219, info = [];
+  for (const rw of ['O7', 'O8']) { const r = sl.filter(q => q.row === rw); if (!r.length) continue;
+    const yt = Math.min(...r.map(q => q.vcg)) - 1.295, sd = Math.sign(r[0].tcg), tc = r[0].tcg; /* puncak rangka = dasar kontainer tier 82 */
+    const xs = [...new Set(r.flatMap(q => [q.lcg - HL, q.lcg + HL]).map(v => Math.round(v * 10) / 10))].sort((a, b) => a - b), X = [];
+    for (const x of xs) if (!X.length || x - X[X.length - 1] > 0.3) X.push(x); else X[X.length - 1] = (X[X.length - 1] + x) / 2; /* tiang tengah bersama */
+    const zi = tc - sd * (HWc - 0.12); let zo = tc + sd * (HWc - 0.12);
+    const h = yt - D, P = 0.24, RH = 0.22;
+    for (const x of X) for (const z0 of [zi, zo]) { const z = sd * Math.min(Math.abs(z0), hullSecHW(x, D) - 0.2);
+      bm.box(x, D + (h - 0.16) / 2, z, P, h - 0.16, P); /* tiang sudut */
+      bm.box(x, D + 0.02, z, 0.5, 0.04, 0.5); /* pelat kaki */
+      cf.box(x, yt - 0.08, z, 0.3, 0.16, 0.3); } /* corner fitting = dudukan sepatu */
+    const zA = sd * Math.min(Math.abs(zi), 99), zB = sd * Math.min(Math.abs(zo), hullSecHW((X[0] + X[X.length - 1]) / 2, D) - 0.2);
+    for (const z of [zA, zB]) bm.box((X[0] + X[X.length - 1]) / 2, yt - 0.16 - RH / 2, z, X[X.length - 1] - X[0], RH, 0.16); /* rail atas memanjang */
+    for (const x of X) bm.box(x, yt - 0.16 - RH / 2, (zA + zB) / 2, 0.16, RH, Math.abs(zB - zA)); /* rail atas melintang */
+    info.push({ row: rw, x: X.map(v => +v.toFixed(2)), top: +yt.toFixed(2), z: [+zA.toFixed(2), +zB.toFixed(2)] }); }
+  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0x15181F, roughness: 0.55 }))); G.add(cf.mesh(new THREE.MeshStandardMaterial({ color: 0xE3B23C, roughness: 0.5 })));
+  V3.fr134 = info;
+}
+{ const _bc134 = buildCranes; buildCranes = function (THREE, g) { _bc134.apply(this, arguments); try { frame134(THREE, g); } catch (e) { console.warn('v134 frame', e); } }; }
 </script>
 </body></html>
