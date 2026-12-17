@@ -10579,7 +10579,7 @@ function ui108() {
 /* ====== v109: mooring winch & bollard double haluan/buritan kiri-kanan, ujung tali di drum winch atau angka 8 di bollard; tombol gulir ke rincian manifest vs bayplan ====== */
 function bB109() { const xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5; return [[xm + 1.0, 'fb'], [xm + 3.0, 'fs']]; }
 var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
-  wB: 119.4, wBz: 1.6, wS: -2.9, wSz: 4.3, rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
+  wB: 120.0, wBz: 3.2, /* v138e: segaris dengan windlass (z = WL111.z), satu as poros */ wS: -2.9, wSz: 4.3, rB: 121.6, rS: -4.3,                      /* mooring winch: x, |z| (drum sumbu memanjang) */
   bS: [[-4.0, 'ab', 7.0], [-1.9, 'as', 7.5]] };
 function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
 /* v137: arah mooring winch & bollard mengikuti jalur tali. Winch: drum tegak lurus arah tali; pedestal roller segaris antara drum dan panama
@@ -10588,7 +10588,7 @@ function moorW137(k, sd) { const D = HULL.D, fc = MOOR109.fc(), pp = MOOR109.pp(
   const d = bow ? [MOOR109.wB, fc, sd * MOOR109.wBz] : [MOOR109.wS, pp, sd * MOOR109.wSz], c = bow ? [127.7, sd * 0.12] : [HULL.aft - 0.05, sd * 6.0];
   /* v138c/d: arah PERMANEN */
   const ux = 0, uz = sd, ax = 1, az = 0, rd = bow ? 2.2 : 1.5; void c; /* v138d: drum memanjang, tali keluar tegak lurus ke lambung samping (sketsa) */
-  return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; }
+  return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: bow ? Math.PI : Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; } /* v138e: winch haluan gearbox menghadap windlass */
 function bollRy137(k, bx, bz, sd) { const D = HULL.D, hw = x => Math.max(0.5, hullSecHW(x, D)) + 0.05, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
   if (k === 'fb' || k === 'fs') { const q = hullHB(bx + 0.5) - hullHB(bx - 0.5); return sd > 0 ? -Math.atan(q) : Math.atan(q); } return 0; } /* v138c: bollard/bolder permanen sesuai mooring arrangement (haluan sejajar bulwark, buritan memanjang) */
 function moor109(THREE, g) {
@@ -10703,6 +10703,9 @@ function windlass111(THREE, g) {
     /* v138d: windlass diputar 90° di sekitar gypsy: rantai keluar ke SAMPING menuju ulup jangkar di sisi luar (sketsa tampak atas Mas Eson); gypsy tegak lurus arah rantai */
     const rot = (P) => { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = -sd * Math.PI / 2; P.add(r); const l = new THREE.Group(); l.position.set(-x, 0, -z); r.add(l); return l; };
     const G = rot(G0), CH = rot(CH0);
+    { const x1 = (typeof MOOR109 === 'object' ? MOOR109.wB : 120.0) - 0.55, sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, x1 - (x + 0.3), 12), steel); sh.rotation.z = Math.PI / 2; sh.position.set((x1 + x + 0.3) / 2, fc + 0.68, z); G0.add(sh);
+      for (const xx of [x + 2.1, x1 - 0.15]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), dk); cp.rotation.z = Math.PI / 2; cp.position.set(xx, fc + 0.68, z); G0.add(cp); }
+      const pb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.4), mach); pb.position.set((x + 2.1 + x1) / 2, fc + 0.3, z); G0.add(pb); } /* v138e: as poros bersama windlass ↔ mooring winch (kopling + bantalan) */
     /* badan windlass */
     add(G, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2.2), dk), x, fc + 0.11, z - sd * 0.75);
     for (const dz of [-0.4, 0.4]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.12), mach), x, fc + 0.5, z + dz);
