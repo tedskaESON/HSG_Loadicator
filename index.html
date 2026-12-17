@@ -1386,7 +1386,7 @@ function hullHB(x) { // setengah lebar di geladak
   return Math.max(0.15, 10 * Math.cos(Math.PI / 2 * 0.86) * (1 - (x - 121.84) / 6.2));
 }
 function hullBot(x) { // [setengah lebar dasar, tinggi dasar, tinggi bilga]
-  if (x < 0) { const t = (x + 5) / 5; return [5.6 * (1 - t) + 0.5 * t, 5.2 * (1 - t) + 4.2 * t, 7.6]; } /* v139: transom lebar (foto buritan): sisi hampir tegak, sudut bawah membulat, tepi bawah datar lebar di atas air */
+  if (x < 0) { const t = (x + 5) / 5; return [1.4 * (1 - t) + 0.5 * t, 3.2 * (1 - t) + 4.2 * t, 7.6]; } /* v141: penampang buritan bawah lengkung ±1/3 lingkaran (foto buritan) */ /* v139: transom lebar (foto buritan): sisi hampir tegak, sudut bawah membulat, tepi bawah datar lebar di atas air */
   if (x < 22) { const t = x / 22; return [0.5 + 8.3 * t * t, 4.2 * (1 - t) * (1 - t), 1.6 + 6 * (1 - t)]; }
   if (x < 92) return [8.8, 0, 1.6];
   if (x < 121.84) { const t = (x - 92) / 29.84; return [8.8 * (1 - t) + 0.3 * t, 0.2 * t, 1.6 + 6 * t]; }
@@ -6712,7 +6712,13 @@ function addExtras97(THREE, g) {
   }
   /* bulbous bow (FPT di dalamnya) */
   const bm = new THREE.MeshStandardMaterial({ color: 0x8E2F22, roughness: 0.7, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
-  for (const [cx, cy, ax, ay, az] of BULB97) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bm); s.scale.set(ax, ay, az); s.position.set(cx, cy, 0); LB.add(s); }
+  /* v141: bulb jadi satu permukaan mulus (gabungan elipsoid) dengan material lambung: transparansi, merah anti-fouling di bawah summer & hitam di atasnya sama persis, menyatu ke linggi */
+  { const N = 44, Mx = 36, x0 = 115.6, xt = Math.max(...BULB97.map(b => b[0] + b[2])), pos = [], idx = [], cy0 = BULB97[0][1];
+    const rad = (x, th) => { let r = 0; for (const [cx, cy, ax, ay, az] of BULB97) { const u = (x - cx) / ax; if (Math.abs(u) >= 1) continue; const q = Math.sqrt(1 - u * u), a = ay * q, b = az * q, c = Math.cos(th), d = Math.sin(th); r = Math.max(r, 1 / Math.sqrt(c * c / (a * a) + d * d / (b * b))); } return r; };
+    for (let i = 0; i <= N; i++) { const x = x0 + (xt - x0) * Math.sin(Math.PI / 2 * i / N); for (let j = 0; j < Mx; j++) { const th = j / Mx * Math.PI * 2, r = i === N ? 0 : rad(x, th); pos.push(x, cy0 + r * Math.cos(th), r * Math.sin(th)); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < Mx; j++) { const a = i * Mx + j, b = i * Mx + (j + 1) % Mx, c = a + Mx, d = b + Mx; idx.push(a, c, b, b, c, d); }
+    const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gb.setAttribute('color', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0.5), 3)); gb.setIndex(idx); gb.computeVertexNormals();
+    const s = new THREE.Mesh(gb, V3.hullMat || bm); LB.add(s); }
   V3.bulbMat = bm;
   /* propeller (4 daun, Ø ±4,0 m) + poros, dan kemudi (GA) */
   const brz = new THREE.MeshStandardMaterial({ color: 0xC8A045, roughness: 0.35, metalness: 0.6 }), stl = M(0x4a4f55, 0.5);
@@ -10438,7 +10444,7 @@ var POOP105 = 2.8;
     if (pts.length > 2) { const contour = [...pts.map(([w, y]) => new THREE.Vector2(w, y)), ...pts.slice().reverse().map(([w, y]) => new THREE.Vector2(-w, y))];
       const tri = THREE.ShapeUtils.triangulateShape(contour, []), pos = []; for (const v of contour) pos.push(x, v.y, v.x);
       const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const cols = new Float32Array(contour.length * 3).fill(0.1); gt.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      gt.setIndex(tri.flat()); gt.computeVertexNormals(); const tm = new THREE.Mesh(gt, hullM); LB.add(tm); } }
+      gt.setIndex(tri.flat()); gt.setAttribute('normal', new THREE.Float32BufferAttribute(contour.flatMap(() => [-1, 0, 0]), 3)); /* v141: normal rata, tanpa lipatan bayangan */ const tm = new THREE.Mesh(gt, hullM); LB.add(tm); } }
   /* --- ILR (inflatable liferaft) + cradle + HRU, tandon SINYO, tangga embarkasi (ikut akomodasi) --- */
   const A = new THREE.Group(); A.userData.lay = 'akom'; g.add(A); const yB = D + H + 2.8, wh = M(0xf4f4f2, { roughness: 0.4 }), gr = M(0x8b949a), rd = M(0xd62828), ye = M(0xE3B23C), og = M(0xF07C12, { roughness: 0.45 });
   const ilr = (x, z) => { const q = new THREE.Group(); q.position.set(x, yB, z); A.add(q);
