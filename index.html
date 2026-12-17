@@ -12834,4 +12834,370 @@ function frame134(THREE, g) {
 }
 { const _bc134 = buildCranes; buildCranes = function (THREE, g) { _bc134.apply(this, arguments); try { frame134(THREE, g); } catch (e) { console.warn('v134 frame', e); } }; }
 </script>
+<script>
+/* ====== v135: air laut lebih alami (gelombang Gerstner, riak halus, pantulan langit, buih pecah, kedalaman),
+   jejak baling-baling (propeller wash) & gelombang Kelvin dengan shader, dan mode menyelam (bawah air) ====== */
+var S135 = { dive: false, clr: 'normal', col: 'samudra', fx: true };
+var V135 = { G: null, ok: false };
+var WCOL135 = { /* [dalam, hamburan (puncak ombak), buih aerasi] */
+  samudra: [0x0A3550, 0x1C7F8C, 0x8FD8D6],
+  pesisir: [0x0C4A4E, 0x2A9C8E, 0x9CE3D6],
+  pelabuhan: [0x1E4038, 0x4C7F62, 0xB4D6C0] };
+var CLR135 = { jernih: [0.30, 0.009], normal: [0.50, 0.015], keruh: [0.72, 0.03] }; /* [opasitas permukaan dilihat tegak, kerapatan kabut bawah air] */
+
+/* ---------- potongan GLSL bersama: gelombang Gerstner + noise ---------- */
+var GLSL135 = [
+  'uniform float uT;uniform float uA;uniform float uK;uniform float uW;uniform float uU;uniform float uR;uniform float uQ;',
+  'void gwv135(vec2 P,vec2 D,float L,float A,float ph,float fade,inout vec3 d,inout vec3 n,inout vec3 j){',
+  ' if(A<1e-5)return; float k=6.2831853/L;float w=sqrt(9.81*k);float f=k*dot(D,P)-w*uT+ph;float c=cos(f),s=sin(f);',
+  ' float a=A*fade;float wa=k*a;float Q=min(1.0,uQ/max(1e-4,k*A*5.0));',
+  ' d.x+=Q*a*D.x*c;d.z+=Q*a*D.y*c;d.y+=a*s;',
+  ' n.x-=D.x*wa*c;n.z-=D.y*wa*c;n.y-=Q*wa*s;',
+  ' j.x-=Q*wa*D.x*D.x*s;j.y-=Q*wa*D.y*D.y*s;j.z-=Q*wa*D.x*D.y*s;}',
+  /* lm = panjang gelombang terpendek yang masih digambar (verteks: grid 3 m; piksel: sesuai jarak kamera agar tidak berpola moire) */
+  'vec3 gw135(vec2 P,float lm,out vec3 N,out float J){vec3 d=vec3(0.);vec3 n=vec3(0.,1.,0.);vec3 j=vec3(1.,1.,0.);',
+  ' float L0=6.2831853/max(uK,1e-3);',
+  ' #define FD(L) smoothstep(lm*0.8,lm*1.5,L)',
+  ' gwv135(P,vec2(0.848,0.530),L0,uA*0.62,0.0,1.0,d,n,j);',
+  ' float L1=L0*0.63;gwv135(P,vec2(0.996,-0.087),L1,uA*0.30,1.7,FD(L1),d,n,j);',
+  ' float L2=L0*0.41;gwv135(P,vec2(0.574,0.819),L2,uA*0.18,4.1,FD(L2),d,n,j);',
+  ' float L3=L0*0.27;gwv135(P,vec2(0.940,-0.342),L3,uA*0.10,2.3,FD(L3),d,n,j);',
+  ' float L4=L0*0.17;gwv135(P,vec2(0.342,-0.940),L4,uA*0.06,5.3,FD(L4),d,n,j);',
+  ' gwv135(P,vec2(-0.30,0.954),4.6,uR,0.7,FD(4.6),d,n,j);gwv135(P,vec2(0.707,-0.707),2.9,uR*0.6,3.3,FD(2.9),d,n,j);',
+  ' N=normalize(n);J=j.x*j.y-j.z*j.z;return d;}',
+  'float h135(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+  'vec3 nd135(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.-2.*f);vec2 du=6.*f*(1.-f);',
+  ' float a=h135(i),b=h135(i+vec2(1.,0.)),c=h135(i+vec2(0.,1.)),e=h135(i+vec2(1.,1.));',
+  ' return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+e)*u.yx));}',
+  'float fbm135(vec2 p){float v=0.,a=0.5;for(int i=0;i<4;i++){v+=a*nd135(p).x;p=p*2.03+vec2(1.7,9.2);a*=0.5;}return v;}'
+].join('\n');
+
+/* ---------- material permukaan laut ---------- */
+function seaMat135(THREE) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x2F7FB8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, roughness: 0.07, metalness: 0.0 });
+  const C = c => new THREE.Color(c);
+  m.userData.u = { uT: { value: 0 }, uA: { value: 0 }, uK: { value: 0.1 }, uW: { value: 1 }, uU: { value: 0 }, uR: { value: 0 }, uQ: { value: 0.6 },
+    uDeep: { value: C(0x0A3550) }, uScat: { value: C(0x1C7F8C) }, uSkyH: { value: C(0x9fd0f0) }, uSkyZ: { value: C(0x5d9fd6) }, uDay: { value: 1 },
+    uFoam: { value: 0.3 }, uDet: { value: 0.15 }, uOp: { value: 0.5 }, uO: { value: new THREE.Vector2() }, uFlat: { value: 0 } };
+  m.userData.v135 = true;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.userData.u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL135 + '\nuniform vec2 uO;uniform float uFlat;varying vec2 vP135;varying float vH135;varying vec3 vWp135;\n')
+      .replace('#include <beginnormal_vertex>', 'vec2 P135=vec2(position.x+uO.x,-position.y+uO.y);vec3 N135;float J135;float eg135=smoothstep(0.0,40.0,min(450.0-abs(position.x),260.0-abs(position.y)));vec3 D135=gw135(P135+vec2(uU*uT,0.),7.5,N135,J135)*(1.0-uFlat)*eg135;\nvec3 objectNormal=vec3(N135.x,-N135.z,N135.y);\n#ifdef USE_TANGENT\nvec3 objectTangent=vec3(tangent.xyz);\n#endif\n')
+      .replace('#include <begin_vertex>', 'vec3 transformed=vec3(position)+vec3(D135.x,-D135.z,D135.y);vP135=P135;vH135=D135.y;vWp135=(modelMatrix*vec4(transformed,1.)).xyz;\n');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL135 + '\nuniform vec3 uDeep;uniform vec3 uScat;uniform vec3 uSkyH;uniform vec3 uSkyZ;uniform float uDay;uniform float uFoam;uniform float uDet;uniform float uOp;varying vec2 vP135;varying float vH135;varying vec3 vWp135;\n')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec2 sp=vP135+vec2(uU*uT,0.); float dist=length(vWp135-cameraPosition); vec3 Nn; float Jj; gw135(sp,max(0.5,dist*0.03),Nn,Jj);
+ float fd=exp(-dist/110.0); float fd3=exp(-dist/45.0);
+  vec3 a1=nd135(sp*0.42+vec2(uT*0.31,uT*0.11)); vec3 a2=nd135(sp*1.07+vec2(-uT*0.19,uT*0.43)); vec3 a3=nd135(sp*2.71+vec2(uT*0.52,-uT*0.27));
+  vec2 g=(a1.yz*0.42*0.55*fd+a2.yz*1.07*0.30*fd+a3.yz*2.71*0.14*fd3)*uDet;
+  vec3 nU=normalize(vec3(Nn.x-g.x,Nn.y,Nn.z-g.y));
+  vec3 vW=normalize(cameraPosition-vWp135);
+  if(gl_FrontFacing){
+    normal=normalize((viewMatrix*vec4(nU,0.)).xyz);
+    float fr=0.02+0.98*pow(1.0-clamp(dot(nU,vW),0.0,1.0),5.0);
+    vec3 r=reflect(-vW,nU); vec3 sky=mix(uSkyH,uSkyZ,clamp(r.y*1.7,0.0,1.0));
+    float am=max(uA+uR,0.02);
+    float crest=clamp(0.35+vH135/(am*1.6),0.0,1.4);
+    float fo=uFoam*smoothstep(0.78,0.25,Jj); float br=a2.x*0.6+a3.x*0.4;
+    fo*=smoothstep(0.32,0.72,br+fo*0.35); fo+=uFoam*0.35*smoothstep(0.88,1.35,crest)*smoothstep(0.45,0.8,a3.x);
+    fo=clamp(fo,0.0,1.0);
+    diffuseColor.rgb=mix(uDeep*0.55,vec3(0.93,0.96,0.98),fo);
+    totalEmissiveRadiance+=(sky*fr*0.95+uScat*crest*0.32*(1.0-fr))*uDay*(1.0-fo);
+    diffuseColor.a=clamp(mix(uOp,0.97,fr)+fo*0.85,0.0,1.0);
+    float hz=smoothstep(350.0,1700.0,dist); totalEmissiveRadiance=mix(totalEmissiveRadiance,uSkyH*0.9*uDay,hz); diffuseColor.rgb*=1.0-hz; diffuseColor.a=mix(diffuseColor.a,1.0,hz);
+  } else {
+    vec3 nD=-nU; normal=normalize((viewMatrix*vec4(nD,0.)).xyz);
+    float ci=dot(-vW,nU); float win=smoothstep(0.60,0.74,ci);
+    float rip=0.65+0.35*sin(a2.x*9.0+uT*1.3)*a1.x;
+    vec3 col=mix(uDeep*0.85+uScat*0.25,uSkyH*1.15+vec3(0.12),win*rip);
+    diffuseColor.rgb=vec3(0.0); totalEmissiveRadiance=col*(0.35+0.65*uDay);
+    diffuseColor.a=0.93;
+  } }
+`);
+  };
+  return m;
+}
+
+/* ---------- jejak kapal: propeller wash, gelombang Kelvin, buih di sisi lambung ---------- */
+function wakeMat135(THREE, U) {
+  const u = Object.assign({ uHW: { value: null }, uX0: { value: 0 }, uHL: { value: 140 }, uXs: { value: 60 }, uXa: { value: -66 }, uXp: { value: -64 }, uOn: { value: 0 }, uAer: { value: new THREE.Color(0x8FD8D6) }, uDayW: { value: 1 } },
+    THREE.UniformsUtils.clone(THREE.UniformsLib.fog));
+  for (const k of ['uT', 'uA', 'uK', 'uW', 'uU', 'uR', 'uQ']) u[k] = U[k];
+  return new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+    vertexShader: GLSL135 + `
+varying vec2 vP;
+#include <fog_pars_vertex>
+void main(){ vec4 wp=modelMatrix*vec4(position,1.); vec2 P=wp.xz; vec3 N; float J; vec3 d=gw135(P+vec2(uU*uT,0.),7.5,N,J);
+  wp.xyz+=d; wp.y+=0.06; vP=P; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+}`,
+    fragmentShader: GLSL135 + `
+uniform sampler2D uHW;uniform float uX0;uniform float uHL;uniform float uXs;uniform float uXa;uniform float uXp;uniform float uOn;uniform vec3 uAer;uniform float uDayW;
+varying vec2 vP;
+#include <fog_pars_fragment>
+void main(){
+  float X=vP.x, az=abs(vP.y), so=uU*uT;
+  float tx=(X-uX0)/uHL; float hw=(tx>0.0&&tx<1.0)?texture2D(uHW,vec2(tx,0.5)).r*12.0:0.0;
+  if(hw>0.05&&az<hw-0.25) discard;
+  vec2 q=vec2((X+so)*0.16,vP.y*0.26);
+  /* 1) propeller wash: air teraduk di belakang buritan, melebar & memudar */
+  float u=uXp-X; float foam=0.0, aer=0.0;
+  if(u>-3.0){ float w=3.0+max(u,0.)*0.13+max(u,0.)*max(u,0.)*0.00025; float lat=exp(-pow(az/w,2.0)*1.3);
+    float n1=fbm135(q+vec2(0.0,uT*0.22)); float n2=fbm135(q*2.6+vec2(-uT*0.9,uT*0.35)); float n3=nd135(q*7.0+vec2(uT*1.7,0.)).x;
+    float core=exp(-max(u,0.)/26.0); float dec=exp(-max(u,0.)/170.0); float st=smoothstep(-3.0,2.0,u);
+    float f=smoothstep(0.62-0.34*core-0.08*dec,0.86,n1*0.62+n2*0.48)*lat*dec;
+    f=max(f,core*lat*smoothstep(0.18,0.55,n2*0.7+n3*0.3));
+    f=max(f,exp(-max(u,0.)/7.0)*exp(-pow(az/(w*0.8),2.0))*0.95);
+    foam=max(foam,f*st); aer=max(aer,min(1.0,1.25*lat*(0.3+0.7*exp(-max(u,0.)/80.0))*dec*st*(0.7+0.3*n1))); }
+  /* 2) gelombang Kelvin dari haluan (sudut 19,5 derajat), garis puncak bergerigi */
+  float ub=uXs-X;
+  if(ub>0.0){ float th=atan(az,ub); float arm=exp(-pow((th-0.34)/0.045,2.0)); float r=length(vec2(ub,az));
+    float nk=fbm135(vec2((X+so)*0.21,vP.y*0.21)); float nw=fbm135(vec2(X*0.09,vP.y*0.09)+3.7);
+    float cr=pow(0.5+0.5*sin(ub*0.62+az*1.25+nw*5.0),2.0);
+    float kel=arm*(0.25+0.75*cr)*exp(-ub/160.0)*smoothstep(0.28,0.70,nk*0.8+0.35*cr)*(0.55+0.45*nw);
+    float inn=(1.0-smoothstep(0.22,0.36,th))*0.08*pow(0.5+0.5*sin(ub*0.19),4.0)*exp(-ub/160.0)*smoothstep(10.0,45.0,ub);
+    foam=max(foam,kel*0.7); aer=max(aer,kel*0.55+inn); }
+  /* 3) buih menempel di sisi lambung, paling tebal di haluan */
+  if(hw>0.05){ float dz=az-hw; float bw=smoothstep(uXs-34.0,uXs-1.0,X); float band=exp(-max(dz,0.)/(0.7+bw*2.2))*step(-0.3,dz)*smoothstep(0.05,1.6,hw);
+    float nb=fbm135(vec2((X+so)*0.55,vP.y*0.9+uT*0.6)); float fs=band*(0.30+0.70*bw)*smoothstep(0.32,0.70,nb+0.25*bw);
+    foam=max(foam,fs); aer=max(aer,band*0.45); }
+  /* busa di depan bulbous */
+  { float db=length(vec2(max(0.0,X-uXs),vP.y)); float bf=exp(-db/2.2)*smoothstep(uXs-6.0,uXs-0.5,X)*smoothstep(0.3,0.7,fbm135(vec2(X*0.8,vP.y*0.8)+uT*0.8)); foam=max(foam,bf); }
+  foam=clamp(foam,0.0,1.0)*uOn; aer=clamp(aer,0.0,1.0)*uOn;
+  vec3 col=mix(uAer,vec3(0.96,0.98,1.0),foam)*uDayW;
+  float a=clamp(foam*0.92+aer*0.42,0.0,0.97);
+  if(a<0.004) discard;
+  gl_FragColor=vec4(col,a);
+  #include <fog_fragment>
+}` });
+}
+
+/* ---------- dasar laut untuk menyelam: pasir beriak + kaustik ---------- */
+function bedMat135(THREE) {
+  return new THREE.ShaderMaterial({ fog: true, uniforms: Object.assign({ uT: { value: 0 }, uS: { value: 0 }, uDay: { value: 1 }, uSand: { value: new THREE.Color(0xB7A37A) }, uY: { value: -30 } }, THREE.UniformsUtils.clone(THREE.UniformsLib.fog)),
+    vertexShader: `varying vec2 vP;
+#include <fog_pars_vertex>
+void main(){vec4 wp=modelMatrix*vec4(position,1.);vP=wp.xz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader: `uniform float uT;uniform float uS;uniform float uDay;uniform vec3 uSand;uniform float uY;varying vec2 vP;
+#include <fog_pars_fragment>
+float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+float caus(vec2 p,float t){vec2 i=p;float c=1.0;float inten=0.005;for(int n=0;n<4;n++){float tt=t*(1.0-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1.0/length(vec2(p.x/(sin(i.x+tt)/inten),p.y/(cos(i.y+tt)/inten)));}c/=4.0;c=1.17-pow(c,1.4);return pow(abs(c),8.0);}
+void main(){ vec2 p=vec2(vP.x+uS,vP.y);
+  float rp=0.5+0.5*sin(p.x*1.9+vn(p*0.25)*5.0+p.y*0.4); float pt=vn(p*0.05)*0.6+vn(p*0.4)*0.4; float gr=hh(floor(p*9.0));
+  vec3 c=uSand*(0.62+0.22*rp+0.18*pt)*(0.93+0.07*gr); c=mix(c,vec3(0.30,0.36,0.28),smoothstep(0.62,0.8,vn(p*0.03+3.1))*0.55);
+  float k=caus(mod(p*0.22,6.2831853)-250.0,uT*0.55)+caus(mod(p*0.37+vec2(1.3,2.1),6.2831853)-250.0,uT*0.43)*0.6;
+  float dep=clamp(1.0-(-uY)/60.0,0.15,1.0);
+  c=c*(0.55+0.45*uDay)+vec3(0.75,0.95,1.0)*min(k,1.4)*0.55*dep*uDay;
+  gl_FragColor=vec4(c*uDay*0.9+0.04,1.0);
+  #include <fog_fragment>
+}` });
+}
+
+/* ---------- membangun ---------- */
+function init135() {
+  const THREE = V3.THREE; if (!THREE || !V3.s98 || V135.ok) return;
+  /* ganti material laut v98 (stensil palka v124 disalin agar air tetap tidak tampak di dalam palka) */
+  if (V3.wat && !V3.wat.material.userData.v135) { const o = V3.wat.material, n = seaMat135(THREE);
+    for (const k of ['stencilWrite', 'stencilWriteMask', 'stencilRef', 'stencilFunc', 'stencilFail', 'stencilZFail', 'stencilZPass', 'stencilFuncMask']) if (k in o) n[k] = o[k];
+    for (const k of ['uT', 'uA', 'uK', 'uW', 'uU', 'uR']) n.userData.u[k] = o.userData.u ? o.userData.u[k] : n.userData.u[k];
+    V3.wat.material = n; o.dispose(); }
+  const U = V3.wat.material.userData.u;
+  const G = V135.G = new THREE.Group(); G.name = 'v135'; V3.sc.add(G);
+  /* lapisan kedalaman: air makin gelap ke bawah (badan kapal di bawah garis air ikut memudar) + dasar gelap */
+  V135.lay = []; for (let i = 0; i < 5; i++) { const pm = new THREE.MeshBasicMaterial({ color: 0x0A3550, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), pm); pl.rotation.x = -Math.PI / 2; pl.renderOrder = -1; G.add(pl); V135.lay.push(pl); }
+  /* laut jauh sampai cakrawala (bidang datar berlubang di tengah, normal ombak tetap dihitung per piksel) */
+  { const sh = new THREE.Shape([new THREE.Vector2(-3200, -3200), new THREE.Vector2(3200, -3200), new THREE.Vector2(3200, 3200), new THREE.Vector2(-3200, 3200)]);
+    sh.holes.push(new THREE.Path([new THREE.Vector2(-450, -260), new THREE.Vector2(-450, 260), new THREE.Vector2(450, 260), new THREE.Vector2(450, -260)]));
+    const fm = seaMat135(THREE); fm.userData.u = Object.assign({}, U, { uFlat: { value: 1 } }); const om = V3.wat.material;
+    for (const k of ['stencilWrite', 'stencilWriteMask', 'stencilRef', 'stencilFunc', 'stencilZPass']) if (k in om) fm[k] = om[k];
+    V135.far = new THREE.Mesh(new THREE.ShapeGeometry(sh), fm); V135.far.rotation.x = -Math.PI / 2; V135.far.position.y = 0; G.add(V135.far); }
+  V135.abyss = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), new THREE.MeshBasicMaterial({ color: 0x06202F, side: THREE.DoubleSide }));
+  V135.abyss.rotation.x = -Math.PI / 2; V135.abyss.position.y = -70; G.add(V135.abyss);
+  /* jejak kapal */
+  const wg = new THREE.PlaneGeometry(1, 1, 150, 56); wg.rotateX(-Math.PI / 2);
+  V135.wake = new THREE.Mesh(wg, wakeMat135(THREE, U)); V135.wake.renderOrder = 3; V135.wake.frustumCulled = false; G.add(V135.wake);
+  /* dasar laut menyelam + batu & rumput laut */
+  V135.bed = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), bedMat135(THREE)); V135.bed.rotation.x = -Math.PI / 2; G.add(V135.bed);
+  { const r = rnd98(135), N = 70, M = 160; const rg = new THREE.DodecahedronGeometry(1, 0);
+    V135.rock = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x5b5f58, roughness: 0.95, flatShading: true }), N);
+    V135.rockP = []; for (let i = 0; i < N; i++) V135.rockP.push([(r() - 0.5) * 520, (r() - 0.5) * 300, 0.6 + r() * 2.6, r() * 6, 0.5 + r() * 0.5]);
+    const sg = new THREE.CylinderGeometry(0.03, 0.12, 1, 4, 1); sg.translate(0, 0.5, 0);
+    V135.weed = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 0.8 }), M);
+    V135.weedP = []; for (let i = 0; i < M; i++) { const k = Math.floor(r() * N), b = V135.rockP[k]; V135.weedP.push([b[0] + (r() - 0.5) * 9, b[1] + (r() - 0.5) * 9, 1.5 + r() * 3.5, r() * 6]); }
+    G.add(V135.rock); G.add(V135.weed); }
+  /* partikel melayang (marine snow) & gelembung baling-baling */
+  { const n = 900, p = new Float32Array(n * 3), r = rnd98(11); for (let i = 0; i < n * 3; i++) p[i] = (r() - 0.5) * 60;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); V135.snowB = p.slice();
+    V135.snow = new THREE.Points(g, new THREE.PointsMaterial({ map: V3.s98.puff, color: 0xd6eef4, size: 0.16, transparent: true, opacity: 0.6, depthWrite: false })); V135.snow.frustumCulled = false; G.add(V135.snow); }
+  { const n = 420, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-999), 3));
+    V135.bub = new THREE.Points(g, new THREE.PointsMaterial({ map: V3.s98.puff, color: 0xeaf8ff, size: 0.35, transparent: true, opacity: 0.75, depthWrite: false })); V135.bub.frustumCulled = false; G.add(V135.bub);
+    V135.bubS = Array.from({ length: n }, () => ({ a: 0, l: 0, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0 })); V135.bubAcc = 0; }
+  /* berkas cahaya matahari di bawah air (god rays) */
+  { const rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0x9fe6ff) }, uI: { value: 0.2 } },
+      vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float uT;uniform vec3 uC;uniform float uI;varying vec2 vU;void main(){float e=sin(3.14159*vU.x);float s=0.55+0.45*sin(vU.x*17.0+uT*0.9)*sin(vU.x*7.0-uT*0.6);float a=pow(vU.y,1.6)*e*e*s*uI;gl_FragColor=vec4(uC*a,a);}' });
+    V135.rays = []; const r = rnd98(5); for (let i = 0; i < 12; i++) { const g = new THREE.PlaneGeometry(4 + r() * 7, 46); g.translate(0, -23, 0); const o = new THREE.Mesh(g, rm.clone()); o.userData.o = [(r() - 0.5) * 70, (r() - 0.5) * 70, r() * 6, 0.6 + r() * 0.8]; o.renderOrder = 5; G.add(o); V135.rays.push(o); } }
+  /* kaustik di lambung bawah air (lapisan tambahan berbagi geometri lambung) */
+  try { const hm = V3.inner.children.find(o => o.isMesh && o.material === V3.hullMat) || V3.inner.children.find(o => o.isMesh && o.geometry && o.geometry.index && o.geometry.attributes.color && o.geometry.attributes.position.count > 2000);
+    if (hm) { const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2,
+        uniforms: { uT: { value: 0 }, uI: { value: 0 }, uS: { value: 0 } },
+        vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+        fragmentShader: 'uniform float uT;uniform float uI;uniform float uS;varying vec3 vW;float caus(vec2 p,float t){vec2 i=p;float c=1.0;float inten=0.005;for(int n=0;n<4;n++){float tt=t*(1.0-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1.0/length(vec2(p.x/(sin(i.x+tt)/inten),p.y/(cos(i.y+tt)/inten)));}c/=4.0;c=1.17-pow(c,1.4);return pow(abs(c),8.0);}void main(){if(vW.y>-0.2)discard;float d=-vW.y;vec2 p=vec2(vW.x+uS+vW.y*0.3,vW.z+vW.y*0.2);float k=caus(mod(p*0.3,6.2831853)-250.0,uT*0.6);float a=min(k,1.2)*0.22*uI*exp(-d/9.0)*smoothstep(0.2,1.2,d);gl_FragColor=vec4(vec3(0.7,0.95,1.0)*a,a);}' });
+      V135.hc = new THREE.Mesh(hm.geometry, cm); V135.hc.renderOrder = 6; hm.parent.add(V135.hc); V135.hcSrc = hm; } } catch (e) { console.warn('v135 kaustik', e); }
+  /* tekstur lebar lambung di garis air (untuk buih sisi lambung & potong di dalam lambung) */
+  V135.hwKey = '';
+  /* kabut bawah air */
+  V135.fogU = new THREE.FogExp2(0x0b4a5e, 0.028); V135.bgU = new THREE.Color(0x0b4a5e); V135.above = { fog: V3.sc.fog, bg: V3.sc.background };
+  /* render: deteksi kamera di bawah permukaan sebelum tiap gambar (berlaku juga untuk foto laporan & video) */
+  const R0 = V3.r.render.bind(V3.r); V3.r.render = function (sc, cam) { try { if (sc === V3.sc) pre135(cam); } catch (e) { if (!V135.e1) { V135.e1 = 1; console.warn('v135 pre', e); } } return R0(sc, cam); };
+  V135.ok = true; sync135();
+}
+function hwTex135() {
+  const THREE = V3.THREE, dM = +R.dM || 7, key = Math.round(dM * 20) + '|' + Math.round(V3.inner.position.x * 10); if (V135.hwKey === key) return; V135.hwKey = key;
+  let xs = HULL.stem; for (let x = HULL.stem + 1; x > 80; x -= 0.25) if (hullSecHW(x, dM) > 0.35) { xs = x; break; }
+  const x0 = HULL.aft - 1, L = HULL.stem + 3 - x0, n = 256, d = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) / n * L; let w = 0; try { w = x < HULL.aft || x > xs + 0.4 ? 0 : Math.max(0, hullSecHW(x, dM)); } catch (e) {} const v = Math.min(255, Math.round(w / 12 * 255)); d.set([v, v, v, 255], i * 4); }
+  const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const u = V135.wake.material.uniforms; if (u.uHW.value) u.uHW.value.dispose(); u.uHW.value = t; u.uX0.value = x0 + V3.inner.position.x; u.uHL.value = L;
+  u.uXs.value = xs + V3.inner.position.x + 0.5; u.uXa.value = HULL.aft + V3.inner.position.x;
+  let xp = HULL.aft + 3; if (V3.prop) { const p = new THREE.Vector3(); V3.prop.getWorldPosition(p); xp = p.x - V3.inner.position.x; V135.propY = p.y; V135.propZ = p.z; }
+  u.uXp.value = xp + V3.inner.position.x + 1.0;
+  const xa = u.uXa.value, len = 300; V135.wake.scale.set(len + (xs + V3.inner.position.x - xa) + 12, 1, 260); V135.wake.position.set(xs + V3.inner.position.x + 8 - V135.wake.scale.x / 2, 0, 0);
+}
+function sync135() {
+  if (!V135.ok) return; const THREE = V3.THREE, m = V3.wat && V3.wat.material; if (!m || !m.userData.v135) return;
+  const u = m.userData.u, B = BF98[S98.on ? S98.bf : 0], wc = WCOL135[S135.col] || WCOL135.samudra, cl = CLR135[S135.clr] || CLR135.normal;
+  u.uDeep.value.setHex(wc[0]); u.uScat.value.setHex(wc[1]); u.uOp.value = cl[0];
+  const bf = S98.on ? S98.bf : 0; u.uFoam.value = [0, 0.04, 0.16, 0.42, 0.72, 1][bf] || 0; u.uQ.value = [0.4, 0.45, 0.55, 0.68, 0.78, 0.86][bf] || 0.6; u.uDet.value = [0.05, 0.11, 0.14, 0.17, 0.19, 0.21][bf] || 0.14;
+  V135.wake.material.uniforms.uAer.value.setHex(wc[2]);
+  for (const p of V135.lay) p.material.color.setHex(wc[0]);
+  const air = !(V3.lay && V3.lay.air === false); V135.G.visible = air;
+  /* jejak lama v98 (pita bertekstur & gumpalan busa) digantikan shader v135 */
+  const s = V3.s98; if (s) { for (const o of [s.wake, s.bowL, s.bowR, s.bulb]) if (o) o.visible = false; if (s.pfoam) s.pfoam.visible = false; }
+  try { hwTex135(); } catch (e) { console.warn('v135 hw', e); }
+  ui135();
+}
+function day135() { const K = V3.sky101; if (K && K.hemi) return Math.max(0.12, Math.min(1.05, (K.hemi.intensity - 0.08) / 0.85)); return 1; }
+function waveH135(x, z) { /* tinggi permukaan perkiraan di CPU (untuk deteksi kamera di bawah air) */
+  const B = BF98[S98.on ? S98.bf : 0], A = B[1] / 2, L0 = 1.56 * B[2] * B[2], t = V135.t || 0, X = x + (S98.mode === 'layar' ? U98 * t : 0);
+  if (!A) return 0; let h = 0;
+  for (const [dx, dz, f, a, ph] of [[0.848, 0.53, 1, 0.62, 0], [0.996, -0.087, 0.63, 0.3, 1.7], [0.574, 0.819, 0.41, 0.18, 4.1]]) { const L = L0 * f, k = 2 * Math.PI / L, w = Math.sqrt(9.81 * k); h += A * a * Math.sin(k * (dx * X + dz * z) - w * t + ph); }
+  return h;
+}
+function pre135(cam) {
+  if (!V135.ok) return; const sc = V3.sc, B = BF98[S98.on ? S98.bf : 0], air = !(V3.lay && V3.lay.air === false);
+  const under = air && S135.fx && cam.position.y < waveH135(cam.position.x, cam.position.z) - 0.05;
+  if (!under) { if (sc.fog === V135.fogU) { sc.fog = V135.above.fog; sc.background = V135.above.bg; } else { V135.above.fog = sc.fog; V135.above.bg = sc.background; } }
+  else if (sc.fog !== V135.fogU) { V135.above.fog = sc.fog; V135.above.bg = sc.background; sc.fog = V135.fogU; }
+  V135.under = under;
+  const day = day135(), m = V3.wat.material, u = m.userData.u, wc = WCOL135[S135.col] || WCOL135.samudra, cl = CLR135[S135.clr] || CLR135.normal;
+  /* warna langit untuk pantulan */
+  const bg = V135.above.bg && V135.above.bg.isColor ? V135.above.bg : new V3.THREE.Color(0x8ec9ef);
+  u.uSkyH.value.copy(bg).multiplyScalar(0.92); u.uSkyZ.value.copy(bg).multiplyScalar(0.7); u.uDay.value = day;
+  V135.wake.material.uniforms.uDayW.value = 0.25 + 0.75 * day;
+  /* lapisan kedalaman di bawah lembah ombak terdalam */
+  const top = -(B[1] * 0.75 + 1.1); V135.lay.forEach((p, i) => { p.visible = !under; p.position.y = top - [0, 1.6, 3.6, 6.5, 10.5][i]; p.material.opacity = 0.085 + 0.02 * i;
+    if (m.stencilWrite) { p.material.stencilWrite = true; p.material.stencilWriteMask = 0; p.material.stencilRef = m.stencilRef; p.material.stencilFunc = m.stencilFunc; } });
+  V135.abyss.visible = !under; V135.abyss.material.color.setHex(wc[0]).multiplyScalar(0.42 * day);
+  /* bawah air */
+  const fc = new V3.THREE.Color(wc[0]).lerp(new V3.THREE.Color(wc[1]), 0.35).multiplyScalar(0.25 + 0.75 * day);
+  V135.fogU.color.copy(fc); V135.fogU.density = cl[1] * (S98.mode === 'sandar' ? 1.25 : 1); V135.bgU.copy(fc); if (under) sc.background = V135.bgU;
+  const md = S98.mode, bedY = md === 'labuh' ? -depth98() : md === 'sandar' ? -13 : -32;
+  const own = !(md === 'labuh' && S98.bed && V3.s98 && V3.s98.bed);
+  V135.bed.visible = V135.rock.visible = V135.weed.visible = under && own; V135.bed.position.y = bedY; V135.bed.material.uniforms.uY.value = bedY; V135.bed.material.uniforms.uDay.value = day;
+  V135.snow.visible = under; V135.rays.forEach(o => o.visible = under && day > 0.3);
+  if (V135.hc) { V135.hc.visible = under && day > 0.3 && V135.hcSrc.visible; V135.hc.material.uniforms.uI.value = day; if (V135.hc.geometry !== V135.hcSrc.geometry) V135.hc.geometry = V135.hcSrc.geometry; }
+  if (V3.s98 && V3.s98.life) V3.s98.life.visible = !!S98.life || (under && S135.dive);
+  V135.wake.material.uniforms.uOn.value = md === 'layar' ? 1 : 0; V135.wake.visible = md === 'layar';
+  { const s9 = V3.s98; if (s9) { for (const o of [s9.wake, s9.bowL, s9.bowR, s9.bulb, s9.pfoam]) if (o) o.visible = false; } }
+  const hud = document.getElementById('hud135'); if (hud) { hud.hidden = !under; if (under) { const d = Math.max(0, -cam.position.y); const t = hud.querySelector('b'); if (t) t.textContent = `kedalaman kamera ${d.toFixed(1).replace('.', ',')} m`; } }
+  if (V3.el) V3.el.classList.toggle('uw135', under);
+  { const K = V3.sky101; if (K && K.G) { if (under) { if (K.G.visible) { K.G.visible = false; V135.kHid = true; } } else if (V135.kHid) { K.G.visible = true; V135.kHid = false; } } }
+  if (V3.r118 && V3.r118.G) { if (under) { if (V3.r118.G.visible) { V3.r118.G.visible = false; V135.rHid = true; } } else if (V135.rHid) { V3.r118.G.visible = true; V135.rHid = false; } }
+}
+function tick135(t, dt) {
+  if (!V135.ok) return; V135.t = t; const THREE = V3.THREE, cam = V3.cam, so = (S98.mode === 'layar' ? U98 : 0) * t;
+  V135.bed.material.uniforms.uT.value = t; V135.bed.material.uniforms.uS.value = so;
+  if (V135.hc) { V135.hc.material.uniforms.uT.value = t; V135.hc.material.uniforms.uS.value = so; }
+  if (!V135.under) { V135.bubTick && 0; }
+  /* batu & rumput laut ikut bergeser bila kapal berlayar (dasar laut diam, kapal bergerak) */
+  if (V135.rock.visible) { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), y0 = V135.bed.position.y, W = 520;
+    V135.rockP.forEach((r, i) => { const x = ((r[0] - so) % W + W * 1.5) % W - W / 2; e.set(r[3], r[3] * 1.3, 0); q.setFromEuler(e); p.set(x, y0 + r[2] * 0.35, r[1]); s.set(r[2], r[2] * r[4], r[2] * 0.8); m.compose(p, q, s); V135.rock.setMatrixAt(i, m); });
+    V135.weedP.forEach((r, i) => { const x = ((r[0] - so) % W + W * 1.5) % W - W / 2; e.set(0.25 * Math.sin(t * 0.9 + r[3]), r[3], 0.2 * Math.sin(t * 0.7 + r[3] * 1.7)); q.setFromEuler(e); p.set(x, y0, r[1]); s.set(1, r[2], 1); m.compose(p, q, s); V135.weed.setMatrixAt(i, m); });
+    V135.rock.instanceMatrix.needsUpdate = V135.weed.instanceMatrix.needsUpdate = true; }
+  if (V135.snow.visible) { const a = V135.snow.geometry.attributes.position.array, b = V135.snowB, c = cam.position;
+    for (let i = 0; i < a.length; i += 3) { const ox = b[i] - so * 0.0 + Math.sin(t * 0.3 + i) * 0.4, oy = b[i + 1] - t * 0.15, oz = b[i + 2];
+      a[i] = c.x + ((ox - c.x) % 60 + 90) % 60 - 30; a[i + 1] = Math.min(-0.3, c.y + ((oy - c.y) % 60 + 90) % 60 - 30); a[i + 2] = c.z + ((oz - c.z) % 60 + 90) % 60 - 30;
+      if (S98.mode === 'layar') b[i] -= U98 * dt; }
+    V135.snow.geometry.attributes.position.needsUpdate = true; }
+  V135.rays.forEach(o => { if (!o.visible) return; const [ox, oz, ph, w] = o.userData.o; const x = cam.position.x + ox, z = cam.position.z + oz; o.position.set(x, -0.2, z); o.rotation.set(0, Math.atan2(cam.position.x - x, cam.position.z - z), 0.12);
+    o.material.uniforms.uT.value = t + ph; o.material.uniforms.uI.value = 0.32 * w * (0.6 + 0.4 * Math.sin(t * 0.5 + ph)) * day135(); });
+  /* gelembung dari baling-baling saat berlayar */
+  { const S = V135.bubS, a = V135.bub.geometry.attributes.position.array, on = S98.mode === 'layar' && !(V3.lay && V3.lay.baling === false);
+    if (on && V3.prop) { const p = new THREE.Vector3(); V3.prop.getWorldPosition(p); V135.bubAcc += dt * 160;
+      while (V135.bubAcc >= 1) { V135.bubAcc -= 1; const b = S.find(q => q.a >= q.l); if (!b) break; const an = Math.random() * 6.283, rr = Math.random() * 2.2;
+        Object.assign(b, { a: 0, l: 2.5 + Math.random() * 3, x: p.x - 0.5, y: p.y + Math.sin(an) * rr, z: p.z + Math.cos(an) * rr, vx: -U98 * (0.6 + Math.random() * 0.5) - 3, vy: 0.4 + Math.random() * 0.9, vz: (Math.random() - 0.5) * 1.6 }); } }
+    for (let i = 0; i < S.length; i++) { const b = S[i]; if (b.a < b.l) { b.a += dt; b.x += b.vx * dt; b.y = Math.min(-0.15, b.y + b.vy * dt); b.z += b.vz * dt; b.vz *= 0.98; a.set([b.x, b.y, b.z], i * 3); } else a.set([0, -999, 0], i * 3); }
+    V135.bub.geometry.attributes.position.needsUpdate = true; V135.bub.visible = on; }
+}
+
+/* ---------- menyelam: kamera turun ke bawah air ---------- */
+function dive135(on) {
+  if (!V3.inited) return; const c = V3.cam, t = V3.ctl ? V3.ctl.target : null;
+  if (on) { if (!S135.dive) V135.saved = { p: c.position.clone(), t: t ? t.clone() : null, cut: V3.cut };
+    S135.dive = true;
+    const dM = +R.dM || 7, LBP = S.params.lbp || 120, narrow = V3.el.clientWidth < 600 ? 1.35 : 1;
+    c.position.set(-LBP * 0.5 - 42 * narrow, -dM - 5.5, 34 * narrow); if (t) t.set(-LBP * 0.32, -dM * 0.45, 0); c.lookAt(t || new V3.THREE.Vector3());
+    if (V3.cut) { const b = document.getElementById('tgCut'); if (b) b.click(); }
+    if (V3.showTank) { const b = document.getElementById('tgTank'); if (b) { b.click(); V135.saved.tank = true; } }
+  } else { S135.dive = false; const sv = V135.saved;
+    if (sv) { c.position.copy(sv.p); if (t && sv.t) t.copy(sv.t); if (sv.cut && !V3.cut) { const b = document.getElementById('tgCut'); if (b) b.click(); } if (sv.tank && !V3.showTank) { const b = document.getElementById('tgTank'); if (b) b.click(); } }
+    else if (typeof setCam === 'function') setCam('iso');
+    V135.saved = null; }
+  V3.ctl && V3.ctl.update(); ui135(); setTimeout(uiCapture, 0);
+}
+function ui135() {
+  const row = document.getElementById('s98Row'); const host = row || document.querySelector('#m114 [data-g114="look.laut"] .b114');
+  if (!document.getElementById('b135dive') && host) {
+    host.insertAdjacentHTML('beforeend', `<button class="btn" id="b135dive" data-s135="dive" title="Kamera turun ke bawah permukaan laut">🤿 Menyelam</button>` +
+      `<select class="btn" data-v135="col" aria-label="Warna air"><option value="samudra">Air samudra (biru tua)</option><option value="pesisir">Air pesisir (hijau toska)</option><option value="pelabuhan">Air pelabuhan (hijau keruh)</option></select>` +
+      `<select class="btn" data-v135="clr" aria-label="Kejernihan air"><option value="jernih">Air jernih</option><option value="normal">Kejernihan normal</option><option value="keruh">Air keruh</option></select>` +
+      `<button class="btn" data-s135="fx" title="Efek bawah air otomatis bila kamera di bawah permukaan">Efek bawah air</button>`);
+  }
+  document.querySelectorAll('[data-s135]').forEach(b => b.setAttribute('aria-pressed', String(!!S135[b.dataset.s135])));
+  document.querySelectorAll('[data-v135]').forEach(s => { s.value = S135[s.dataset.v135]; });
+  if (V3.el && !document.getElementById('hud135')) {
+    V3.el.insertAdjacentHTML('beforeend', `<div id="hud135" hidden><span>🤿 Bawah air · <b>kedalaman kamera</b></span><button type="button" class="btn" id="hud135up">⬆ Naik ke permukaan</button></div><div id="vig135"></div>`);
+    document.getElementById('hud135up').addEventListener('click', e => { e.stopPropagation(); if (S135.dive) dive135(false); else { V3.cam.position.y = Math.max(8, Math.abs(V3.cam.position.y) + 6); V3.ctl && V3.ctl.update(); } });
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-s135]'); if (!b) return; const k = b.dataset.s135;
+  if (k === 'dive') dive135(!S135.dive); else { S135[k] = !S135[k]; sync135(); setTimeout(uiCapture, 0); } ui135(); });
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-v135]'); if (!s) return; S135[s.dataset.v135] = s.value; sync135(); setTimeout(uiCapture, 0); });
+/* masuk ke menu Look out › Laut & ombak */
+try { const g = CAT114.find(c => c.k === 'look').g.find(x => x.k === 'laut'); g.q.push('[data-s135]', '[data-v135]'); } catch (e) {}
+
+/* kait ke v98 */
+{ const _s = sea98Sync; sea98Sync = function () { _s.apply(this, arguments); try { if (V3.inited && V3.s98) { init135(); sync135(); } } catch (e) { console.warn('v135', e); } }; }
+{ const _u = sea98UI; sea98UI = function () { _u.apply(this, arguments); try { ui135(); } catch (e) {} }; }
+{ const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); try { sync135(); } catch (e) {} }; }
+{ const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s135 = { clr: S135.clr, col: S135.col, fx: S135.fx }; } catch (e) {} return u; };
+  const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const x = S.ui && S.ui.v3 && S.ui.v3.s135; if (x && typeof x === 'object') { for (const k of ['clr', 'col', 'fx']) if (k in x) S135[k] = x[k]; } sync135(); } catch (e) {} }; }
+(function loop135() { let t0 = performance.now(), T = 0; const step = () => { requestAnimationFrame(step); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+  if (!V135.ok || !V3.el || !V3.el.offsetParent) return; T += dt; try { tick135(T, dt); } catch (e) { if (!V135.e2) { V135.e2 = 1; console.warn('v135 tick', e); } } }; requestAnimationFrame(step); })();
+try { const x = S.ui && S.ui.v3 && S.ui.v3.s135; if (x) for (const k of ['clr', 'col', 'fx']) if (k in x) S135[k] = x[k]; if (V3.inited && V3.s98) { init135(); sync135(); } } catch (e) { console.warn('v135 init', e); }
+</script>
+<style id="v135css">
+#hud135{position:absolute;left:10px;top:10px;z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(4,40,56,.72);color:#dff6ff;border:1px solid rgba(150,225,255,.45);border-radius:8px;padding:6px 10px;font-size:13px;backdrop-filter:blur(2px)}
+#hud135[hidden]{display:none}#hud135 b{font-weight:600;color:#9fe6ff}#hud135 .btn{padding:4px 10px;font-size:12.5px;background:#0e6e8c;color:#fff;border-color:#5cc7e8}
+#vig135{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 55%,rgba(0,25,40,.55) 100%)}
+#v3d.uw135 #vig135{opacity:1}
+@media (max-width:640px){#hud135{font-size:11.5px;padding:4px 7px;top:6px;left:6px}#hud135 .btn{font-size:11.5px;padding:3px 8px}}
+</style>
 </body></html>
