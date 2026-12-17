@@ -6594,7 +6594,8 @@ addSuper = function (THREE, g) {
   /* --- bridge deck: anjungan + sayap penuh lebar (melintang) --- */
   const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, FN.z0 - 1.0, white); /* v136b: lorong di sisi kiri cerobong */
   box(A, 6.0, XF + 0.3, yR - 0.15, yR, -10.4, 10.4, green); /* lantai sayap anjungan */
-  for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); }
+  for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white);  box(A, XF + 0.15, XF + 0.3, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); } /* v138: bulwark putih depan sayap anjungan */
+  railLine(wrails, [[XF + 0.22, -7.0], [XF + 0.22, 7.0]], yR, 1.1); /* v138: railing plat lantai depan anjungan sepanjang batas depan akomodasi */
   win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) { win106(THREE, A, 'side', 3.8, 7.15, yR + 1.6, sd * 7.02, sd, 3, 'br'); win106(THREE, A, 'side', 8.35, 9.4, yR + 1.6, sd * 7.02, sd, 1, 'br');
     door137(THREE, A, { x: 7.75, y0: yR, z: sd * 7.01, rot: sd * Math.PI / 2, slide: true, sdir: sd, fill: '#c9ced1', frame: grey }); } /* v137: pintu geser sayap anjungan kiri & kanan */
   door137(THREE, A, { x: XA - 0.02, y0: yR, z: -2.4, fill: '#2f6db5', ink: '#ffffff', frame: white });
