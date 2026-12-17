@@ -13355,4 +13355,99 @@ function gaBow146(x) { const T = GA146.bow, xg = x <= 112 ? x : 112 + (x - 112) 
     const y = 6.1 + (1.4 - x) / 5.5 * 1.65; return [1.2 + (1.4 - x) / 6.4 * 3.3, y, y + 1.3]; /* counter naik ke transom (bawah transom di atas Summer) */
   }; }
 </script>
+<script>
+/* ====== v147: fitur 3D "Struktur dalam": kamar mesin (ME MaK 6M601C segaris poros propeller, gearbox, genset, pompa, engine casing + pipa gas buang),
+   double bottom (wrang, penumpu samping, duct keel, manhole tank top), pipa ballast/bilge (diameter perkiraan dari gambar Bilge & Ballast),
+   pipa sounding tiap tangki, chain locker + spurling pipe + rantai, bosun store, steering gear room. Layer 'dalam', bawaan tersembunyi. ====== */
+var IN147 = { tt: 1.25, ttER: 1.5, erA: 8.4, erF: 23.8, shY: 3.0, pipe: { balMain: 0.14, balBr: 0.114, bilMain: 0.114, bilBr: 0.076, snd: 0.06 } };
+function lbl147(THREE, txt, x, y, z, w) { const tex = canvasTex(THREE, 512, 96, (c, W, H) => { c.fillStyle = 'rgba(10,20,30,.78)'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.font = 'bold 46px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, H / 2 + 2); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.position.set(x, y, z); const W = w || 3.6; sp.scale.set(W, W * 96 / 512, 1); sp.renderOrder = 30; return sp; }
+function dalam147(THREE, g) {
+  const D = HULL.D, P = IN147.pipe, A = new THREE.Group(); A.userData.lay = 'dalam'; A.name = 'dalam147'; g.add(A);
+  V3.lay = V3.lay || {}; if (V3.lay.dalam === undefined) V3.lay.dalam = false;
+  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55 }, o || {})), T = (c, op) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+  const mBal = M(0x2E8B57), mBil = M(0x2a2a2a), mSnd = M(0xE8E8E8), mCap = M(0xC8A045, { metalness: 0.6, roughness: 0.35 }), mSteel = M(0x8d969c, { metalness: 0.4 }), mME = M(0x7FA08F), mGB = M(0x4F6D8A), mGen = M(0xC9A227), mExh = M(0x9a8f86);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const seg = (a, b, r, m) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); if (L < 1e-3) return; const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), m); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), v.normalize()); A.add(o); };
+  const pipe = (pts, r, m) => { for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], r, m); for (let i = 1; i < pts.length - 1; i++) { const j = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 8, 6), m); j.position.copy(pts[i]); A.add(j); } };
+  const box = (x0, x1, y0, y1, z0, z1, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); A.add(o); return o; };
+  const room = (x0, x1, y0, y1, z0, z1, col, txt) => { box(x0, x1, y0, y1, z0, z1, T(col, 0.16)); const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)), new THREE.LineBasicMaterial({ color: col })); e.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); A.add(e); if (txt) A.add(lbl147(THREE, txt, (x0 + x1) / 2, y1 + 0.5, (z0 + z1) / 2)); };
+  const tt = IN147.tt, xA = IN147.erF, xF = 112.8, hw = (x, y) => Math.max(0.3, hullSecHW(x, y) - 0.05);
+  /* ---- double bottom: wrang tiap 4 gading, penumpu samping, duct keel ---- */
+  { const fl = boxMerge(THREE), gd = boxMerge(THREE);
+    for (let f = 36; f <= 160; f += 4) { const x = frX(f), w = hw(x, tt * 0.6); fl.box(x, tt / 2, 0, 0.03, tt - 0.04, 2 * w); }
+    for (const z of [4.0, 7.5]) for (const sd of [1, -1]) for (let x = xA; x < xF; x += 2) { if (hw(x, 0.3) < z + 0.3) continue; gd.box(x + 1, tt / 2, sd * z, 2, tt - 0.04, 0.03); }
+    for (const sd of [1, -1]) gd.box((xA + xF) / 2, tt / 2, sd * 0.8, xF - xA, tt - 0.04, 0.03);
+    A.add(fl.mesh(T(0x9aa4ab, 0.35))); A.add(gd.mesh(T(0x7d8a93, 0.35)));
+    A.add(lbl147(THREE, 'DUCT KEEL (lorong pipa)', 60, tt + 0.6, 0, 4.4)); A.add(lbl147(THREE, 'DOUBLE BOTTOM', 80, tt + 0.6, -5, 3.4)); }
+  /* ---- kamar mesin ---- */
+  { const ER0 = IN147.erA, ER1 = IN147.erF, t2 = IN147.ttER, sy = IN147.shY;
+    for (const x of [ER0, ER1]) { const w = hw(x, D * 0.6); box(x - 0.02, x + 0.02, 0.05, D, -w, w, T(0x9aa4ab, 0.12)); }
+    box(ER0, ER1, t2 - 0.03, t2, -hw(16, t2) + 0.3, hw(16, t2) - 0.3, T(0x6b7780, 0.25));
+    A.add(lbl147(THREE, 'KAMAR MESIN', 16, D - 0.6, 0, 3.6));
+    /* ME MaK 6M601C (7500 kW, 425 rpm): poros engkol segaris dengan as propeller */
+    box(13.2, 21.5, t2, sy - 0.6, -1.25, 1.25, mME); box(13.4, 21.3, sy - 0.6, sy + 1.6, -1.05, 1.05, mME); box(13.6, 21.1, sy + 1.6, sy + 2.3, -0.8, 0.8, M(0x6d8b7c));
+    for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.35, 12), M(0x5c6f66)); c.position.set(14.2 + k * 1.25, sy + 2.5, 0); A.add(c); }
+    { const tc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.0, 14), mExh); tc.rotation.z = Math.PI / 2; tc.position.set(21.9, sy + 2.0, 0); A.add(tc); } /* turbocharger */
+    A.add(lbl147(THREE, 'ME MaK 6M601C 7500 kW', 17.3, sy + 3.4, 0, 4.2));
+    box(11.5, 13.1, t2, sy + 1.3, -1.3, 1.3, mGB); A.add(lbl147(THREE, 'GEARBOX', 12.3, sy + 1.9, 0, 2.4));
+    { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 11.5 - 6.9, 12), mSteel); sh.rotation.z = Math.PI / 2; sh.position.set((11.5 + 6.9) / 2, sy, 0); A.add(sh);
+      box(10.5, 10.9, t2, sy - 0.15, -0.45, 0.45, M(0x3d4a52)); /* bantalan poros antara */
+      const stb = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 6.06, 14), T(0x55606a, 0.5)); stb.rotation.z = Math.PI / 2; stb.position.set(3.45 + 3.03, sy, 0); A.add(stb); A.add(lbl147(THREE, 'STERN TUBE', 6.5, sy + 0.9, 0, 2.6)); }
+    /* genset bantu, pompa ballast & bilge */
+    for (const sd of [1, -1]) { const z = sd * Math.min(4.3, hw(17.5, 2.5) - 1.0); box(15.5, 19.6, t2, t2 + 1.7, z - 0.6, z + 0.6, mGen); A.add(lbl147(THREE, 'GENSET', 17.5, t2 + 2.2, z, 2.0)); }
+    for (const sd of [1, -1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 14), mBal); p.position.set(22.3, t2 + 0.45, sd * 2.3); A.add(p); }
+    A.add(lbl147(THREE, 'POMPA BALLAST', 22.3, t2 + 1.4, 2.3, 2.8));
+    { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.8, 14), mBil); p.position.set(22.3, t2 + 0.4, 0); A.add(p); }
+    /* pipa gas buang ME ke cerobong lewat engine casing */
+    pipe([V(21.9, sy + 2.5, 0), V(21.9, D - 1.0, 0), V(0.4, D - 1.0, 2.6), V(-0.2, D + 19.0, 3.9)], 0.3, mExh);
+    /* engine casing dari main deck ke cerobong */
+    { const fn = typeof FN !== 'undefined' ? FN : { x0: -2.4, x1: 2.1, z0: 2.1, z1: 5.9 }; room(fn.x0, fn.x1, D, D + 2.8 * 6, fn.z0, fn.z1, 0x888888, 'ENGINE CASING'); } }
+  /* ---- pipa ballast & bilge di duct keel ---- */
+  { const yB = 0.55, yL = 0.95, x0 = 22.3, x1 = 113.5;
+    for (const sd of [1, -1]) pipe([V(x0, IN147.ttER + 0.45, sd * 2.3), V(x0, yB, sd * 0.35), V(x1, yB, sd * 0.35)], P.balMain / 2, mBal);
+    pipe([V(x0, IN147.ttER + 0.4, 0), V(x0, yL, 0), V(110, yL, 0)], P.bilMain / 2, mBil);
+    A.add(lbl147(THREE, 'BALLAST 2×125 NB', 40, 2.2, 0.4, 3.4)); A.add(lbl147(THREE, 'BILGE 100 NB', 46, 2.2, -0.4, 2.8));
+    /* cabang ke tiap tangki ballast; FPT lewat ujung duct keel */
+    try { for (const t of R.tanks.list) { if (t.g !== 'ballast' && t.name !== 'FPT') continue; const q = tankGeom(t); if (!q) continue; const sd = q.tcg >= 0 ? 1 : -1, x = Math.max(x0 + 1, Math.min(x1, q.sh.xa + 0.8));
+        if (t.name === 'FPT') { pipe([V(x1, yB, 0.35), V(116.5, yB + 0.4, 0.35), V(116.5, 0.35, 0.35)], P.balBr / 2, mBal); continue; }
+        const wing = /S WBT|CN WBT/.test(t.name), zt = wing ? sd * Math.max(1.5, hw(x, tt + 1.5) - 0.9) : sd * Math.max(1.2, Math.min(hw(x, 0.4) - 0.4, Math.abs(q.tcg) + 0.6));
+        pipe(wing ? [V(x, yB, sd * 0.35), V(x, yB, zt), V(x, tt + 0.7, zt)] : [V(x, yB, sd * 0.35), V(x, 0.25, zt)], P.balBr / 2, mBal);
+        const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.12, 12), mBal); bm.position.set(x, wing ? tt + 0.7 : 0.19, zt); A.add(bm); } } catch (e) { console.warn('v147 ballast', e); }
+    /* got bilga tiap palka (ujung belakang palka, kiri-kanan) */
+    try { for (const p of PALKA104) { const sl = R.cargo.slots.filter(s => !s.deck && (parseInt(String(s.bay).replace(/\D/g, ''), 10) === p.a)); if (!sl.length) continue; const x = Math.min(...sl.map(s => s.lcg)) - 3.0;
+        for (const sd of [1, -1]) { const z = sd * (hw(x, tt + 0.2) - 0.6); pipe([V(x, yL, 0), V(x, yL, z * 0.5), V(x, tt + 0.05, z)], P.bilBr / 2, mBil); box(x - 0.4, x + 0.4, tt - 0.5, tt, z - 0.4, z + 0.4, T(0x333333, 0.5)); } } } catch (e) {} }
+  /* ---- pipa sounding tiap tangki + manhole tank top ---- */
+  try { const mh = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5 }), rim = M(0xd9a400);
+    for (const t of R.tanks.list) { const q = tankGeom(t); if (!q) continue; const x = q.sh.xa + 0.5, sd = q.tcg >= 0 ? 1 : -1;
+      const deckY = D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0) + (x < 9.8 ? 2.8 : 0), y0 = Math.max(0.15, q.z0 + 0.1);
+      const zt = Math.abs(q.tcg) < 0.5 ? 0.6 : sd * Math.min(hw(x, 4) - 0.5, Math.abs(q.tcg) + 0.4), zd = Math.abs(q.tcg) < 0.5 ? 0.6 : sd * (hw(x, D) - 0.7);
+      pipe([V(x, y0, zt), V(x, Math.max(y0 + 0.2, tt + 0.3), zt), V(x, Math.max(y0 + 0.4, tt + 1.2), zd), V(x, deckY + 0.15, zd)], P.snd / 2, mSnd);
+      const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), mCap); cp.position.set(x, deckY + 0.2, zd); A.add(cp);
+      if (/DB WBT/.test(t.name)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 18), mh); m.scale.set(1, 1, 0.65); m.position.set(q.lcg, tt + 0.02, sd * Math.min(hw(q.lcg, tt) - 0.8, Math.abs(q.tcg) + 0.8)); A.add(m);
+        const r = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), rim); r.rotation.x = Math.PI / 2; r.scale.set(1, 0.65, 1); r.position.copy(m.position); r.position.y += 0.03; A.add(r); } }
+    A.add(lbl147(THREE, 'PIPA SOUNDING 50 NB', 105, D + 3.6, 8.5, 3.6)); A.add(lbl147(THREE, 'MANHOLE TANK TOP', 89, tt + 0.7, -3, 3.4)); } catch (e) { console.warn('v147 sounding', e); }
+  /* ---- haluan: chain locker, spurling pipe, rantai, bosun store ---- */
+  { const fc = D + 2.6, W = typeof WL146 !== 'undefined' ? WL146 : { phi: 0.38 };
+    for (const sd of [1, -1]) { room(115.4, 117.3, 6.2, D, sd > 0 ? 0.05 : -1.05, sd > 0 ? 1.05 : -0.05, 0x445566, null);
+      const sx = 116.3 - 0.45 * Math.sin(W.phi), sz = sd * (2.6 - 0.45 * Math.cos(W.phi)); pipe([V(sx, fc, sz), V(116.35, D, sd * 0.55)], 0.16, M(0x2b3036));
+      seg(V(sx, fc, sz), V(116.35, D - 0.2, sd * 0.55), 0.07, M(0x3a3d40, { metalness: 0.6 }));
+      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.1, 14), M(0x3a3d40, { metalness: 0.6 })); pile.position.set(116.35, 6.75, sd * 0.55); A.add(pile); }
+    A.add(lbl147(THREE, 'CHAIN LOCKER P/S', 116.35, D + 0.5, 0, 3.0));
+    room(112.9, 123.5, D + 0.02, fc - 0.05, -3.2, 3.2, 0x8a6d3b, 'BOSUN STORE'); }
+  /* ---- steering gear room di bawah poop deck ---- */
+  { room(-4.5, 1.5, D + 0.02, D + 2.75, -3.6, 3.6, 0x8a3b3b, 'STEERING GEAR ROOM');
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, D + 0.9 - 8.6, 12), mSteel); st.position.set(-0.3, (8.6 + D + 0.9) / 2, 0); A.add(st);
+    const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.8, 18), M(0x3b6ea5)); rv.position.set(-0.3, D + 0.45, 0); A.add(rv); }
+  /* tombol layer */
+  setTimeout(() => { if (document.querySelector('[data-lay="dalam"]')) return; const ref = document.querySelector('[data-lay="jangkar"]'); if (!ref) return;
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.lay = 'dalam'; b.textContent = 'Struktur dalam'; b.title = 'Kamar mesin, double bottom, pipa ballast/bilge/sounding, chain locker, steering gear';
+    ref.insertAdjacentElement('afterend', b); b.addEventListener('click', () => { V3.lay.dalam = V3.lay.dalam === false; dalamView147(V3.lay.dalam !== false, true); lay3Apply(); setTimeout(() => { try { uiCapture(); } catch (e) {} }, 0); }); lay3Apply(); }, 0);
+}
+/* mode struktur dalam: lambung tembus pandang, kontainer disembunyikan (bisa dimunculkan lagi lewat tombol Kontainer) */
+function dalamView147(on, user) { const hm = V3.hullMat; if (hm) { if (on) { if (hm.userData.op147 == null) hm.userData.op147 = [hm.opacity, hm.transparent, hm.depthWrite]; hm.transparent = true; hm.opacity = 0.22; hm.depthWrite = false; }
+    else if (hm.userData.op147) { [hm.opacity, hm.transparent, hm.depthWrite] = hm.userData.op147; hm.userData.op147 = null; } hm.needsUpdate = true; }
+  if (user) { V3.showCont = !on; const c = document.getElementById('tgCont'); if (c) c.setAttribute('aria-pressed', String(!on)); try { update3(); } catch (e) {} } }
+{ const _bc147 = buildCranes; buildCranes = function (THREE, g) { _bc147.apply(this, arguments); try { dalam147(THREE, g); } catch (e) { console.warn('v147 dalam', e); } }; }
+</script>
 </body></html>
