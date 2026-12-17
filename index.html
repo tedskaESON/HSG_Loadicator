@@ -6530,13 +6530,15 @@ addSuper = function (THREE, g) {
   /* v109: bollard double & mooring winch buritan di moor109 */
   /* --- tingkat rumah kapal (lantai 2,8 m): poop, boat, officer I, officer II, captain --- */
   const LV = [{ n: 'poop', w: 15.4, sw: 4, sk: 'port', fw: 4 }, { n: 'boat', w: 15.0, sw: 3, sk: 'big', fw: 6 }, { n: 'off1', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'off2', w: 14.6, sw: 3, sk: 'sq', fw: 8 }, { n: 'capt', w: 14.6, sw: 3, sk: 'sq', fw: 8 }]; /* v106: lebih ramping, jumlah jendela per GA/foto */
-  const FN = { x0: XA - 0.1, x1: 3.6, z0: 2.1, z1: 5.9 }; /* v136: dimensi cerobong kembali semula (GA); pojok kanan-belakang rumah kapal officer deck 1 s/d deck anjungan dibuka bentuk L (siku) */
+  const FN = { x0: XA - 1.6, x1: XA - 1.6 + 4.5, z0: 2.1, z1: 5.9 }; /* v136b: ukuran tetap 4,5 × 3,8 m, digeser ke belakang agar sisi belakang sejajar batas belakang plat deck luar + railing (gambar tangan tampak atas). v136: dimensi cerobong kembali semula (GA); pojok kanan-belakang rumah kapal officer deck 1 s/d deck anjungan dibuka bentuk L (siku) */
   LV.forEach((L, i) => { const y0 = D + i * H, y1 = y0 + H, hw = L.w / 2, cut = i >= 2;
-    if (cut) { box(A, XA, XF, y0, y1 - 0.15, -hw, FN.z0, white); box(A, FN.x1, XF, y0, y1 - 0.15, FN.z0, hw, white); } /* v134: dinding putih kanan-belakang (sejajar cerobong) dihilangkan */
+    const nx = FN.x1 + 1.0, nz = FN.z0 - 1.0; /* v136b: lorong plat deck luar 1 m mengelilingi sisi kiri & depan cerobong */
+    if (cut) { box(A, XA, XF, y0, y1 - 0.15, -hw, nz, white); box(A, nx, XF, y0, y1 - 0.15, nz, hw, white); } /* v134: dinding putih kanan-belakang (sejajar cerobong) dihilangkan */
     else box(A, XA, XF, y0, y1 - 0.15, -hw, hw, white);
-    if (cut && i < 5) { railLine(wrails, [[XA - 0.15, hw], [FN.x1, hw]], y1, 1.6); box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
+    if (i === 1) railLine(wrails, [[XA - 0.15, 7.25], [FN.x1, 7.25]], y1, 1.6); /* teras officer deck 1 di samping cerobong */
+    if (cut && i < 5) { railLine(wrails, [[FN.x1, FN.z1 + 0.05], [FN.x1, hw], [nx, hw]], y1, 1.6); box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, FN.z0, green); box(A, FN.x1, XF + 0.15, y1 - 0.15, y1, FN.z0, hw + 0.1, green); }
     else box(A, XA - 0.15, XF + 0.15, y1 - 0.15, y1, -hw - 0.1, hw + 0.1, green); /* lantai tingkat berikutnya: melintang, tanpa selasar samping */
-    for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 0.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
+    for (const sd of [1, -1]) { if (cut && sd > 0) { const a = FN.x1 + 1.5, b = XF - 0.6; win106(THREE, A, 'side', a, b, y0 + 1.55, hw + 0.02, 1, Math.max(1, Math.round(L.sw * (b - a) / (XF - XA - 2.2))), L.sk); }
       else win106(THREE, A, 'side', XA + 1.6, XF - 0.6, y0 + 1.55, sd * (hw + 0.02), sd, L.sw, L.sk); }
     win106(THREE, A, 'front', -hw + 1.0, hw - 1.0, y0 + 1.55, XF + 0.02, 1, L.fw, L.sk === 'big' || L.sk === 'port' ? 'sq' : L.sk);
     dr106(THREE, A, XA - 0.02, y0, -2.4, white);
@@ -6555,9 +6557,9 @@ addSuper = function (THREE, g) {
       m.rotation.y = -Math.PI / 2; m.position.x = xc + 0.4; A.add(m); st.push([xc, sd, zb]); }
     V3.st134 = st; }
   /* pagar depan tiap tingkat atas (melintang) */
-  for (let i = 2; i <= 4; i++) { const y = D + i * H; railLine(wrails, [[XF + 0.15, -7.3], [XF + 0.15, 7.3]], y, 1.6); railLine(wrails, [[XA - 0.15, -7.3], [XA - 0.15, 7.3]], y, 1.6); }
+  for (let i = 2; i <= 4; i++) { const y = D + i * H; railLine(wrails, [[XF + 0.15, -7.3], [XF + 0.15, 7.3]], y, 1.6); railLine(wrails, [[XA - 0.15, -7.3], [XA - 0.15, 2.08]], y, 1.6); } /* v136b: berhenti di cerobong */
   /* --- bridge deck: anjungan + sayap penuh lebar (melintang) --- */
-  const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, 5.4, white);
+  const yR = D + 5 * H; box(A, 3.4, XF, yR, yR + H - 0.2, -7.0, 7.0, white); box(A, XA, 3.4, yR, yR + H - 0.2, -5.4, FN.z0 - 1.0, white); /* v136b: lorong di sisi kiri cerobong */
   box(A, 6.0, XF + 0.3, yR - 0.15, yR, -10.4, 10.4, green); /* lantai sayap anjungan */
   for (const sd of [1, -1]) { box(A, 6.0, XF + 0.3, yR, yR + 1.1, sd > 0 ? 10.25 : -10.4, sd > 0 ? 10.4 : -10.25, white); box(A, 6.0, 6.15, yR, yR + 1.1, sd > 0 ? 7.0 : -10.4, sd > 0 ? 10.4 : -7.0, white); }
   win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) win106(THREE, A, 'side', 3.8, 9.4, yR + 1.6, sd * 7.02, sd, 4, 'br');
@@ -6573,7 +6575,7 @@ addSuper = function (THREE, g) {
   const fx0 = FN.x0, fx1 = FN.x1, fz0 = FN.z0, fz1 = FN.z1, fy0 = D + H, fy1 = D + 6 * H + 2.6, fred = M(0xC8261E, 0.55), ftop = 1.3;
   box(A, fx0, fx1, fy0, fy1, fz0, fz1, blk); box(A, fx0 + 0.3, fx1, D + 2 * H, fy1 - ftop, fz1, fz1 + 0.04, fred); /* v136: badan & belakang hitam seperti semula, sisi kanan merah (terlihat dari officer deck 1 ke atas) */
   box(A, fx0 - 0.12, fx1 + 0.12, fy1, fy1 + 0.35, fz0 - 0.12, fz1 + 0.12, blk);
-  for (const z of [3.0, 4.1, 5.1, 6.2]) { cyl(A, 0.3, 0.36, 1.6, dark, 1.0, fy1 + 1.1, z); }
+  for (const z of [3.0, 4.1, 5.1]) { cyl(A, 0.3, 0.36, 1.6, dark, fx0 + 1.9, fy1 + 1.1, z); } V3.fnX = fx0 + 1.9;
   { const L = fx1 - fx0 - 0.3, ph = 2.0, gap = 0.32, ln = 0.24, yc = fy1 - ftop - 0.7 - ln - gap - ph / 2, wm = new THREE.MeshBasicMaterial({ color: 0xF4F4F2 });
     const logo = canvasTex(THREE, 512, Math.round(512 * ph / L), (c, w, h) => { c.fillStyle = '#F4F4F2'; c.fillRect(0, 0, w, h); c.fillStyle = '#C8261E'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `${Math.round(h * 0.78)}px Arial, Helvetica, sans-serif`; c.fillText('SPIL', w / 2, h * 0.54, w * 0.86); });
@@ -6584,7 +6586,7 @@ addSuper = function (THREE, g) {
   { const sl = (a, b, r, mat) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), mat); o.position.copy(a).addScaledVector(v, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); A.add(o); };
     const V = (x, y, z) => new THREE.Vector3(x, y, z), xo = XA - 1.6, xi = XA - 0.8, zA = 1.6, zB = -1.0, wr = boxMerge(THREE);
     const gdeck = boxMerge(THREE); /* v134: lantai selasar luar (boat deck s/d deck anjungan) hijau seperti boat deck */
-    for (let i = 1; i <= 5; i++) { const y = D + i * H; gdeck.box(XA - 0.8, y - 0.06, -2.75, 1.6, 0.12, 9.1); railLine(wr, [[XA, -7.3], [xo, -7.3], [xo, 1.8], [XA, 1.8]], y, 1.2); }
+    for (let i = 1; i <= 5; i++) { const y = D + i * H; gdeck.box(XA - 0.8, y - 0.06, -2.6, 1.6, 0.12, 9.4); railLine(wr, [[XA, -7.3], [xo, -7.3], [xo, FN.z0 - 0.02]], y, 1.2); } /* v136b: plat deck luar menempel cerobong, railing berhenti di cerobong */
     for (let i = 0; i < 5; i++) { const y0 = D + i * H, y1 = y0 + H, z0 = i % 2 ? zB : zA, z1 = i % 2 ? zA : zB, n = 13;
       for (let k = 1; k < n; k++) { const t = k / n; yrails.box((xo + xi) / 2, y0 + H * t, z0 + (z1 - z0) * t, 0.8, 0.05, 0.26); }
       for (const x of [xo + 0.04, xi - 0.04]) { sl(V(x, y0, z0), V(x, y1, z1), 0.05, yel); sl(V(x, y0 + 1.0, z0), V(x, y1 + 1.0, z1), 0.03, white); } }
@@ -9811,7 +9813,7 @@ function tick98(t, dt) {
   o.rotation.x = r0.x + rA * Math.sin(2 * Math.PI * t / Tr); o.rotation.z = r0.z + rA * 0.3 * Math.sin(2 * Math.PI * t / Tp + 1); o.position.y = B[1] * 0.22 * fm * Math.sin(2 * Math.PI * t / Tp + 0.4);
   if (V3.prop) V3.prop.rotation.x += md === 'layar' ? dt * 2 * Math.PI * 1.9 : 0;
   if (md === 'layar') { s.foam.offset.x -= dt * U98 / 12;
-    if (S98.smoke) emit98(s.smoke, s.eng[2] * 1.2, dt, p => { p.life = 6 + Math.random() * 2; p.s0 = 1.4; p.s1 = s.eng[2]; p.op = s.eng[1]; const z = [3.0, 4.1, 5.1][Math.floor(Math.random() * 3)]; p.s.position.set(1.0 + Math.random() * 0.3, HULL.D + 21.5 + 2.8, z); p.v.set(-(U98 * 0.55 + 1.5) - Math.random(), 2.4 + Math.random(), 0.3 + Math.random() * 0.4); });
+    if (S98.smoke) emit98(s.smoke, s.eng[2] * 1.2, dt, p => { p.life = 6 + Math.random() * 2; p.s0 = 1.4; p.s1 = s.eng[2]; p.op = s.eng[1]; const z = [3.0, 4.1, 5.1][Math.floor(Math.random() * 3)]; p.s.position.set((V3.fnX || 1.0) + Math.random() * 0.3, HULL.D + 21.5 + 2.8, z); p.v.set(-(U98 * 0.55 + 1.5) - Math.random(), 2.4 + Math.random(), 0.3 + Math.random() * 0.4); });
     emit98(s.pfoam, 26, dt, p => { p.life = 1.6 + Math.random(); p.s0 = 1.2; p.s1 = 4.5; p.op = 0.75; p.s.position.set(HULL.aft + V3.inner.position.x - 1 - Math.random() * 9, 0.3, (Math.random() - 0.5) * 5); p.v.set(-U98 * 0.9, 0.25, (Math.random() - 0.5) * 2); }); }
   stepPuffs98(s.smoke, dt); stepPuffs98(s.pfoam, dt);
   if (S98.life) lifeTick98(s.life, t);
@@ -11818,7 +11820,7 @@ function build120() {
   /* gondola perancah, bendera, puntung asap */
   const gm = mt120(0x9aa3a8, { metalness: 0.5 }); C120.gond = new THREE.Group(); const B = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || gm); q.position.set(x, y, z); C120.gond.add(q); };
   B(3.0, 0.08, 0.8, 0, -0.04, 0); for (const z of [-0.38, 0.38]) B(3.0, 0.05, 0.05, 0, 1.0, z); for (const x of [-1.45, 1.45]) for (const z of [-0.38, 0.38]) B(0.05, 1.0, 0.05, x, 0.5, z); for (const x of [-1.4, 1.4]) B(0.03, 8.0, 0.03, x, 5.0, 0, mt120(0x333333)); C120.gond.visible = false; C120.G.add(C120.gond);
-  const G = geo120(); C120.flag = new THREE.Group(); C120.flag.position.set(-2.55, G.P + 2.8, 4.3); /* v128: boat deck belakang */ C120.G.add(C120.flag);
+  const G = geo120(); C120.flag = new THREE.Group(); C120.flag.position.set(-2.72, G.P + 2.8, 4.3); C120.flag.rotation.y = Math.PI; /* v136b: cerobong digeser ke belakang, bendera berkibar ke arah buritan */ /* v128: boat deck belakang */ C120.G.add(C120.flag);
   { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 4.6, 8), mt120(0xdddddd)); pole.position.y = 2.3; C120.flag.add(pole);
     const ft = tx118(96, 64, (x, w, h) => { x.fillStyle = '#E70011'; x.fillRect(0, 0, w, h / 2); x.fillStyle = '#fff'; x.fillRect(0, h / 2, w, h / 2); });
     const fg = new THREE.PlaneGeometry(1.35, 0.9, 8, 1); fg.translate(0.7, 0, 0); C120.fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, side: THREE.DoubleSide, roughness: 0.8 })); C120.fm.position.y = 4.1; C120.flag.add(C120.fm); C120.flagUp = 1; }
@@ -12222,7 +12224,7 @@ function stays128() {
     const B = G.B, inn = V120(5.4, B, -1), wS = V120(8.3, B, 9.4), wP = V120(8.3, B, -9.4), dS = V120(7.6, B, 6.4), dP = V120(7.6, B, -6.4);
     const L = [TP(inn, true), W([dS, wS]), Dd('binoc', 5, { yaw: 0.2 }), W([dS, inn, dP, wP]), Dd('idle', 3, { yaw: -0.3 })];
     if (day) { const door = [V120(1.5, B, -2.4), V120(-0.4, B, -2.4), V120(-1.5, B, -2.9)], rail = V120(-2.05, B, -3.3);
-      const st = [V120(-2.0, B, -1.0), V120(-2.0, B - 2.8, 1.6), V120(-2.0, B - 5.6, -1.0), V120(-2.0, B - 8.4, 1.6), V120(-2.0, B - 11.2, -1.0)], deck = [V120(-2.6, B - 11.2, 1.2), V120(-2.6, B - 11.2, 3.65)];
+      const st = [V120(-2.0, B, -1.0), V120(-2.0, B - 2.8, 1.6), V120(-2.0, B - 5.6, -1.0), V120(-2.0, B - 8.4, 1.6), V120(-2.0, B - 11.2, -1.0)], deck = [V120(-2.7, B - 11.2, 1.2), V120(-2.7, B - 11.2, 3.65)];
       L.push(W([dP, inn].concat(door, [rail])), Fn(() => { C128.hT = 0.05; }), Dd('flag', 7, { yaw: Math.PI, hflag: true }), Dd('idle', 1.5, { yaw: Math.PI }),
         W(st.map(p => p.clone()), 0.9), W(deck), Fn(() => { C120.flagUp = 0; }), Dd('flag', 9, { yaw: -Math.PI / 2, flag: true }), Dd('idle', 2, { yaw: -Math.PI / 2 }),
         W([deck[0], st[4]].concat(st.slice(0, 4).reverse()), 0.8), W(door.slice().reverse().concat([inn]))); }
