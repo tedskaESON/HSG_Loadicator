@@ -6577,7 +6577,7 @@ addSuper = function (THREE, g) {
       door137(THREE, A, { x: 4.5, y0, z: -hw - 0.01, rot: -Math.PI / 2, fill: '#e3b23c', frame: white, sign: "Cabin's 3E" }); }
   });
   /* boat deck: bentuk U, lebih pendek ke belakang daripada poop deck */
-  const yB = D + H; box(A, -2.9, XF + 0.6, yB - 0.15, yB, -10.0, 10.0, green);
+  const yB = D + H; box(A, -2.9, XF + 0.6, yB - 0.15, yB, -10.0, 10.0, green); for (const sd of [1, -1]) railLine(rails, [[XF + 0.55, sd * 10.0], [XF + 0.55, sd * 7.5]], yB, 1.6); /* v138c: railing depan muster station / boat deck kiri & kanan */
   railLine(rails, [[XF + 0.6, 10.0], [-2.9, 10.0], [-2.9, -10.0], [XF + 0.6, -10.0]], yB, 1.6);
   /* v134: penopang (stanchion) boat deck: 3 per sisi (depan, tengah, belakang), pelat kotak tipis lebar 0,8 m di sisi luar,
      dari atas bulwark poop deck melengkung mengikuti posisi bulwark sampai tepi boat deck; warna = bulwark (hitam). Belakang digeser ke x -1,35 agar tidak menutup panama aft spring. */
@@ -10586,11 +10586,11 @@ function bollZ109(x) { return Math.max(1.4, hullHB(x) - 1.05); }
    (buritan: tali ke arah samping-luar-belakang); gearbox/motor di sisi luar. Bollard: kedua tiang segaris dengan arah tali dari panama. */
 function moorW137(k, sd) { const D = HULL.D, fc = MOOR109.fc(), pp = MOOR109.pp(), bow = k === 'hd';
   const d = bow ? [MOOR109.wB, fc, sd * MOOR109.wBz] : [MOOR109.wS, pp, sd * MOOR109.wSz], c = bow ? [127.7, sd * 0.12] : [HULL.aft - 0.05, sd * 6.0];
-  let ux = c[0] - d[0], uz = c[1] - d[2]; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
-  let ax = -uz, az = ux; if (az * sd < 0) { ax = -ax; az = -az; } const rd = bow ? 2.2 : 1.5;
+  /* v138c: arah PERMANEN: drum melintang (sumbu ke sisi luar lambung kanan/kiri), gearbox di sisi luar, tali keluar memanjang ke roller */
+  const ux = bow ? 1 : -1, uz = 0, ax = 0, az = sd, rd = bow ? 2.2 : 1.5; void c;
   return { x: d[0], y: d[1], z: d[2], rx: d[0] + ux * rd, rz: d[2] + uz * rd, th: Math.atan2(-az, ax), psi: Math.atan2(ax, az) }; }
 function bollRy137(k, bx, bz, sd) { const D = HULL.D, hw = x => Math.max(0.5, hullSecHW(x, D)) + 0.05, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
-  const cx = k === 'fb' || k === 'fs' ? xm : k === 'ab' ? HULL.aft + 0.8 : HULL.aft + 2.8, cz = sd * hw(cx); return Math.atan2(-(bz - cz), bx - cx); }
+  if (k === 'fb' || k === 'fs') { const q = hullHB(bx + 0.5) - hullHB(bx - 0.5); return sd > 0 ? -Math.atan(q) : Math.atan(q); } return 0; } /* v138c: bollard/bolder permanen sesuai mooring arrangement (haluan sejajar bulwark, buritan memanjang) */
 function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
