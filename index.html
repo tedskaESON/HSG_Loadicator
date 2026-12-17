@@ -13364,6 +13364,7 @@ function lbl147(THREE, txt, x, y, z, w) { const tex = canvasTex(THREE, 512, 96, 
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, transparent: true })); sp.position.set(x, y, z); const W = (w || 3.6) * 0.7; sp.scale.set(W, W * 96 / 512, 1); /* v148b: label lebih kecil, tertutup benda di depannya */ sp.renderOrder = 30; return sp; }
 function dalam147(THREE, g) {
   const D = HULL.D, P = IN147.pipe, A = new THREE.Group(); A.userData.lay = 'dalam'; A.name = 'dalam147'; g.add(A);
+  let AREA = null; { const _add = A.add.bind(A); A.add = (...o) => { for (const q of o) q.userData.area = AREA; return _add(...o); }; } /* v149: tanda area tiap benda */
   V3.lay = V3.lay || {}; if (V3.lay.dalam === undefined) V3.lay.dalam = false;
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55 }, o || {})), T = (c, op) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
   const mBal = M(0x2E8B57), mBil = M(0x2a2a2a), mSnd = M(0xE8E8E8), mCap = M(0xC8A045, { metalness: 0.6, roughness: 0.35 }), mSteel = M(0x8d969c, { metalness: 0.4 }), mME = M(0x7FA08F), mGB = M(0x4F6D8A), mGen = M(0xC9A227), mExh = M(0x9a8f86);
@@ -13373,6 +13374,7 @@ function dalam147(THREE, g) {
   const box = (x0, x1, y0, y1, z0, z1, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); A.add(o); return o; };
   const room = (x0, x1, y0, y1, z0, z1, col, txt) => { box(x0, x1, y0, y1, z0, z1, T(col, 0.35)); const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)), new THREE.LineBasicMaterial({ color: col })); e.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); A.add(e); if (txt) A.add(lbl147(THREE, txt, (x0 + x1) / 2, y1 + 0.5, (z0 + z1) / 2)); };
   const tt = IN147.tt, xA = IN147.erF, xF = 112.8, hw = (x, y) => Math.max(0.3, hullSecHW(x, y) - 0.05);
+  AREA = 'palka';
   /* ---- double bottom: wrang tiap 4 gading, penumpu samping, duct keel ---- */
   { const fl = boxMerge(THREE), gd = boxMerge(THREE);
     for (let f = 36; f <= 160; f += 4) { const x = frX(f), w = hw(x, tt * 0.6); fl.box(x, tt / 2, 0, 0.03, tt - 0.04, 2 * w); }
@@ -13380,6 +13382,7 @@ function dalam147(THREE, g) {
     for (const sd of [1, -1]) gd.box((xA + xF) / 2, tt / 2, sd * 0.8, xF - xA, tt - 0.04, 0.03);
     A.add(fl.mesh(M(0x9aa4ab))); A.add(gd.mesh(M(0x7d8a93))); /* v148b: pejal */
     A.add(lbl147(THREE, 'DUCT KEEL (lorong pipa)', 60, tt + 0.6, 0, 4.4)); A.add(lbl147(THREE, 'DOUBLE BOTTOM', 80, tt + 0.6, -5, 3.4)); }
+  AREA = 'mesin';
   /* ---- kamar mesin ---- */
   { const ER0 = IN147.erA, ER1 = IN147.erF, t2 = IN147.ttER, sy = IN147.shY;
     for (const x of [ER0, ER1]) { const w = hw(x, D * 0.6); box(x - 0.02, x + 0.02, 0.05, D, -w, w, T(0x9aa4ab, 0.12)); }
@@ -13403,6 +13406,7 @@ function dalam147(THREE, g) {
     pipe([V(21.9, sy + 2.5, 0), V(21.9, D - 1.0, 0), V(0.4, D - 1.0, 2.6), V(-0.2, D + 19.0, 3.9)], 0.3, mExh);
     /* engine casing dari main deck ke cerobong */
     { const fn = typeof FN !== 'undefined' ? FN : { x0: -2.4, x1: 2.1, z0: 2.1, z1: 5.9 }; room(fn.x0, fn.x1, D, D + 2.8 * 6, fn.z0, fn.z1, 0x888888, 'ENGINE CASING'); } }
+  AREA = 'palka';
   /* ---- pipa ballast & bilge di duct keel ---- */
   { const yB = 0.55, yL = 0.95, x0 = 22.3, x1 = 113.5;
     for (const sd of [1, -1]) pipe([V(x0, IN147.ttER + 0.45, sd * 2.3), V(x0, yB, sd * 0.35), V(x1, yB, sd * 0.35)], P.balMain / 2, mBal);
@@ -13417,6 +13421,7 @@ function dalam147(THREE, g) {
     /* got bilga tiap palka (ujung belakang palka, kiri-kanan) */
     try { for (const p of PALKA104) { const sl = R.cargo.slots.filter(s => !s.deck && (parseInt(String(s.bay).replace(/\D/g, ''), 10) === p.a)); if (!sl.length) continue; const x = Math.min(...sl.map(s => s.lcg)) - 3.0;
         for (const sd of [1, -1]) { const z = sd * (hw(x, tt + 0.2) - 0.6); pipe([V(x, yL, 0), V(x, yL, z * 0.5), V(x, tt + 0.05, z)], P.bilBr / 2, mBil); box(x - 0.4, x + 0.4, tt - 0.5, tt, z - 0.4, z + 0.4, T(0x333333, 0.5)); } } } catch (e) {} }
+  AREA = null;
   /* ---- pipa sounding tiap tangki + manhole tank top ---- */
   try { const mh = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5 }), rim = M(0xd9a400);
     for (const t of R.tanks.list) { const q = tankGeom(t); if (!q) continue; const x = q.sh.xa + 0.5, sd = q.tcg >= 0 ? 1 : -1;
@@ -13427,6 +13432,7 @@ function dalam147(THREE, g) {
       if (/DB WBT/.test(t.name)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 18), mh); m.scale.set(1, 1, 0.65); m.position.set(q.lcg, tt + 0.02, sd * Math.min(hw(q.lcg, tt) - 0.8, Math.abs(q.tcg) + 0.8)); A.add(m);
         const r = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), rim); r.rotation.x = Math.PI / 2; r.scale.set(1, 0.65, 1); r.position.copy(m.position); r.position.y += 0.03; A.add(r); } }
     A.add(lbl147(THREE, 'PIPA SOUNDING 50 NB', 105, D + 3.6, 8.5, 3.6)); A.add(lbl147(THREE, 'MANHOLE TANK TOP', 89, tt + 0.7, -3, 3.4)); } catch (e) { console.warn('v147 sounding', e); }
+  AREA = 'haluan';
   /* ---- haluan: chain locker, spurling pipe, rantai, bosun store ---- */
   { const fc = D + 2.6, W = typeof WL146 !== 'undefined' ? WL146 : { phi: 0.38 };
     for (const sd of [1, -1]) { room(115.4, 117.3, 6.2, D, sd > 0 ? 0.05 : -1.05, sd > 0 ? 1.05 : -0.05, 0x445566, null);
@@ -13435,6 +13441,7 @@ function dalam147(THREE, g) {
       const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.1, 14), M(0x3a3d40, { metalness: 0.6 })); pile.position.set(116.35, 6.75, sd * 0.55); A.add(pile); }
     A.add(lbl147(THREE, 'CHAIN LOCKER P/S', 116.35, D + 0.5, 0, 3.0));
     room(112.9, 123.5, D + 0.02, fc - 0.05, -3.2, 3.2, 0x8a6d3b, 'BOSUN STORE'); }
+  AREA = 'buritan';
   /* ---- steering gear room di bawah poop deck ---- */
   { room(-4.5, 1.5, D + 0.02, D + 2.75, -3.6, 3.6, 0x8a3b3b, 'STEERING GEAR ROOM');
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, D + 0.9 - 8.6, 12), mSteel); st.position.set(-0.3, (8.6 + D + 0.9) / 2, 0); A.add(st);
@@ -13456,10 +13463,11 @@ function dalamView147(on, user) { const hm = V3.hullMat; if (hm) { if (on) { if 
 var ROOMS148 = [{"n":"main","lv":0,"r":[["CO2 ROOM",6.28,10.5,-10.04,-5.58,"svc"],["BOATSWAIN",6.28,10.5,-5.58,-2.67,"cab"],["SEAMAN",6.28,10.5,-2.67,-0.79,"cab"],["SEAMAN",6.28,10.5,-0.79,2.13,"cab"],["SEAMAN",6.28,10.5,2.13,4.01,"cab"],["SEAMAN",6.28,10.5,4.01,6.92,"cab"],["COOK",6.28,10.5,6.92,9.84,"cab"],["OILER",2.76,5.22,-8.49,-4.9,"cab"],["CREW 2",-0.05,2.76,-8.49,-4.9,"cab"],["LAUNDRY",-4.97,-0.05,-7.12,-3.87,"wet"],["MEAT",-0.75,2.23,-3.87,0.07,"svc"],["VEGETABLES",-4.97,-0.75,-3.87,0.07,"svc"],["PIPE & CABLE TRUNK",2.23,5.22,-3.87,-1.3,"trunk"],["ENGINE CASING",-0.05,5.22,1.44,5.55,"casing"],["DRY PROVISION",-4.97,-0.05,0.24,7.61,"svc"],["OILER",2.06,5.22,5.55,8.64,"cab"]]},{"n":"poop","lv":1,"r":[["CREW'S DINING",5.37,9.33,-7.67,-3.27,"svc"],["GALLEY",5.37,9.33,-3.27,1.19,"svc"],["OFFICER'S DINING",5.37,9.33,1.19,7.38,"svc"],["CREW'S DAY ROOM",-0.57,4.38,-7.67,-4.88,"cab"],["PANTRY",1.91,4.26,-4.88,-3.27,"wet"],["PIPE & CABLE TRUNK",1.91,4.26,-3.27,-2.03,"trunk"],["OXYGEN ROOM",-0.57,1.91,-3.27,-2.03,"svc"],["TANGGA",0.92,4.26,-2.03,0.2,"stair"],["ENGINE CASING",-0.57,4.38,1.19,5.64,"casing"],["WC",2.9,4.38,5.64,7.38,"wet"],["OFFICE",-0.57,2.9,5.64,7.38,"cab"]]},{"n":"boat","lv":2,"r":[["HOSPITAL",6.3,9.18,-7.55,-4.55,"cab"],["WC",4.25,6.3,-7.55,-5.67,"wet"],["OFFICE",5.3,9.18,-4.55,-1.43,"cab"],["ELECTRICAL",5.3,9.18,-1.43,-0.05,"svc"],["CABIN",5.3,9.18,-0.05,1.82,"cab"],["OFFICER'S LAUNDRY",6.55,9.18,1.82,4.83,"wet"],["SEALED ROOM",4.25,6.55,2.7,4.83,"svc"],["EMERGENCY GENERATOR",4.25,9.18,4.83,7.2,"svc"],["AIR CONDITION ROOM",-0.7,4.25,-7.55,-3.3,"svc"],["PIPE & CABLE TRUNK",1.8,4.25,-3.3,-2.05,"trunk"],["TANGGA",0.8,4.25,-2.05,0.2,"stair"],["ENGINE CASING",-0.7,3.35,2.0,5.2,"casing"]]},{"n":"off1","lv":3,"r":[["OWNER'S",5.25,9.18,-7.55,-2.42,"cab"],["2. ENGINEER",5.25,9.18,-2.42,0.82,"cab"],["WC",7.5,9.18,-0.68,0.82,"wet"],["2. OFFICER",5.25,9.18,0.82,4.2,"cab"],["WC",7.5,9.18,0.82,2.2,"wet"],["1. OFFICER",4.2,9.18,4.2,7.2,"cab"],["BEDROOM",1.75,4.88,-7.55,-3.3,"cab"],["WC",1.75,3.25,-4.92,-3.3,"wet"],["PIPE & CABLE TRUNK",1.75,4.2,-3.3,-2.05,"trunk"],["TANGGA",1.0,4.2,-2.05,0.2,"stair"],["ENGINE CASING",-0.75,3.3,2.0,5.2,"casing"]]},{"n":"off2","lv":4,"r":[["1. ENGINEER",5.2,9.12,-7.55,-2.42,"cab"],["BEDROOM",1.7,4.83,-7.55,-3.3,"cab"],["WC",1.7,3.2,-4.92,-3.3,"wet"],["RADIO OFFICER",5.2,9.12,-2.42,0.45,"cab"],["WC",7.45,9.12,-0.93,0.45,"wet"],["1. OFFICER",5.2,9.12,0.45,4.58,"cab"],["BEDROOM",4.15,9.12,4.58,7.2,"cab"],["WC",4.15,5.7,5.58,7.2,"wet"],["PIPE & CABLE TRUNK",1.7,4.15,-3.3,-2.05,"trunk"],["TANGGA",0.95,4.15,-2.05,0.2,"stair"],["ENGINE CASING",-0.8,3.25,2.0,5.2,"casing"]]},{"n":"capt","lv":5,"r":[["CHIEF ENGINEER",5.25,9.18,-7.67,-2.17,"cab"],["BEDROOM",1.75,4.88,-7.67,-3.55,"cab"],["WC",1.75,3.38,-4.92,-3.55,"wet"],["CAPTAIN",4.2,9.18,-2.17,4.08,"cab"],["BEDROOM",4.2,9.18,4.08,7.2,"cab"],["WC",4.2,5.75,5.58,7.2,"wet"],["PIPE & CABLE TRUNK",1.75,4.2,-3.42,-2.05,"trunk"],["TANGGA",1.0,4.2,-2.05,0.2,"stair"],["ENGINE CASING",-0.75,3.3,2.0,5.2,"casing"]]},{"n":"bridge","lv":6,"r":[["KONSOL KEMUDI",6.8,8.3,-2.3,1.95,"con"],["CHART TABLE",4.42,5.67,3.2,5.2,"con"],["RADIO / GMDSS",3.42,4.17,-7.67,-5.05,"con"],["LOCKER",1.8,4.17,-5.05,-3.42,"svc"],["WC",1.8,4.17,-3.42,-2.17,"wet"],["TANGGA",1.8,4.17,-2.17,0.2,"stair"],["ENGINE CASING",-0.7,3.3,2.0,5.2,"casing"]]}];
 function rooms148(THREE, g) {
   const D = HULL.D, A = new THREE.Group(); A.userData.lay = 'dalam'; A.name = 'rooms148'; g.add(A);
+  let DK = null; { const _add = A.add.bind(A); A.add = (...o) => { for (const q of o) { q.userData.area = 'akom'; q.userData.deck = DK; } return _add(...o); }; } /* v149 */
   const COL = { cab: 0xE8D9B5, wet: 0x9CC9E0, svc: 0xBFC5C9, trunk: 0x8a8a8a, stair: 0xE3B23C, casing: 0x6f6f6f, con: 0x3d4a52 };
   const wallM = {}, fl = new THREE.MeshStandardMaterial({ color: 0x5f7f73, roughness: 0.8, side: THREE.DoubleSide });
   for (const k in COL) wallM[k] = new THREE.MeshStandardMaterial({ color: COL[k], roughness: 0.7, side: THREE.DoubleSide }); /* v148b: dinding ruang pejal supaya bentuk 3D jelas */
-  for (const d of ROOMS148) { const y = D + 2.8 * d.lv, Hh = 1.6, bm = {}; /* v148b: dinding 1,6 m (potongan) supaya isi ruang terlihat */ let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+  for (const d of ROOMS148) { DK = d.n; const y = D + 2.8 * d.lv, Hh = 1.6, bm = {}; /* v148b: dinding 1,6 m (potongan) supaya isi ruang terlihat */ let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
     for (const [nm, x0, x1, z0, z1, k] of d.r) { bx0 = Math.min(bx0, x0); bx1 = Math.max(bx1, x1); bz0 = Math.min(bz0, z0); bz1 = Math.max(bz1, z1);
       const b = bm[k] || (bm[k] = boxMerge(THREE));
       if (k === 'con') { b.box((x0 + x1) / 2, y + 0.55, (z0 + z1) / 2, x1 - x0, 1.1, z1 - z0); }
@@ -13472,5 +13480,114 @@ function rooms148(THREE, g) {
 }
 { const _bc148 = buildCranes; buildCranes = function (THREE, g) { _bc148.apply(this, arguments); try { rooms148(THREE, g); } catch (e) { console.warn('v148 rooms', e); } }; }
 { const _dv = dalamView147; dalamView147 = function (on, user) { _dv.apply(this, arguments); if (!user) return; V3.lay = V3.lay || {}; V3._lay148 = V3._lay148 || {}; for (const k of ['akom', 'inhold', 'coam']) { if (on) { V3._lay148[k] = V3.lay[k]; V3.lay[k] = false; } else { delete V3.lay[k]; if (V3._lay148[k] === false) V3.lay[k] = false; } } }; } /* v148b: akomodasi luar & dinding palka disembunyikan */
+</script>
+<script>
+/* ====== v149: Struktur dalam per area. Klik bagian kapal -> panel pilihan area (haluan, palka & double bottom, kamar mesin, akomodasi per lantai deck, buritan).
+   "Tampilkan tidak dipisah": hanya area itu yang tampil, lambung/dinding penghalang tembus pandang, judul + panah ke area, kamera ke sisi luar terdekat.
+   "Tampilkan dipisah": jendela 3D baru khusus area/lantai itu, judul deck di atas, gambar kapal utuh kecil dengan panah ke lokasi area. ====== */
+var DECK149 = [['main', 'Deck 1 · Main deck'], ['poop', 'Deck 2 · Poop deck'], ['boat', 'Deck 3 · Boat deck'], ['off1', "Deck 4 · Officer's deck I"], ['off2', "Deck 5 · Officer's deck II"], ['capt', "Deck 6 · Captain's deck"], ['bridge', 'Deck 7 · Bridge deck']];
+var AREA149 = { haluan: 'Haluan: chain locker, bosun store, rantai', palka: 'Palka & double bottom: pipa ballast, bilge, sounding, manhole', mesin: 'Kamar mesin & engine casing', akom: 'Akomodasi', buritan: 'Buritan: steering gear, stern tube, kemudi' };
+var S149 = { on: null };
+function grp149() { return ['dalam147', 'rooms148'].map(n => V3.inner && V3.inner.getObjectByName(n)).filter(Boolean); }
+function areaOf149(o) { if (o.userData.area) return o.userData.area; const b = new V3.THREE.Box3().setFromObject(o), c = V3.inner.worldToLocal(b.getCenter(new V3.THREE.Vector3())); return c.x > 112 ? 'haluan' : c.x > 23.8 ? 'palka' : c.x > 8.4 ? 'mesin' : 'buritan'; }
+function match149(o, area, deck) { const a = areaOf149(o); if (a !== area) return false; return area !== 'akom' || !deck || o.userData.deck === deck; }
+function title149(area, deck) { if (area === 'akom') { const d = DECK149.find(q => q[0] === deck); return d ? 'Akomodasi · ' + d[1] : 'Akomodasi · semua lantai'; } return AREA149[area]; }
+function box149(area, deck) { const T = V3.THREE, b = new T.Box3(); for (const G of grp149()) for (const c of G.children) if (match149(c, area, deck) && !c.isSprite) b.expandByObject(c); return b; }
+function loc149(b) { const T = V3.THREE; if (b.isEmpty()) return b; return new T.Box3().setFromPoints([V3.inner.worldToLocal(b.min.clone()), V3.inner.worldToLocal(b.max.clone())]); } /* kotak dunia -> koordinat kapal */
+function fade149(b, tgt) { const T = V3.THREE; V3.sc.updateMatrixWorld(true); const cam = V3.cam.position.clone(), c = b.getCenter(new T.Vector3()), pts = [c, ...(tgt ? [tgt.clone()] : []), new T.Vector3(b.min.x, b.max.y, c.z), new T.Vector3(b.max.x, b.max.y, c.z), new T.Vector3(c.x, b.max.y, b.min.z), new T.Vector3(c.x, b.max.y, b.max.z), new T.Vector3(c.x, b.min.y, c.z)];
+  const rays = pts.map(p => ({ r: new T.Ray(cam.clone(), p.clone().sub(cam).normalize()), d: cam.distanceTo(p) })), skip = new Set(grp149()); V3.fade149 = V3.fade149 || [];
+  V3.inner.traverse(o => { if (!o.isMesh || !o.visible || o.isSprite) return; for (let q = o; q; q = q.parent) { if (skip.has(q) || q.name === 'ptr149' || q.visible === false) return; }
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (!o.geometry.boundingBox) return; const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), hp = new T.Vector3();
+    for (const { r, d } of rays) if (r.intersectBox(bb, hp) && cam.distanceTo(hp) < d - 0.3) { if (o.userData.m149) return; o.userData.m149 = o.material;
+      const fm = m => { const k = m.clone(); k.transparent = true; k.opacity = Math.min(m.opacity == null ? 1 : m.opacity, 0.18); k.depthWrite = false; return k; };
+      o.material = Array.isArray(o.material) ? o.material.map(fm) : fm(o.material); V3.fade149.push(o); return; } }); }
+function unfade149() { for (const o of V3.fade149 || []) if (o.userData.m149) { o.material = o.userData.m149; o.userData.m149 = null; } V3.fade149 = []; }
+function reset149() { unfade149(); for (const G of grp149()) for (const c of G.children) c.visible = true; if (V3.ptr149) { V3.inner.remove(V3.ptr149); V3.ptr149 = null; } S149.on = null; const r = document.getElementById('rs149'); if (r) r.style.display = 'none'; }
+function ptr149(area, deck, b) { const T = V3.THREE, G = new T.Group(); G.name = 'ptr149'; const c = b.getCenter(new T.Vector3()), top = b.max.y + 3.2, red = new T.MeshBasicMaterial({ color: 0xff3b30 });
+  const sh = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, top - b.max.y - 0.9, 8), red); sh.position.set(c.x, (top + b.max.y + 0.9) / 2, c.z); G.add(sh);
+  const cn = new T.Mesh(new T.ConeGeometry(0.45, 0.9, 14), red); cn.rotation.x = Math.PI; cn.position.set(c.x, b.max.y + 0.45, c.z); G.add(cn);
+  const l = lbl147(T, '▼ ' + title149(area, deck), c.x, top + 0.7, c.z, 9); l.material.depthTest = false; l.renderOrder = 40; G.add(l); return G; }
+function showIn149(area, deck) {
+  if (!V3.inited) return; reset149(); V3.lay = V3.lay || {}; if (V3.lay.dalam === false) { V3.lay.dalam = true; dalamView147(true, true); } lay3Apply();
+  for (const G of grp149()) for (const c of G.children) c.visible = match149(c, area, deck);
+  const b = box149(area, deck); if (b.isEmpty()) return; V3.ptr149 = ptr149(area, deck, loc149(b)); V3.inner.add(V3.ptr149); S149.on = { area, deck };
+  /* kamera dari sisi luar lambung terdekat (kanan), sedikit di atas; area di tengah kapal dilihat agak dari bawah-samping */
+  const T = V3.THREE, c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()); let R = Math.max(16, Math.max(sz.x, sz.y, sz.z) * 1.4); const w = c.clone(), cl = V3.inner.worldToLocal(c.clone());
+  const low = area === 'palka' || area === 'mesin' || area === 'haluan', side = cl.z >= -1 ? 1 : -1;
+  const VW = { haluan: [9, 16, 30], palka: [1.5, 16, 50], mesin: [4.5, 7, 26], buritan: [HULL.D + 1.2, HULL.D + 9, 22] }[area];
+  if (VW) { /* area di bawah/di dalam: dilihat dari sisi luar lambung terdekat */ const tl = new T.Vector3(cl.x, VW[0], 0); w.copy(V3.inner.localToWorld(tl)); R = VW[2]; }
+  const cp = VW ? V3.inner.localToWorld(new T.Vector3(cl.x - R * 0.35, VW[1], side * R)) : new T.Vector3(w.x - R * 0.35, w.y + R * 0.45, w.z + side * R);
+  if (V3.ctl) { V3.ctl.target.copy(w); } V3.cam.position.copy(cp); V3.cam.lookAt(w); V3.ctl && V3.ctl.update();
+  fade149(b, w); /* dinding/benda yang menghalangi pandangan ke area dibuat tembus pandang */
+  const r = document.getElementById('rs149'); if (r) { r.style.display = 'block'; r.querySelector('b').textContent = title149(area, deck); } }
+function showOff149() { reset149(); if (V3.lay && V3.lay.dalam !== false) { V3.lay.dalam = false; dalamView147(false, true); lay3Apply(); } try { setCam('iso'); } catch (e) {} }
+/* ---- jendela 3D terpisah ---- */
+function showSep149(area, deck) {
+  if (!V3.inited) return; const T = V3.THREE; closeSep149();
+  const W = document.createElement('div'); W.id = 'win149'; W.innerHTML = '<div class="h"><b></b><button type="button" class="x" aria-label="Tutup">✕</button></div><div class="cv"></div><div class="mini"><canvas width="600" height="150"></canvas><span>Lokasi di kapal (panah merah)</span></div><div class="hint">Geser untuk memutar, cubit/scroll untuk zoom</div>';
+  document.body.appendChild(W); W.querySelector('.h b').textContent = title149(area, deck); W.querySelector('.x').onclick = closeSep149;
+  const cv = W.querySelector('.cv'), r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setClearColor(0x0d1b26); cv.appendChild(r.domElement);
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x445566, 0.95)); const dl = new T.DirectionalLight(0xffffff, 0.7); dl.position.set(30, 60, 40); sc.add(dl);
+  const G = new T.Group(); sc.add(G); const was = []; for (const g of grp149()) for (const c of g.children) if (match149(c, area, deck)) { const k = c.clone(true); k.visible = true; k.traverse(o => { o.visible = true; }); G.add(k); }
+  if (area === 'buritan' || area === 'mesin') { const p = V3.prop; if (p) { const k = p.clone(true); k.position.copy(p.getWorldPosition(new T.Vector3())); V3.inner.worldToLocal(k.position); G.add(k); } }
+  const b = new T.Box3().setFromObject(G), c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()); G.position.sub(c);
+  sc.add(new T.GridHelper(Math.max(sz.x, sz.z) * 1.3, 20, 0x335566, 0x223344)).position.y = -sz.y / 2 - 0.05;
+  const cam = new T.PerspectiveCamera(40, 1, 0.1, 2000); let th = -0.7, ph = 0.95, R = Math.max(sz.x, sz.y, sz.z) * 1.15 + 3;
+  const place = () => { cam.position.set(R * Math.sin(ph) * Math.sin(th), R * Math.cos(ph), R * Math.sin(ph) * Math.cos(th)); cam.lookAt(0, 0, 0); };
+  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; r.setSize(w, h); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }; size(); place();
+  const pts = new Map(); let d0 = 0;
+  r.domElement.addEventListener('pointerdown', e => { r.domElement.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+  r.domElement.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId);
+    if (pts.size === 1) { th -= (e.clientX - p[0]) * 0.008; ph = Math.max(0.15, Math.min(3.0, ph - (e.clientY - p[1]) * 0.008)); }
+    pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, q] = [...pts.values()], d = Math.hypot(a[0] - q[0], a[1] - q[1]); if (d0) R = Math.max(3, Math.min(400, R * d0 / d)); d0 = d; } place(); });
+  const up = e => { pts.delete(e.pointerId); d0 = 0; }; r.domElement.addEventListener('pointerup', up); r.domElement.addEventListener('pointercancel', up);
+  r.domElement.addEventListener('wheel', e => { e.preventDefault(); R = Math.max(3, Math.min(400, R * (e.deltaY > 0 ? 1.1 : 0.9))); place(); }, { passive: false });
+  addEventListener('resize', size); mini149(W.querySelector('.mini canvas'), area, deck, loc149(box149(area, deck)));
+  S149.win = { W, r, size, run: true }; const loop = () => { if (!S149.win || !S149.win.run) return; r.render(sc, cam); requestAnimationFrame(loop); }; loop(); }
+function closeSep149() { const w = S149.win; if (!w) return; w.run = false; removeEventListener('resize', w.size); try { w.r.dispose(); w.r.forceContextLoss(); } catch (e) {} w.W.remove(); S149.win = null; }
+/* gambar kapal utuh (tampak samping) + panah merah ke area */
+function mini149(cv, area, deck, b) { const c = cv.getContext('2d'), W = cv.width, H = cv.height, X = x => 20 + (x + 6) / 136 * (W - 40), Y = y => H - 18 - y / 40 * (H - 30), D = HULL.D;
+  c.fillStyle = '#0d1b26'; c.fillRect(0, 0, W, H); c.fillStyle = '#26323b'; c.strokeStyle = '#9fb3c2'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(X(-5), Y(D + 2.8)); c.lineTo(X(-5), Y(8)); c.lineTo(X(1.4), Y(6)); c.lineTo(X(9), Y(0)); c.lineTo(X(121), Y(0)); c.quadraticCurveTo(X(128), Y(1), X(126), Y(5)); c.lineTo(X(128), Y(D + 2.6)); c.lineTo(X(99), Y(D + 2.6)); c.lineTo(X(99), Y(D)); c.lineTo(X(10.8), Y(D)); c.lineTo(X(10.8), Y(D + 2.8)); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#e9ecef'; c.fillRect(X(-0.8), Y(D + 2.8 * 7), X(9.8) - X(-0.8), Y(D + 2.8) - Y(D + 2.8 * 7)); c.fillStyle = '#b22'; c.fillRect(X(-2.4), Y(D + 2.8 * 8), X(2.1) - X(-2.4), Y(D + 2.8 * 7) - Y(D + 2.8 * 8));
+  c.strokeStyle = '#3d7ea6'; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(X(-6), Y(7.8)); c.lineTo(X(130), Y(7.8)); c.stroke(); c.setLineDash([]);
+  if (b.isEmpty()) return; const x0 = X(b.min.x), x1 = X(b.max.x), y0 = Y(b.max.y), y1 = Y(b.min.y);
+  c.fillStyle = 'rgba(255,59,48,.35)'; c.strokeStyle = '#ff3b30'; c.lineWidth = 2; c.fillRect(x0, y0, Math.max(3, x1 - x0), Math.max(3, y1 - y0)); c.strokeRect(x0, y0, Math.max(3, x1 - x0), Math.max(3, y1 - y0));
+  const ax = (x0 + x1) / 2; c.beginPath(); c.moveTo(ax, 4); c.lineTo(ax, y0 - 8); c.stroke(); c.fillStyle = '#ff3b30'; c.beginPath(); c.moveTo(ax - 7, y0 - 12); c.lineTo(ax + 7, y0 - 12); c.lineTo(ax, y0 - 1); c.closePath(); c.fill(); }
+/* ---- panel pilihan saat bagian kapal diklik ---- */
+function panel149(area, lv) {
+  const host = V3.el; if (!host) return; let P = document.getElementById('ap149'); if (!P) { P = document.createElement('div'); P.id = 'ap149'; host.appendChild(P); if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; }
+  const row = (t, a, d, hi) => `<div class="r${hi ? ' hi' : ''}"><span>${t}</span><button type="button" data-a="${a}" data-d="${d || ''}" data-m="in">Tampilkan tidak dipisah</button><button type="button" data-a="${a}" data-d="${d || ''}" data-m="sep">Tampilkan dipisah</button></div>`;
+  let h = `<div class="t"><b>🔍 Struktur ${area === 'akom' ? 'akomodasi' : AREA149[area].split(':')[0].toLowerCase()}</b><button type="button" class="x" aria-label="Tutup">✕</button></div>`;
+  if (area === 'akom') { h += row('Semua lantai', 'akom', '', false); for (let i = 0; i < DECK149.length; i++) h += row(DECK149[i][1], 'akom', DECK149[i][0], i === lv); }
+  else h += row(AREA149[area], area, '', true);
+  h += '<div class="o">Area lain: ' + Object.keys(AREA149).filter(k => k !== area).map(k => `<a href="#" data-o="${k}">${k === 'akom' ? 'akomodasi' : AREA149[k].split(':')[0].toLowerCase()}</a>`).join(' · ') + '</div>';
+  P.innerHTML = h; P.style.display = 'block';
+  P.querySelector('.x').onclick = () => { P.style.display = 'none'; };
+  P.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => { const a = b.dataset.a, d = b.dataset.d || null; if (b.dataset.m === 'in') showIn149(a, d); else showSep149(a, d); P.style.display = 'none'; });
+  P.querySelectorAll('a[data-o]').forEach(x => x.onclick = e => { e.preventDefault(); panel149(x.dataset.o, -1); }); }
+function click149() {
+  if (!V3.inited || V3.c149) return; V3.c149 = 1; const el = V3.r.domElement; let p0 = null;
+  el.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
+  el.addEventListener('pointerup', e => { if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 5) return; const r = el.getBoundingClientRect(), T = V3.THREE, rc = new T.Raycaster();
+    rc.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), V3.cam);
+    const hit = rc.intersectObject(V3.inner, true).find(h => h.object.visible && !h.object.isSprite && h.object.parent && h.object.parent.name !== 'ptr149'); if (!hit) return;
+    const p = V3.inner.worldToLocal(hit.point.clone()), D = HULL.D; let a = p.x > 112 ? 'haluan' : p.x > 23.8 ? 'palka' : 'mesin', lv = -1;
+    if (p.x < 10.8 && p.x > -5.5 && p.y > D + 0.2) { a = 'akom'; lv = Math.max(0, Math.min(6, Math.floor((p.y - D) / 2.8))); } else if (p.x < 8.4) a = 'buritan';
+    panel149(a, lv); });
+  const rs = document.createElement('div'); rs.id = 'rs149'; rs.innerHTML = '<b></b><button type="button">Kembalikan tampilan</button>'; V3.el.appendChild(rs); rs.querySelector('button').onclick = showOff149; }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { click149(); } catch (e) { console.warn('v149', e); } }; }
+/* tombol Struktur dalam (semua) mengembalikan tampilan per area */
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-lay="dalam"]'); if (b) reset149(); }, true);
+(function () { const st = document.createElement('style'); st.textContent = `
+#ap149{position:absolute;left:8px;top:8px;z-index:20;display:none;max-width:min(94%,440px);max-height:80%;overflow:auto;background:rgba(13,27,38,.94);color:#fff;border-radius:12px;padding:8px 10px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#ap149 .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#ap149 .x,#win149 .x{background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+#ap149 .r{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px 4px;border-top:1px solid rgba(255,255,255,.12)}#ap149 .r span{flex:1 1 100%;font-weight:600}#ap149 .r.hi{background:rgba(255,59,48,.18);border-radius:8px}
+#ap149 .r button{flex:1;padding:6px 8px;border:0;border-radius:8px;background:#1F4E79;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}#ap149 .r button[data-m=sep]{background:#2E7D5B}
+#ap149 .o{margin-top:6px;font-size:12px;opacity:.85}#ap149 .o a{color:#8fd3ff}
+#rs149{position:absolute;right:8px;top:8px;z-index:19;display:none;background:rgba(13,27,38,.9);color:#fff;border-radius:10px;padding:6px 10px;font:12px system-ui,sans-serif;max-width:60%}#rs149 b{display:block;margin-bottom:4px}#rs149 button{border:0;border-radius:8px;background:#b02a2a;color:#fff;padding:5px 10px;font:600 12px system-ui;cursor:pointer}
+#win149{position:fixed;inset:max(10px,3vh) max(10px,3vw);z-index:9999;background:#0d1b26;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:#fff;font:13px system-ui,sans-serif}
+#win149 .h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#16324a;font-size:15px}#win149 .cv{flex:1;min-height:200px;touch-action:none}#win149 .cv canvas{display:block;width:100%;height:100%}
+#win149 .mini{padding:4px 10px 2px;background:#0b1620;text-align:center}#win149 .mini canvas{width:100%;max-width:600px;height:auto;display:block;margin:0 auto}#win149 .mini span{font-size:11px;opacity:.8}#win149 .hint{position:absolute;left:12px;top:46px;font-size:11px;opacity:.7}`; document.head.appendChild(st); })();
 </script>
 </body></html>
