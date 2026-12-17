@@ -1386,7 +1386,7 @@ function hullHB(x) { // setengah lebar di geladak
   return Math.max(0.15, 10 * Math.cos(Math.PI / 2 * 0.86) * (1 - (x - 121.84) / 6.2));
 }
 function hullBot(x) { // [setengah lebar dasar, tinggi dasar, tinggi bilga]
-  if (x < 0) return [0.4, 4.5, 5.9];
+  if (x < 0) { const t = (x + 5) / 5; return [5.6 * (1 - t) + 0.5 * t, 5.2 * (1 - t) + 4.2 * t, 7.6]; } /* v139: transom lebar (foto buritan): sisi hampir tegak, sudut bawah membulat, tepi bawah datar lebar di atas air */
   if (x < 22) { const t = x / 22; return [0.5 + 8.3 * t * t, 4.2 * (1 - t) * (1 - t), 1.6 + 6 * (1 - t)]; }
   if (x < 92) return [8.8, 0, 1.6];
   if (x < 121.84) { const t = (x - 92) / 29.84; return [8.8 * (1 - t) + 0.3 * t, 0.2 * t, 1.6 + 6 * t]; }
@@ -6581,7 +6581,7 @@ addSuper = function (THREE, g) {
   railLine(rails, [[XF + 0.6, 10.0], [-2.9, 10.0], [-2.9, -10.0], [XF + 0.6, -10.0]], yB, 1.6);
   /* v134: penopang (stanchion) boat deck: 3 per sisi (depan, tengah, belakang), pelat kotak tipis lebar 0,8 m di sisi luar,
      dari atas bulwark poop deck melengkung mengikuti posisi bulwark sampai tepi boat deck; warna = bulwark (hitam). Belakang digeser ke x -1,35 agar tidak menutup panama aft spring. */
-  { const bwM = M(0x0b0f14, 0.6), yb0 = D + 0.98, yb1 = yB - 0.15, th = 0.3, N = 12, st = [];
+  { const bwM = M(0xEFF1F0, 0.6), yb0 = D + 0.98, yb1 = yB - 0.15, th = 0.3, N = 12, st = [];
     for (const xc of [XF + 0.2, (XF + 0.2 - 1.35) / 2, -1.35]) for (const sd of [1, -1]) {
       const zb = hullSecHW(xc, D + POOP105) + 0.01, zt = 10.0, sh = new THREE.Shape(), ss = t => t * t * (3 - 2 * t);
       for (let k = 0; k <= N; k++) { const t = k / N, z = zb + (zt - zb) * ss(t); k ? sh.lineTo(sd * z, yb0 + (yb1 - yb0) * t) : sh.moveTo(sd * z, yb0); }
@@ -6599,8 +6599,10 @@ addSuper = function (THREE, g) {
   win106(THREE, A, 'front', -6.6, 6.6, yR + 1.6, XF + 0.02, 1, 12, 'br'); for (const sd of [1, -1]) { win106(THREE, A, 'side', 3.8, 7.15, yR + 1.6, sd * 7.02, sd, 3, 'br'); win106(THREE, A, 'side', 8.35, 9.4, yR + 1.6, sd * 7.02, sd, 1, 'br');
     door137(THREE, A, { x: 7.75, y0: yR, z: sd * 7.01, rot: sd * Math.PI / 2, slide: true, sdir: sd, fill: '#c9ced1', frame: grey }); } /* v137: pintu geser sayap anjungan kiri & kanan */
   door137(THREE, A, { x: XA - 0.02, y0: yR, z: -2.4, fill: '#2f6db5', ink: '#ffffff', frame: white });
-  box(A, XA - 0.2, XF + 0.35, yR + H - 0.2, yR + H, -7.3, 7.3, white); box(A, XF - 0.3, XF + 0.4, yR + H - 0.5, yR + H - 0.2, -7.3, 7.3, red);
-  railLine(wrails, [[XA - 0.2, -7.2], [XA - 0.2, 7.2], [XF + 0.3, 7.2]], yR + H, 1.8); railLine(wrails, [[XA - 0.2, -7.2], [XF + 0.3, -7.2]], yR + H, 1.8);
+  box(A, XA - 0.2, XF + 0.35, yR + H - 0.2, yR + H, -7.3, 7.3, white); box(A, XF - 0.3, XF + 0.4, yR + H - 0.5, yR + H - 0.2, -7.3, 7.3, white);
+  { const yt = yR + H, xs = XF - 3.0, ph = 0.4; /* v139: bibir timbul merah ±40 cm di sisi depan & samping depan atap anjungan (foto), di atasnya railing putih keliling */
+    box(A, XF + 0.15, XF + 0.35, yt, yt + ph, -7.3, 7.3, red); for (const sd of [1, -1]) box(A, xs, XF + 0.35, yt, yt + ph, sd > 0 ? 7.1 : -7.3, sd > 0 ? 7.3 : -7.1, red);
+    railLine(wrails, [[xs, -7.2], [XA - 0.2, -7.2], [XA - 0.2, 7.2], [xs, 7.2]], yt, 1.8); railLine(wrails, [[xs, 7.2], [XF + 0.25, 7.2], [XF + 0.25, -7.2], [xs, -7.2]], yt + ph, 1.8); }
   /* tiang radar & antena di atas anjungan */
   const my = yR + H; /* v112: tiang utama di atas anjungan dibuat di mast112 (tinggi = tiang dari lunas untuk air draft) */
   for (const z of [-4.8, 4.8]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), white); s.position.set(8.0, my + 0.7, z); A.add(s); }
@@ -6635,7 +6637,7 @@ addSuper = function (THREE, g) {
   { const m = yrails.mesh(yel); A.add(m); }
   { const m = rails.mesh(M(0xE3B23C, 0.6)); RL.add(m); const m2 = wrails.mesh(white); RL.add(m2); }
   /* nama di transom */
-  { const tp = textPlane(THREE, [['HIJAU SEGAR', 0.62], ['SURABAYA', 0.42], ['IMO 9190810', 0.36]], 9.5, 3.4); tp.position.set(-5.08, D - 2.8, 0); tp.rotation.y = -Math.PI / 2; NM.add(tp); }
+  { const tp = textPlane(THREE, [['HIJAU SEGAR', 0.95], ['SURABAYA', 0.5], ['IMO 9190810', 0.42]], 8.0, 2.9); tp.position.set(-5.1, D + 0.95, 0); /* v139: font sama (Arial bold), lebih ke atas seperti foto: di bawah tepi poop deck */ tp.rotation.y = -Math.PI / 2; NM.add(tp); }
   /* --- lifeboat freefall (port, rangka kuning; posisi tetap seperti sebelumnya) --- */
   const py = D + 6.0; box(SK, -4.4, -0.2, py - 0.1, py + 0.05, -5.9, -1.3, grey);
   { const rb = boxMerge(THREE); railLine(rb, [[-0.2, -5.9], [-4.4, -5.9], [-4.4, -1.3], [-0.2, -1.3]], py + 0.05, 1.4); SK.add(rb.mesh(yel)); }
