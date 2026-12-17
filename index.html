@@ -12829,7 +12829,7 @@ function frame134(THREE, g) {
     for (const z of [zA, zB]) bm.box((X[0] + X[X.length - 1]) / 2, yt - 0.16 - RH / 2, z, X[X.length - 1] - X[0], RH, 0.16); /* rail atas memanjang */
     for (const x of X) bm.box(x, yt - 0.16 - RH / 2, (zA + zB) / 2, 0.16, RH, Math.abs(zB - zA)); /* rail atas melintang */
     info.push({ row: rw, x: X.map(v => +v.toFixed(2)), top: +yt.toFixed(2), z: [+zA.toFixed(2), +zB.toFixed(2)] }); }
-  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0x15181F, roughness: 0.55 }))); G.add(cf.mesh(new THREE.MeshStandardMaterial({ color: 0xE3B23C, roughness: 0.5 })));
+  G.add(bm.mesh(new THREE.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6 }))); /* hijau tua = warna coaming/ponton */ G.add(cf.mesh(new THREE.MeshStandardMaterial({ color: 0xE3B23C, roughness: 0.5 })));
   V3.fr134 = info;
 }
 { const _bc134 = buildCranes; buildCranes = function (THREE, g) { _bc134.apply(this, arguments); try { frame134(THREE, g); } catch (e) { console.warn('v134 frame', e); } }; }
