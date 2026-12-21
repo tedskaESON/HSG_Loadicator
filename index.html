@@ -13403,7 +13403,7 @@ function dalam147(THREE, g) {
     A.add(lbl147(THREE, 'POMPA BALLAST', 22.3, t2 + 1.4, 2.3, 2.8));
     { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.8, 14), mBil); p.position.set(22.3, t2 + 0.4, 0); A.add(p); }
     /* pipa gas buang ME ke cerobong lewat engine casing */
-    pipe([V(21.9, sy + 2.5, 0), V(21.9, D - 1.0, 0), V(0.4, D - 1.0, 2.6), V(-0.2, D + 19.0, 3.9)], 0.3, mExh);
+    pipe([V(21.9, sy + 2.5, 0), V(21.9, D - 1.0, 0), V(0.6, D - 1.0, 3.4), V(0.6, D + 0.05, 3.4)] /* v150: lanjut tegak di engine casing (rooms150) */, 0.3, mExh);
     /* engine casing dari main deck ke cerobong */
     { const fn = typeof FN !== 'undefined' ? FN : { x0: -2.4, x1: 2.1, z0: 2.1, z1: 5.9 }; room(fn.x0, fn.x1, D, D + 2.8 * 6, fn.z0, fn.z1, 0x888888, 'ENGINE CASING'); } }
   AREA = 'palka';
@@ -13589,5 +13589,296 @@ document.addEventListener('click', e => { const b = e.target && e.target.closest
 #win149{position:fixed;inset:max(10px,3vh) max(10px,3vw);z-index:9999;background:#0d1b26;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:#fff;font:13px system-ui,sans-serif}
 #win149 .h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#16324a;font-size:15px}#win149 .cv{flex:1;min-height:200px;touch-action:none}#win149 .cv canvas{display:block;width:100%;height:100%}
 #win149 .mini{padding:4px 10px 2px;background:#0b1620;text-align:center}#win149 .mini canvas{width:100%;max-width:600px;height:auto;display:block;margin:0 auto}#win149 .mini span{font-size:11px;opacity:.8}#win149 .hint{position:absolute;left:12px;top:46px;font-size:11px;opacity:.7}`; document.head.appendChild(st); })();
+</script>
+<script>
+/* ====== v150: Konstruksi dalam kapal.
+   - Isi kabin per simbol GA (aturan per jenis ruang): fire door + busur buka, jendela + busur kecil, locker/laci + busur kecil, kasur (selimut bintik, ujung terlipat, 1 bantal),
+     kursi kecil, kursi putar, sofa / sofa L, meja, lemari gantung, kamar mandi pojok (keramik biru muda, saluran pipa segitiga, kloset & wastafel putih, bak mandi trapesium biru tua).
+   - Tangga dalam zigzag (2 lajur + bordes, sekat tengah berpipa) dari anjungan turun sampai Deck 1.
+   - Pipe & cable trunk + engine casing tembus antar lantai; pipa AC sentral 10" (aluminium) + cabang 3" ke tiap ruang; cerobong ME & 2 AE di engine casing.
+   - Engine casing: lubang tembus = kotak putih Officer's deck I; plat pijakan + railing di deck bertangga; pintu kedap air merah di dinding kanan casing Boat deck.
+   - Kursi tinggi (pilot chair) di anjungan. ====== */
+var IN150 = { RX: 3.0, RZ: -2.65, VOID: { x0: -0.18, x1: 2.78, z0: 2.5, z1: 4.95 }, STAIRDK: { main: 1, poop: 1, boat: 1 }, CLAD: { x: 0.63, x1: 3.0, z0: 4.62, z1: 5.12 } };
+function mg150(T) { const P = [], N = [], U = []; const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
+  const api = {
+    add(geo, x, y, z, sx, sy, sz, ry, rz, rx, quat) { let g = (geo.index ? geo.toNonIndexed() : geo.clone()); if (quat) q.copy(quat); else { e.set(rx || 0, ry || 0, rz || 0, 'YXZ'); q.setFromEuler(e); }
+      m4.compose(v.set(x, y, z), q, s.set(sx, sy, sz)); g.applyMatrix4(m4); const p = g.attributes.position.array, n = g.attributes.normal.array, uv = g.attributes.uv;
+      for (let i = 0; i < p.length; i++) { P.push(p[i]); N.push(n[i]); } if (uv) { const a = uv.array; for (let i = 0; i < a.length; i++) U.push(a[i]); } else for (let i = 0; i < p.length / 3; i++) U.push(0, 0); g.dispose(); },
+    box(x, y, z, sx, sy, sz, ry) { api.add(G150.bx, x, y, z, sx, sy, sz, ry); },
+    seg(a, b, d, geo) { const dir = new T.Vector3().subVectors(b, a), L = dir.length(); if (L < 1e-3) return; const qq = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+      api.add(geo || G150.cy, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, d, L, d, 0, 0, 0, qq); },
+    flat(x0, z0, x1, z1, y, t, h) { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 0.01; api.box((x0 + x1) / 2, y, (z0 + z1) / 2, L, h || t, t, -Math.atan2(dz, dx)); },
+    n() { return P.length; },
+    mesh(mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); return new T.Mesh(g, mat); } };
+  return api; }
+var G150 = null;
+function geo150(T) { if (G150) return G150; G150 = { bx: new T.BoxGeometry(1, 1, 1), cy: new T.CylinderGeometry(0.5, 0.5, 1, 14), hc: new T.CylinderGeometry(0.5, 0.5, 1, 12, 1, false, 0, Math.PI) };
+  const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(1, 0); sh.lineTo(1, 1); sh.lineTo(0.3, 1); sh.lineTo(0, 0.6); sh.lineTo(0, 0); /* trapesium bak mandi (denah) */
+  const tg = new T.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); tg.rotateX(-Math.PI / 2); tg.translate(-0.5, 0, 0.5); G150.tz = tg;
+  const tri = new T.Shape(); tri.moveTo(0, 0); tri.lineTo(1, 0); tri.lineTo(0, 1); tri.lineTo(0, 0); const rg = new T.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: false }); rg.rotateX(-Math.PI / 2); G150.tri = rg; /* segitiga siku saluran pipa */
+  return G150; }
+function tex150(T, kind) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  if (kind === 'dot' || kind === 'sofa') { x.fillStyle = kind === 'dot' ? '#6f97c4' : '#8a6a4a'; x.fillRect(0, 0, 128, 128); x.fillStyle = kind === 'dot' ? '#e8f0fa' : '#e6d3b8'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.beginPath(); x.arc(8 + i * 16 + (j % 2) * 8, 8 + j * 16, 2.6, 0, 7); x.fill(); } }
+  else if (kind === 'tile') { x.fillStyle = '#b9e3f5'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#ffffff'; x.lineWidth = 2; for (let i = 0; i <= 128; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); } }
+  else if (kind === 'grate') { x.fillStyle = '#5b636a'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#8e979e'; x.lineWidth = 3; for (let i = 0; i <= 128; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); } x.lineWidth = 1.5; for (let i = 0; i <= 128; i += 32) { x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); } }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(kind === 'tile' ? 2 : 3, kind === 'tile' ? 2 : 3); return t; }
+/* ---- isi satu lantai ---- */
+function deck150(T, A, d, y, M) {
+  const RM = d.r.map(([nm, x0, x1, z0, z1, k]) => ({ nm, x0, x1, z0, z1, k })); let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9; for (const r of RM) { bx0 = Math.min(bx0, r.x0); bx1 = Math.max(bx1, r.x1); bz0 = Math.min(bz0, r.z0); bz1 = Math.max(bz1, r.z1); }
+  const B = {}, mb = k => B[k] || (B[k] = mg150(T)), Hh = 1.6, gaps = [], lines = [], occ = new Map(), CORE = [2.6, -0.9];
+  const inR = (r, x, z, m) => x > r.x0 + (m || 0) && x < r.x1 - (m || 0) && z > r.z0 + (m || 0) && z < r.z1 - (m || 0);
+  const roomAt = (x, z, ex) => RM.find(r => r !== ex && inR(r, x, z, 0.01));
+  const outside = (x, z) => x < bx0 || x > bx1 || z < bz0 || z > bz1;
+  const ov = (a, b, m) => a.x0 < b.x1 - (m || 0) && a.x1 > b.x0 + (m || 0) && a.z0 < b.z1 - (m || 0) && a.z1 > b.z0 + (m || 0);
+  const DAYRE = /OWNER|CHIEF ENGINEER|CAPTAIN|^1\. ENGINEER|^1\. OFFICER|RADIO OFFICER/;
+  const adj = (a, b) => (Math.abs(a.x1 - b.x0) < 0.15 || Math.abs(b.x1 - a.x0) < 0.15) && a.z0 < b.z1 - 0.3 && a.z1 > b.z0 + 0.3 || (Math.abs(a.z1 - b.z0) < 0.15 || Math.abs(b.z1 - a.z0) < 0.15) && a.x0 < b.x1 - 0.3 && a.x1 > b.x0 + 0.3;
+  for (const r of RM) { r.bed = false; r.day = false; if (r.k === 'cab') { const bedAdj = RM.some(q => q !== r && q.nm === 'BEDROOM' && adj(q, r)); r.day = DAYRE.test(r.nm) && bedAdj || /DAY ROOM/.test(r.nm); r.bed = !r.day && !/OFFICE/.test(r.nm); } r.occ = []; }
+  /* sisi ruang: {ax:'x' dinding di x=c sepanjang z | 'z' dinding di z=c sepanjang x, c, a0, a1, n:[nx,nz] ke dalam ruang} */
+  const sides = r => [{ ax: 'x', c: r.x0, a0: r.z0, a1: r.z1, n: [1, 0] }, { ax: 'x', c: r.x1, a0: r.z0, a1: r.z1, n: [-1, 0] }, { ax: 'z', c: r.z0, a0: r.x0, a1: r.x1, n: [0, 1] }, { ax: 'z', c: r.z1, a0: r.x0, a1: r.x1, n: [0, -1] }];
+  const P = (s, a, off) => s.ax === 'x' ? [s.c + s.n[0] * off, a] : [a, s.c + s.n[1] * off]; /* titik pada sisi (posisi a), off ke dalam ruang (+) */
+  /* ---- pintu (fire door): sisi menghadap lorong bebas terdekat ke inti tangga ---- */
+  const door = (r, s, a) => { const g0 = a - 0.42, g1 = a + 0.42; gaps.push({ ax: s.ax, c: s.c, a0: g0, a1: g1, y0: 0, y1: 9 }); r.door = { s, a }; r.occ.push(sq(P(s, a, 0), s, 0.9));
+    /* daun pintu terbuka 70° ke dalam + busur 1/4 lingkaran */ const [hx, hz] = P(s, g0, 0), u = s.ax === 'x' ? [0, 1] : [1, 0], n = s.n, A70 = 70 * Math.PI / 180, dir = [u[0] * Math.cos(A70) + n[0] * Math.sin(A70), u[1] * Math.cos(A70) + n[1] * Math.sin(A70)];
+    mb('door').box(hx + dir[0] * 0.4, y + 0.78, hz + dir[1] * 0.4, 0.8, 1.55, 0.05, -Math.atan2(dir[1], dir[0])); mb('dark').box(hx + dir[0] * 0.68, y + 0.95, hz + dir[1] * 0.68, 0.12, 0.03, 0.1, -Math.atan2(dir[1], dir[0]));
+    arc(hx, hz, u, n, 0.82, y + 0.02, 'arc', 0.025); };
+  const sq = (pt, s, w) => { const [x, z] = pt; return s.ax === 'x' ? { x0: Math.min(x, x + s.n[0] * w), x1: Math.max(x, x + s.n[0] * w), z0: z - w / 2, z1: z + w / 2 } : { x0: x - w / 2, x1: x + w / 2, z0: Math.min(z, z + s.n[1] * w), z1: Math.max(z, z + s.n[1] * w) }; };
+  const arc = (hx, hz, u, n, R, yy, mk, t) => { const N = 9; let p0 = null; for (let i = 0; i <= N; i++) { const f = i / N * Math.PI / 2, p = [hx + R * (u[0] * Math.cos(f) + n[0] * Math.sin(f)), hz + R * (u[1] * Math.cos(f) + n[1] * Math.sin(f))]; if (p0) mb(mk).flat(p0[0], p0[1], p[0], p[1], yy, t || 0.02); p0 = p; } };
+  const pickDoor = r => { let best = null; for (const s of sides(r)) { const L = s.a1 - s.a0; if (L < 1.0) continue;
+      for (let a = s.a0 + 0.5; a <= s.a1 - 0.5 + 1e-6; a += 0.1) { const [ox, oz] = P(s, a, -0.35), q = roomAt(ox, oz, r); if (outside(ox, oz)) continue; let sc = Math.hypot(ox - CORE[0], oz - CORE[1]) + Math.min(a - s.a0, s.a1 - a) * 0.15;
+        if (q) { if (r.nm === 'BEDROOM' && q.day) sc -= 50; else if (r.k === 'wet' && q.k === 'cab') sc -= 40; else continue; }
+        if (!best || sc < best.sc) best = { s, a, sc }; } }
+    if (best) door(r, best.s, best.a); };
+  for (const r of RM) if (!/stair|con|casing/.test(r.k) && !(r.k === 'trunk' && d.lv > 0)) pickDoor(r);
+  /* ---- jendela di dinding luar ---- */
+  const win = (r, s, a) => { gaps.push({ ax: s.ax, c: s.c, a0: a - 0.3, a1: a + 0.3, y0: 0.8, y1: 1.42 }); const [cx, cz] = P(s, a, 0), u = s.ax === 'x' ? [0, 1] : [1, 0], n = s.n;
+    mb('glass').box(cx + u[0] * 0.15, y + 1.11, cz + u[1] * 0.15, s.ax === 'z' ? 0.3 : 0.03, 0.6, s.ax === 'x' ? 0.3 : 0.03);
+    const [hx, hz] = P(s, a - 0.3, 0), A40 = 0.7, dir = [u[0] * Math.cos(A40) + n[0] * Math.sin(A40), u[1] * Math.cos(A40) + n[1] * Math.sin(A40)];
+    mb('glass').box(hx + dir[0] * 0.15, y + 1.11, hz + dir[1] * 0.15, 0.3, 0.58, 0.03, -Math.atan2(dir[1], dir[0])); mb('steel').box(hx + dir[0] * 0.15, y + 1.41, hz + dir[1] * 0.15, 0.32, 0.03, 0.05, -Math.atan2(dir[1], dir[0]));
+    arc(hx, hz, u, n, 0.3, y + 0.81, 'arc', 0.018); };
+  for (const r of RM) if (/cab|svc/.test(r.k)) for (const s of sides(r)) { const L = s.a1 - s.a0, [ox, oz] = P(s, (s.a0 + s.a1) / 2, -0.4); if (!outside(ox, oz) || L < 1.2) continue; const nW = L > 3.6 ? 2 : 1; for (let i = 0; i < nW; i++) win(r, s, s.a0 + L * (i + 1) / (nW + 1)); }
+  /* ---- kamar mandi ---- */
+  const bath = (b, dr) => { /* b: kotak kamar mandi, dr: titik tengah pintu */ const cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].sort((p, q) => Math.hypot(q[0] - dr[0], q[1] - dr[1]) - Math.hypot(p[0] - dr[0], p[1] - dr[1]));
+    const [A_, B_] = cs; mb('tile').box((b.x0 + b.x1) / 2, y + 0.03, (b.z0 + b.z1) / 2, b.x1 - b.x0 - 0.06, 0.03, b.z1 - b.z0 - 0.06);
+    const sx = A_[0] === b.x0 ? 1 : -1, sz = A_[1] === b.z0 ? 1 : -1, L = Math.min(0.32, (b.x1 - b.x0) * 0.25, (b.z1 - b.z0) * 0.25);
+    mb('duct').add(G150.tri, A_[0], y, A_[1], sx * L, 2.2, -sz * L, 0); /* saluran pipa buang & air tawar (segitiga siku) */
+    const tx = A_[0] + sx * (L * 0.5 + 0.3), tz = A_[1] + sz * (L * 0.5 + 0.3), ry = Math.atan2(sx, sz) ; /* kloset duduk di sisi miring */
+    mb('white').add(G150.cy, tx, y + 0.22, tz, 0.38, 0.4, 0.46, ry); mb('white').box(A_[0] + sx * (L * 0.5 + 0.08), y + 0.62, A_[1] + sz * (L * 0.5 + 0.08), 0.38, 0.4, 0.16, ry); mb('white').add(G150.cy, tx, y + 0.43, tz, 0.4, 0.03, 0.48, ry);
+    /* wastafel 1/2 lingkaran di dinding sebelah */ const along = Math.abs(B_[0] - A_[0]) > Math.abs(B_[1] - A_[1]) ? 'x' : 'z'; const wx = along === 'z' ? A_[0] + sx * 0.2 : A_[0] + sx * Math.min(1.05, (b.x1 - b.x0) * 0.6), wz = along === 'z' ? A_[1] + sz * Math.min(1.05, (b.z1 - b.z0) * 0.6) : A_[1] + sz * 0.2;
+    mb('white').add(G150.hc, wx, y + 0.8, wz, 0.48, 0.14, 0.4, along === 'z' ? (sx > 0 ? Math.PI / 2 : -Math.PI / 2) : (sz > 0 ? 0 : Math.PI)); mb('white').add(G150.cy, wx, y + 0.4, wz, 0.12, 0.8, 0.12);
+    mb('steel').box(along === 'z' ? A_[0] + sx * 0.03 : wx, y + 1.25, along === 'z' ? wz : A_[1] + sz * 0.03, along === 'z' ? 0.02 : 0.4, 0.5, along === 'z' ? 0.4 : 0.02); /* cermin */
+    /* bak mandi trapesium biru tua di pojok seberang */ const cx = B_[0] === b.x0 ? 1 : -1, cz = B_[1] === b.z0 ? 1 : -1, tw = Math.min(0.75, (b.x1 - b.x0) * 0.5), td = Math.min(0.75, (b.z1 - b.z0) * 0.5);
+    mb('tub').add(G150.tz, B_[0] + cx * tw / 2, y, B_[1] + cz * td / 2, cx * tw, 0.45, -cz * td, 0); mb('steel').add(G150.cy, B_[0] + cx * 0.12, y + 1.5, B_[1] + cz * 0.12, 0.16, 0.03, 0.16); };
+  for (const r of RM) if (r.k === 'wet' && /WC/.test(r.nm)) bath(r, r.door ? P(r.door.s, r.door.a, 0) : [r.x0, r.z0]);
+  /* kamar tidur tanpa WC terdaftar -> kamar mandi pojok dibuat (sisi pintu, ujung seberang pintu) */
+  for (const r of RM) { if (!(r.bed || r.nm === 'HOSPITAL')) continue; const wc = RM.find(q => q.k === 'wet' && q !== r && ov(q, r, 0.05)); if (wc) { r.occ.push(wc); continue; }
+    const s = r.door ? r.door.s : sides(r)[0], a = r.door ? r.door.a : s.a0, L = s.a1 - s.a0, D2 = s.ax === 'x' ? r.x1 - r.x0 : r.z1 - r.z0; if (L < 2.4 || D2 < 1.8) continue;
+    const bw = Math.min(1.5, L * 0.42), bd = Math.min(1.55, D2 * 0.48), farEnd = (a - s.a0) < (s.a1 - a) ? s.a1 : s.a0, a0 = Math.min(farEnd, farEnd === s.a1 ? s.a1 - bw : s.a0 + bw), a1 = a0 === farEnd ? farEnd + bw : farEnd;
+    const lo = Math.min(a0, a1), hi = Math.max(a0, a1); const b = s.ax === 'x' ? { x0: Math.min(s.c, s.c + s.n[0] * bd), x1: Math.max(s.c, s.c + s.n[0] * bd), z0: lo, z1: hi } : { x0: lo, x1: hi, z0: Math.min(s.c, s.c + s.n[1] * bd), z1: Math.max(s.c, s.c + s.n[1] * bd) };
+    /* dinding sekat kamar mandi + pintu menghadap kabin */ const inner = s.ax === 'x' ? { ax: 'x', c: s.c + s.n[0] * bd, a0: lo, a1: hi, n: [-s.n[0], 0] } : { ax: 'z', c: s.c + s.n[1] * bd, a0: lo, a1: hi, n: [0, -s.n[1]] };
+    const endC = farEnd === s.a1 ? lo : hi, side2 = s.ax === 'x' ? { ax: 'z', c: endC, a0: b.x0, a1: b.x1, n: [0, endC === lo ? 1 : -1] } : { ax: 'x', c: endC, a0: b.z0, a1: b.z1, n: [endC === lo ? 1 : -1, 0] };
+    lines.push(Object.assign({ k: 'wet' }, inner), Object.assign({ k: 'wet' }, side2)); const da = (side2.a0 + side2.a1) / 2; gaps.push({ ax: side2.ax, c: side2.c, a0: da - 0.32, a1: da + 0.32, y0: 0, y1: 9 });
+    { const sd = { ax: side2.ax, c: side2.c, a0: side2.a0, a1: side2.a1, n: [-side2.n[0], -side2.n[1]] }, [hx, hz] = P(sd, da - 0.32, 0), u = sd.ax === 'x' ? [0, 1] : [1, 0], dir = [u[0] * 0.34 + sd.n[0] * 0.94, u[1] * 0.34 + sd.n[1] * 0.94];
+      mb('door').box(hx + dir[0] * 0.32, y + 0.78, hz + dir[1] * 0.32, 0.64, 1.55, 0.04, -Math.atan2(dir[1], dir[0])); arc(hx, hz, u, sd.n, 0.66, y + 0.02, 'arc', 0.02); }
+    r.occ.push({ x0: b.x0 - 0.05, x1: b.x1 + 0.05, z0: b.z0 - 0.05, z1: b.z1 + 0.05 }); { const [dx, dz] = P(side2, da, 0); r.occ.push({ x0: dx - 0.5, x1: dx + 0.5, z0: dz - 0.5, z1: dz + 0.5 }); }
+    bath(b, P(side2, da, 0)); }
+  /* ---- perabot: cari tempat menempel dinding yang kosong ---- */
+  const place = (r, w, dp, pref) => { const ss = sides(r).filter(s => s.a1 - s.a0 >= w + 0.1); if (pref) ss.sort(pref); const cand = [];
+    for (const s of ss) { for (let c = s.a0 + w / 2 + 0.04; c <= s.a1 - w / 2 - 0.04 + 1e-6; c += 0.1) { const [px, pz] = P(s, c, 0), u = s.ax === 'x' ? [0, 1] : [1, 0];
+        const rc = s.ax === 'x' ? { x0: Math.min(px, px + s.n[0] * dp), x1: Math.max(px, px + s.n[0] * dp), z0: c - w / 2, z1: c + w / 2 } : { x0: c - w / 2, x1: c + w / 2, z0: Math.min(pz, pz + s.n[1] * dp), z1: Math.max(pz, pz + s.n[1] * dp) };
+        if (rc.x0 < r.x0 - 1e-3 || rc.x1 > r.x1 + 1e-3 || rc.z0 < r.z0 - 1e-3 || rc.z1 > r.z1 + 1e-3) continue; if (r.occ.some(o => ov(o, rc, 0.01))) continue;
+        cand.push({ s, c, rc, k: Math.min(c - s.a0, s.a1 - c) }); } if (cand.length && pref) break; }
+    if (!cand.length) return null; cand.sort((p, q) => p.k - q.k); const b = cand[0]; r.occ.push(b.rc); const [px, pz] = P(b.s, b.c, 0.04);
+    return { x: px, z: pz, ry: Math.atan2(b.s.n[0], b.s.n[1]), s: b.s }; };
+  /* bingkai lokal: x sepanjang dinding, z ke dalam ruang */
+  const L2W = (F, lx, lz) => [F.x + lx * Math.cos(F.ry) + lz * Math.sin(F.ry), F.z - lx * Math.sin(F.ry) + lz * Math.cos(F.ry)];
+  const pb = (F, k, lx, ly, lz, sx, sy, sz, dry) => { const [x, z] = L2W(F, lx, lz); mb(k).box(x, y + ly, z, sx, sy, sz, F.ry + (dry || 0)); };
+  const pc = (F, k, lx, ly, lz, dx, dy, dz, geo, dry) => { const [x, z] = L2W(F, lx, lz); mb(k).add(geo || G150.cy, x, y + ly, z, dx, dy, dz, F.ry + (dry || 0)); };
+  const parc = (F, lx, lz, R, flip) => { const [hx, hz] = L2W(F, lx, lz), c = Math.cos(F.ry), s = Math.sin(F.ry), u = [c * (flip ? -1 : 1), -s * (flip ? -1 : 1)], n = [s, c]; arc(hx, hz, u, n, R, y + 0.02, 'arc2', 0.015); };
+  const bed = F => { pb(F, 'wood', 0, 0.18, 0.47, 2.0, 0.36, 0.92); pb(F, 'white', 0, 0.44, 0.47, 1.96, 0.16, 0.88); pb(F, 'dot', 0.2, 0.545, 0.47, 1.5, 0.05, 0.9); pb(F, 'white', -0.45, 0.56, 0.47, 0.22, 0.04, 0.92);
+    pb(F, 'white', -0.78, 0.6, 0.47, 0.34, 0.12, 0.6); pb(F, 'wood', -1.0, 0.45, 0.47, 0.05, 0.9, 0.94); /* kepala ranjang */ };
+  const lockr = (F, w) => { pb(F, 'locker', 0, 0.75, 0.3, w, 1.5, 0.58); pb(F, 'dark', 0, 0.75, 0.6, 0.015, 1.45, 0.01); /* garis pintu */ pb(F, 'locker', w / 4 + 0.07, 0.75, 0.6 + 0.12, 0.04, 1.45, w / 2 - 0.02, 0.5); parc(F, w / 2, 0.6, w / 2); };
+  const drawers = (F, lx, w, h, n) => { pb(F, 'locker', lx, h / 2, 0.27, w, h, 0.52); for (let i = 1; i <= n; i++) pb(F, 'dark', lx, h * i / (n + 1), 0.535, w - 0.06, 0.012, 0.01); };
+  const desk = (F, w, swivel) => { pb(F, 'desk', 0, 0.74, 0.28, w, 0.04, 0.56); drawers(F, w / 2 - 0.22, 0.4, 0.72, 3); pb(F, 'desk', -w / 2 + 0.03, 0.36, 0.28, 0.04, 0.72, 0.54); /* locker di bawah meja */
+    if (swivel) swiv(F, 0, 0.9); else chair(F, 0, 0.85, Math.PI); };
+  const chair = (F, lx, lz, dry) => { const G = { x: L2W(F, lx, lz)[0], z: L2W(F, lx, lz)[1], ry: F.ry + (dry || 0) }; pb(G, 'dot', 0, 0.45, 0, 0.44, 0.05, 0.44); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pb(G, 'steel', a * 0.19, 0.22, b * 0.19, 0.03, 0.44, 0.03); pb(G, 'dot', 0, 0.68, -0.2, 0.44, 0.42, 0.04); };
+  const swiv = (F, lx, lz) => { const [x, z] = L2W(F, lx, lz), G = { x, z, ry: F.ry + Math.PI }; pc(G, 'steel', 0, 0.25, 0, 0.06, 0.4, 0.06); pb(G, 'steel', 0, 0.04, 0, 0.6, 0.04, 0.06); pb(G, 'steel', 0, 0.04, 0, 0.06, 0.04, 0.6);
+    pc(G, 'sofa', 0, 0.48, 0, 0.52, 0.08, 0.52); pb(G, 'sofa', 0, 0.78, -0.24, 0.48, 0.55, 0.06); };
+  const sofa = (F, w, Lret) => { pb(F, 'sofa', 0, 0.22, 0.4, w, 0.44, 0.78); pb(F, 'sofa', 0, 0.62, 0.08, w, 0.4, 0.16); if (Lret) { pb(F, 'sofa', w / 2 - 0.39, 0.22, 0.4 + Lret / 2, 0.78, 0.44, Lret); pb(F, 'sofa', w / 2 - 0.08, 0.62, 0.4 + Lret / 2, 0.16, 0.4, Lret); } else { pb(F, 'sofa', -w / 2 + 0.06, 0.5, 0.4, 0.12, 0.3, 0.78); pb(F, 'sofa', w / 2 - 0.06, 0.5, 0.4, 0.12, 0.3, 0.78); } };
+  const table = (F, w, dp, lz, lx) => { pb(F, 'desk', lx || 0, 0.72, lz, w, 0.04, dp); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pb(F, 'steel', (lx || 0) + a * (w / 2 - 0.05), 0.36, lz + b * (dp / 2 - 0.05), 0.04, 0.7, 0.04); };
+  const wallcab = (F, w) => pb(F, 'locker', 0, 1.3, 0.18, w, 0.5, 0.34); /* laci/lemari gantung di dinding */
+  const byOuter = (a, b) => { const o = s => { const [ox, oz] = P(s, (s.a0 + s.a1) / 2, -0.4); return outside(ox, oz) ? 0 : 1; }; return o(a) - o(b); };
+  for (const r of RM) { const nm = r.nm, A2 = (r.x1 - r.x0) * (r.z1 - r.z0);
+    if (r.bed || nm === 'HOSPITAL') { let F = place(r, 2.04, 0.95); if (F) bed(F); F = place(r, 1.0, 1.15, byOuter); if (F) { desk(F, 1.0, false); wallcab(F, 0.9); } F = place(r, 0.9, 0.6); if (F) lockr(F, 0.9);
+      if (A2 > 11) { F = place(r, 1.6, 0.8); if (F) sofa(F, 1.6); } }
+    else if (r.day || /DAY ROOM/.test(nm)) { let F = place(r, 2.2, 1.75); if (F) { sofa(F, 2.2, 0.9); table(F, 1.0, 0.6, 1.25, -0.3); } F = place(r, 1.3, 1.25, byOuter); if (F) { desk(F, 1.3, true); wallcab(F, 1.1); } F = place(r, 1.0, 0.6); if (F) lockr(F, 1.0);
+      for (let i = 0; i < 2; i++) { F = place(r, 0.5, 0.5); if (F) chair(F, 0, 0.25, 0); } }
+    else if (/OFFICE/.test(nm)) { let F = place(r, 1.4, 1.25, byOuter); if (F) { desk(F, 1.4, true); wallcab(F, 1.2); } F = place(r, 1.0, 0.45); if (F) pb(F, 'locker', 0, 0.75, 0.22, 1.0, 1.5, 0.44); F = place(r, 0.5, 0.5); if (F) chair(F, 0, 0.25, 0); }
+    else if (/DINING/.test(nm)) { let F = place(r, Math.min(3.0, (r.z1 - r.z0) - 1.2), 0.8); if (F) sofa(F, Math.min(3.0, (r.z1 - r.z0) - 1.2));
+      const nx = Math.max(1, Math.floor((r.x1 - r.x0 - 0.6) / 2.0)), nz = Math.max(1, Math.floor((r.z1 - r.z0 - 0.6) / 2.2));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const cx = r.x0 + (r.x1 - r.x0) * (i + 0.5) / nx, cz = r.z0 + (r.z1 - r.z0) * (j + 0.5) / nz, rc = { x0: cx - 0.75, x1: cx + 0.75, z0: cz - 0.95, z1: cz + 0.95 }; if (r.occ.some(o => ov(o, rc))) continue; r.occ.push(rc);
+        const G = { x: cx, z: cz, ry: 0 }; table(G, 1.2, 0.75, 0); for (const sx of [-0.3, 0.3]) { chair(G, sx, 0.65, Math.PI); chair(G, sx, -0.65, 0); } } }
+    else if (/GALLEY/.test(nm)) { let F = place(r, 1.2, 0.8); if (F) { pb(F, 'steel', 0, 0.45, 0.4, 1.2, 0.9, 0.78); pb(F, 'dark', 0, 0.91, 0.4, 1.0, 0.02, 0.6); } for (let i = 0; i < 6; i++) { F = place(r, 1.2, 0.62); if (F) { pb(F, 'steel', 0, 0.44, 0.31, 1.2, 0.88, 0.6); drawers(F, 0, 1.1, 0.8, 2); } } }
+    else if (/LAUNDRY/.test(nm)) for (let i = 0; i < 3; i++) { const F = place(r, 0.62, 0.62); if (F) { pb(F, 'white', 0, 0.43, 0.31, 0.6, 0.86, 0.6); pc(F, 'dark', 0, 0.5, 0.62, 0.36, 0.02, 0.36, G150.cy, 0); } }
+    else if (/PANTRY/.test(nm)) { const F = place(r, 1.2, 0.6); if (F) { pb(F, 'steel', 0, 0.44, 0.3, 1.2, 0.88, 0.58); drawers(F, 0, 1.1, 0.8, 2); } }
+    else if (/CO2/.test(nm)) { for (let x = r.x0 + 0.3; x < r.x1 - 0.2; x += 0.32) for (const z of [r.z0 + 0.3, r.z0 + 0.62, r.z1 - 0.3, r.z1 - 0.62]) { if (r.occ.some(o => o.x0 < x && o.x1 > x && o.z0 < z && o.z1 > z)) continue; mb('red').add(G150.cy, x, y + 0.75, z, 0.27, 1.5, 0.27); } }
+    else if (/EMERGENCY GEN/.test(nm)) { const F = place(r, 2.2, 1.1); if (F) { pb(F, 'gen', 0, 0.6, 0.6, 2.2, 1.1, 0.95); pb(F, 'dark', -0.9, 0.9, 1.1, 0.4, 0.5, 0.05); } }
+    else if (/AIR CONDITION/.test(nm)) { const F = place(r, 2.0, 1.2); if (F) { pb(F, 'alu', 0, 0.75, 0.6, 2.0, 1.5, 1.15); r.ahu = L2W(F, 0, 0.6); } }
+    else if (/MEAT|VEGETABLE|PROVISION|STORE|LOCKER|SEALED|OXYGEN|ELECTRICAL/.test(nm)) for (let i = 0; i < 4; i++) { const F = place(r, 1.4, 0.5); if (!F) break; pb(F, 'steel', 0, 0.8, 0.25, 1.4, 1.6, 0.04, 0); for (const hh of [0.3, 0.75, 1.2]) pb(F, 'steel', 0, hh, 0.25, 1.4, 0.03, 0.48); } }
+  /* ---- kursi tinggi anjungan di depan alat navigasi ---- */
+  const con = RM.find(r => /KONSOL KEMUDI/.test(r.nm)); if (con) { const zc = (con.z0 + con.z1) / 2; for (const dz of [-0.85, 0.85]) { const G = { x: con.x0 - 0.65, z: zc + dz, ry: Math.PI / 2 };
+      pc(G, 'steel', 0, 0.42, 0, 0.2, 0.84, 0.2); pc(G, 'steel', 0, 0.03, 0, 0.6, 0.06, 0.6); pc(G, 'steel', 0, 0.35, 0, 0.5, 0.03, 0.5); /* tiang, kaki, pijakan kaki */
+      pb(G, 'sofa', 0, 0.94, 0, 0.62, 0.18, 0.58); pb(G, 'sofa', 0, 1.36, -0.3, 0.62, 0.7, 0.14); pb(G, 'sofa', 0, 1.78, -0.3, 0.3, 0.16, 0.12); for (const s of [-1, 1]) pb(G, 'sofa', s * 0.33, 1.15, -0.02, 0.08, 0.08, 0.5); } }
+  /* ---- dinding (dengan celah pintu & jendela) ---- */
+  for (const r of RM) { if (/stair|con/.test(r.k)) continue; for (const s of sides(r)) lines.push({ k: r.k === 'wet' && /WC/.test(r.nm) ? 'wet' : r.k, ax: s.ax, c: s.c, a0: s.a0, a1: s.a1 }); }
+  const T8 = 0.08; for (const l of lines) { const gs = gaps.filter(g => g.ax === l.ax && Math.abs(g.c - l.c) < 0.13 && g.a1 > l.a0 && g.a0 < l.a1), br = [l.a0, l.a1]; for (const g of gs) br.push(Math.max(l.a0, g.a0), Math.min(l.a1, g.a1)); br.sort((a, b) => a - b);
+    for (let i = 0; i < br.length - 1; i++) { const a0 = br[i], a1 = br[i + 1]; if (a1 - a0 < 0.01) continue; const m = (a0 + a1) / 2, g = gs.find(q => q.a0 <= m && q.a1 >= m), parts = g ? [[0, g.y0], [g.y1, Hh]] : [[0, Hh]];
+      for (const [p0, p1] of parts) { if (p1 - p0 < 0.01 || p0 >= Hh) continue; const h = Math.min(Hh, p1) - p0; if (l.ax === 'z') mb('w_' + l.k).box(m, y + p0 + h / 2, l.c, a1 - a0, h, T8); else mb('w_' + l.k).box(l.c, y + p0 + h / 2, m, T8, h, a1 - a0); } } }
+  /* lantai tiap ruang (kecuali trunk, casing, tangga) */
+  for (const r of RM) if (!/trunk|casing|stair|con/.test(r.k)) mb(r.k === 'wet' ? 'tile' : 'w_' + r.k).box((r.x0 + r.x1) / 2, y + 0.04, (r.z0 + r.z1) / 2, r.x1 - r.x0 - 0.1, 0.03, r.z1 - r.z0 - 0.1);
+  return { B, RM, bb: [bx0, bx1, bz0, bz1] }; }
+/* tangga zigzag di kotak TANGGA lantai atas (ytop) turun ke lantai bawah: lajur A (belakang) turun ke kiri kapal, bordes di sisi kiri, lajur B (depan) turun ke kanan kapal */
+function stair150(T, mb, r, ytop) { const x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1, yb = ytop - 2.8, xm = (x0 + x1) / 2, Ld = Math.min(0.85, (z1 - z0) * 0.32), zl = z0 + Ld, w = Math.min(0.95, (x1 - x0) / 2 - 0.12), n = 8;
+  const fl = (xa, xb, zTop, zBot, yT, yB2) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, z = zTop + (zBot - zTop) * t, yy = yT + (yB2 - yT) * (i + 1) / n; mb('tread').box((xa + xb) / 2, yy, z, xb - xa, 0.04, Math.abs(zBot - zTop) / n + 0.02); mb('nose').box((xa + xb) / 2, yy + 0.022, z + (zTop - zBot) / n * 0.45, xb - xa, 0.01, 0.04); }
+    const len = Math.hypot(zBot - zTop, yT - yB2), al = Math.atan2(yT - yB2, zTop - zBot); for (const xs of [xa, xb]) mb('tread').add(G150.bx, xs, (yT + yB2) / 2 - 0.06, (zTop + zBot) / 2, 0.03, 0.22, len, 0, 0, -al); };
+  const xa0 = xm - 0.06 - w, xa1 = xm - 0.06, xb0 = xm + 0.06, xb1 = xm + 0.06 + w;
+  fl(xa0, xa1, z1, zl, ytop, yb + 1.4); fl(xb0, xb1, zl, z1, yb + 1.4, yb);
+  mb('tread').box((xa0 + xb1) / 2, yb + 1.4, (z0 + zl) / 2, xb1 - xa0, 0.05, zl - z0); /* bordes */
+  /* sekat tengah mengikuti kemiringan + pipa pegangan di atasnya */ const N = 7; for (let i = 0; i < N; i++) { const za = zl + (z1 - zl) * i / N, zb = zl + (z1 - zl) * (i + 1) / N, top = yb + 1.4 + 1.4 * ((za + zb) / 2 - zl) / (z1 - zl) + 0.85; mb('w_stair').box(xm, (yb + top) / 2, (za + zb) / 2, 0.08, top - yb, zb - za); }
+  const V = (a, b, c) => new T.Vector3(a, b, c); mb('rail').seg(V(xm, yb + 1.4 + 0.95, zl), V(xm, ytop + 0.95, z1), 0.05); for (let i = 0; i <= 3; i++) { const z = zl + (z1 - zl) * i / 3, yy = yb + 1.4 + 1.4 * i / 3; mb('rail').seg(V(xm, yy + 0.85, z), V(xm, yy + 0.95, z), 0.025); }
+  for (const [xs, yT, yB2, zT, zB] of [[xa0 - 0.04, ytop, yb + 1.4, z1, zl], [xb1 + 0.04, yb + 1.4, yb, zl, z1]]) { mb('rail').seg(V(xs, yT + 0.9, zT), V(xs, yB2 + 0.9, zB), 0.045); for (let i = 0; i <= 3; i++) { const t = i / 3; mb('rail').seg(V(xs, yT + (yB2 - yT) * t, zT + (zB - zT) * t), V(xs, yT + (yB2 - yT) * t + 0.9, zT + (zB - zT) * t), 0.025); } }
+  mb('rail').seg(V(xa0, yb + 1.4 + 0.9, z0 + 0.03), V(xb1, yb + 1.4 + 0.9, z0 + 0.03), 0.045);
+  /* pagar lubang tangga di lantai atas (sisi depan & kiri) */ mb('rail').seg(V(xb0, ytop + 1.0, z0), V(xb0, ytop + 1.0, z1 - 0.9), 0.045); mb('rail').seg(V(x0, ytop + 1.0, z0 + 0.02), V(x1, ytop + 1.0, z0 + 0.02), 0.045); }
+/* lantai dengan lubang (trunk, casing, tangga) */
+function slab150(T, bb, holes, y, mat) { const sh = new T.Shape(); sh.moveTo(bb[0] - 0.2, bb[2] - 0.2); sh.lineTo(bb[1] + 0.2, bb[2] - 0.2); sh.lineTo(bb[1] + 0.2, bb[3] + 0.2); sh.lineTo(bb[0] - 0.2, bb[3] + 0.2); sh.lineTo(bb[0] - 0.2, bb[2] - 0.2);
+  for (const h of holes) { const p = new T.Path(); p.moveTo(h.x0 + 0.03, h.z0 + 0.03); p.lineTo(h.x0 + 0.03, h.z1 - 0.03); p.lineTo(h.x1 - 0.03, h.z1 - 0.03); p.lineTo(h.x1 - 0.03, h.z0 + 0.03); p.lineTo(h.x0 + 0.03, h.z0 + 0.03); sh.holes.push(p); }
+  const g = new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }); g.rotateX(Math.PI / 2); const m = new T.Mesh(g, mat); m.position.y = y + 0.02; return m; }
+function rooms150(THREE, g) {
+  const T = THREE, D = HULL.D, A = new T.Group(); A.userData.lay = 'dalam'; A.name = 'rooms148'; g.add(A); geo150(T);
+  let DK = null, AR = 'akom'; { const _add = A.add.bind(A); A.add = (...o) => { for (const q of o) { if (!q.userData.area) q.userData.area = AR; if (q.userData.deck === undefined) q.userData.deck = AR === 'akom' ? DK : null; } return _add(...o); }; }
+  const S = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7, side: T.DoubleSide }, o || {}));
+  const M = { w_cab: S(0xE8D9B5), w_wet: S(0x9CC9E0), w_svc: S(0xBFC5C9), w_trunk: S(0x8a8a8a, { transparent: true, opacity: 0.45, depthWrite: false }), w_casing: S(0x6f6f6f, { transparent: true, opacity: 0.45, depthWrite: false }), w_stair: S(0xd9d9d9), w_con: S(0x3d4a52),
+    door: S(0xD9D4C7, { roughness: 0.5 }), arc: new T.MeshBasicMaterial({ color: 0xd32f2f }), arc2: new T.MeshBasicMaterial({ color: 0x8d5a2b }), dark: S(0x333a40), glass: S(0x8EC9E8, { transparent: true, opacity: 0.55, roughness: 0.1 }), steel: S(0x9aa3a8, { metalness: 0.4, roughness: 0.45 }),
+    wood: S(0x8B5A2B), desk: S(0xC8A878), locker: S(0xB89466), white: S(0xF7F7F5, { roughness: 0.3 }), dot: S(0xffffff, { map: tex150(T, 'dot') }), sofa: S(0xffffff, { map: tex150(T, 'sofa') }), tile: S(0xffffff, { map: tex150(T, 'tile') }),
+    duct: S(0xA9B2B8), tub: S(0x1F3F8F, { roughness: 0.3 }), red: S(0xC62828, { roughness: 0.4 }), gen: S(0x5E8C61), alu: S(0xDCE1E6, { metalness: 0.35, roughness: 0.25, emissive: 0x2a2d30 }), tread: S(0x8D969C, { metalness: 0.4 }), nose: S(0xE3B23C), rail: S(0xE0E0E0, { metalness: 0.3, roughness: 0.4 }),
+    grate: S(0xffffff, { map: tex150(T, 'grate'), metalness: 0.3 }), wtd: S(0xC0211F, { roughness: 0.45 }), exh: S(0x9a8f86, { roughness: 0.6 }), lag: S(0xD0D4D8, { metalness: 0.35, roughness: 0.3 }), fw: S(0x2F6FB5), cable: S(0xE07B1F), floor: S(0x5f7f73, { roughness: 0.8 }) };
+  const V = (a, b, c) => new T.Vector3(a, b, c), VO = IN150.VOID, CL = IN150.CLAD, decks = {};
+  for (const d of ROOMS148) { DK = d.n; const y = D + 2.8 * d.lv, out = deck150(T, A, d, y, M), mb = k => out.B[k] || (out.B[k] = mg150(T)); decks[d.n] = { y, out };
+    const st = out.RM.find(r => r.k === 'stair'), tr = out.RM.find(r => r.k === 'trunk'), cs = out.RM.find(r => r.k === 'casing');
+    if (st) stair150(T, mb, st, y); /* tangga turun ke lantai di bawahnya */
+    /* engine casing: lubang tembus = kotak putih Officer's deck I; plat pijakan + railing di deck bertangga */
+    const holes = []; if (st) holes.push(st); if (tr && d.lv > 0) holes.push(tr);
+    if (cs) { const stDk = IN150.STAIRDK[d.n], vz1 = stDk ? Math.min(VO.z1, CL.z0 - 0.05) : VO.z1, vo = { x0: VO.x0, x1: VO.x1, z0: VO.z0, z1: vz1 };
+      if (stDk) { holes.push(vo); /* plat pijakan grating di sisa casing */ const g0 = [[cs.x0, vo.x0, cs.z0, cs.z1], [vo.x1, cs.x1, cs.z0, cs.z1], [vo.x0, vo.x1, cs.z0, vo.z0], [vo.x0, vo.x1, vo.z1, cs.z1]];
+        for (const [a0, a1, b0, b1] of g0) if (a1 - a0 > 0.05 && b1 - b0 > 0.05) mb('grate').box((a0 + a1) / 2, y + 0.03, (b0 + b1) / 2, a1 - a0, 0.04, b1 - b0);
+        /* railing di sisi dalam (batas lubang) */ const R = [[vo.x0, vo.z0, vo.x1, vo.z0], [vo.x1, vo.z0, vo.x1, vo.z1], [vo.x1, vo.z1, vo.x0, vo.z1], [vo.x0, vo.z1, vo.x0, vo.z0]];
+        for (const [ax, az, bx, bz] of R) { for (const hh of [0.5, 1.0]) mb('rail').seg(V(ax, y + hh, az), V(bx, y + hh, bz), 0.04); const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 0.9)); for (let i = 0; i <= n; i++) { const t = i / n; mb('rail').seg(V(ax + (bx - ax) * t, y, az + (bz - az) * t), V(ax + (bx - ax) * t, y + 1.0, az + (bz - az) * t), 0.035); } }
+        if (d.lv > 0) { /* tangga casing turun ke deck bawah (sisi kanan casing) */ const n = 9; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; mb('tread').box(CL.x1 - (CL.x1 - CL.x - 0.1) * t, y - 2.8 * (i + 1) / n, (CL.z0 + CL.z1) / 2, (CL.x1 - CL.x) / n + 0.03, 0.04, CL.z1 - CL.z0); }
+          for (const zz of [CL.z0, CL.z1]) mb('rail').seg(V(CL.x1, y + 0.9, zz), V(CL.x + 0.1, y - 2.8 + 0.9, zz), 0.04); holes.push({ x0: CL.x - 0.05, x1: CL.x1 + 0.05, z0: CL.z0, z1: CL.z1 + 0.06 }); } }
+      else holes.push(vo); /* lubang tembus = kotak putih Officer's deck I; sisa casing = dinding berinsulasi */
+      /* cerobong gas buang ME (berbalut) & 2 AE tembus antar lantai di dalam casing */
+      mb('lag').add(G150.cy, 0.6, y + 1.4, 3.4, d.n === 'off1' ? 1.1 : 0.62, 2.8, d.n === 'off1' ? 1.1 : 0.62); for (const az of [2.75, 4.2]) mb('exh').add(G150.cy, 1.9, y + 1.4, az, d.n === 'off1' ? 0.55 : 0.3, 2.8, d.n === 'off1' ? 0.55 : 0.3);
+      if (d.n === 'off1') A.add(lbl147(T, 'SILENCER ME & AE', 1.2, y + 2.4, 3.4, 2.6)); if (d.n === 'boat') A.add(lbl147(T, 'ENGINE CASING · tangga & pijakan', 1.2, y + 2.3, 3.6, 3.4));
+      if (d.n === 'boat') { /* pintu kedap air merah di dinding kanan casing */ const zx = cs.z1 + 0.06; mb('wtd').box(2.8, y + 0.95, zx, 0.75, 1.8, 0.06); for (const [a, b2, c2, d2] of [[2.8, 0.12, 0.62, 0.02], [2.8, 1.78, 0.62, 0.02], [2.45, 0.95, 0.02, 1.66], [3.15, 0.95, 0.02, 1.66]]) mb('dark').box(a, y + b2, zx + 0.035, c2, d2, 0.012); for (const yy of [0.5, 1.4]) mb('steel').box(3.08, y + yy, zx + 0.07, 0.12, 0.05, 0.05);
+        A.add(lbl147(T, 'PINTU KEDAP AIR', 2.8, y + 2.05, zx + 0.3, 1.8)); } }
+    /* trunk: pipa AC sentral 10" + cabang 3" ke tiap ruang di bawah atap, kabel & pipa air */
+    if (tr && d.lv <= 5) { mb('alu').add(G150.cy, IN150.RX, y + 1.4, IN150.RZ, 0.26, 2.8, 0.26); mb('fw').add(G150.cy, IN150.RX + 0.45, y + 1.4, IN150.RZ + 0.25, 0.07, 2.8, 0.07); mb('dark').add(G150.cy, IN150.RX + 0.45, y + 1.4, IN150.RZ - 0.25, 0.11, 2.8, 0.11);
+      mb('cable').box(IN150.RX + 0.9, y + 1.4, IN150.RZ, 0.04, 2.8, 0.4);
+      let i = 0; for (const r of out.RM) { if (!/cab|svc|wet/.test(r.k) || /CO2|PROVISION|MEAT|VEGETABLE|EMERGENCY|SEALED|OXYGEN|STORE/.test(r.nm)) continue; const yy = y + 2.42 - (i % 3) * 0.1, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; i++;
+        mb('alu').seg(V(IN150.RX, yy, IN150.RZ), V(cx, yy, IN150.RZ), 0.08); mb('alu').seg(V(cx, yy, IN150.RZ), V(cx, yy, cz), 0.08); mb('alu').add(G150.cy, cx, yy - 0.06, cz, 0.32, 0.05, 0.32); }
+      const ac = out.RM.find(r => r.ahu); if (ac) mb('alu').seg(V(ac.ahu[0], y + 1.6, ac.ahu[1]), V(IN150.RX, y + 1.6, IN150.RZ), 0.26); }
+    for (const k in out.B) { const mm = out.B[k].mesh(M[k] || M.steel); mm.userData.k150 = k; A.add(mm); }
+    A.add(slab150(T, out.bb, holes, y, M.floor));
+    for (const r of out.RM) { const w = Math.max(1.1, Math.min(2.6, (r.z1 - r.z0) * 0.95)); A.add(lbl147(T, r.nm, (r.x0 + r.x1) / 2, y + (r.k === 'con' ? 1.5 : 1.8), (r.z0 + r.z1) / 2, w)); }
+    for (const r of out.RM) if (r.k === 'con') { const m2 = new T.Mesh(new T.BoxGeometry(r.x1 - r.x0, 1.1, r.z1 - r.z0), M.w_con); m2.position.set((r.x0 + r.x1) / 2, y + 0.55, (r.z0 + r.z1) / 2); A.add(m2); }
+    A.add(lbl147(T, ({ main: 'MAIN DECK', poop: 'POOP DECK', boat: 'BOAT DECK', off1: "OFFICER'S DECK I", off2: "OFFICER'S DECK II", capt: "CAPTAIN'S DECK", bridge: 'BRIDGE DECK' })[d.n] || d.n, out.bb[1] + 1.2, y + 1.2, out.bb[2] - 0.8, 3.2)); }
+  /* cerobong ME & AE di atas anjungan sampai puncak cerobong */ DK = 'bridge'; { const y = D + 2.8 * 7, mb = mg150(T); mb.add(G150.cy, 0.6, y + 0.9, 3.4, 0.62, 1.8, 0.62); for (const az of [2.75, 4.2]) mb.add(G150.cy, 1.9, y + 0.9, az, 0.3, 1.8, 0.3); A.add(mb.mesh(M.exh)); }
+  /* gas buang 2 AE dari genset di kamar mesin naik ke engine casing */ AR = 'mesin'; DK = null; { const mb = mg150(T); for (const sd of [1, -1]) { const gz = sd * Math.min(4.3, (typeof hullSecHW === 'function' ? hullSecHW(17.5, 2.5) : 6) - 1.0), az = sd > 0 ? 4.2 : 2.75;
+      const pts = [V(17.5, 3.4, gz), V(17.5, D - 1.5 - (sd > 0 ? 0 : 0.35), gz), V(1.9, D - 1.5 - (sd > 0 ? 0 : 0.35), az), V(1.9, D, az)]; for (let i = 0; i < 3; i++) mb.seg(pts[i], pts[i + 1], 0.3); } A.add(mb.mesh(M.exh)); }
+  AR = 'akom';
+}
+{ const _r = rooms148; rooms148 = function (THREE, g) { try { rooms150(THREE, g); } catch (e) { console.warn('v150 rooms', e); _r(THREE, g); } }; }
+
+/* ---- pintu kedap air merah juga di luar: dinding kanan cerobong di Boat deck ---- */
+function wtd150(T, g) { const G = new T.Group(); G.userData.lay = 'akom'; G.name = 'wtd150'; g.add(G); const y = HULL.D + 2 * 2.8, z = 5.9 + 0.035, x = 1.35;
+  const M = c => new T.MeshStandardMaterial({ color: c, roughness: 0.45 }), add = (m, sx, sy, sz, px, py, pz) => { const o = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); o.position.set(px, py, pz); G.add(o); };
+  add(M(0x8E1512), 0.86, 1.92, 0.05, x, y + 0.98, z); add(M(0xB71C1C), 0.72, 1.76, 0.05, x, y + 0.98, z + 0.03); const dk = M(0x2b2b2b);
+  for (const yy of [0.35, 0.98, 1.6]) add(dk, 0.14, 0.05, 0.06, x + 0.27, y + yy, z + 0.07); add(dk, 0.05, 0.22, 0.06, x - 0.27, y + 0.98, z + 0.07); }
+{ const _w = rooms148; rooms148 = function (THREE, g) { _w.apply(this, arguments); try { wtd150(THREE, g); } catch (e) { console.warn('v150 wtd', e); } }; }
+
+/* ---- jendela terpisah: banyak jendela, bisa digeser & diubah ukurannya ---- */
+var S150 = { wins: [], z: 10000, n: 0 };
+function front150(w) { w.W.style.zIndex = ++S150.z; }
+function closeSep150(w) { w.run = false; try { w.ro && w.ro.disconnect(); w.r.dispose(); w.r.forceContextLoss(); } catch (e) {} w.W.remove(); S150.wins = S150.wins.filter(q => q !== w); }
+showSep149 = function (area, deck) {
+  if (!V3.inited) return; const T = V3.THREE, key = area + '|' + (deck || ''); const ex = S150.wins.find(w => w.key === key); if (ex) { front150(ex); ex.W.classList.remove('min'); return; }
+  if (S150.wins.length >= 6) closeSep150(S150.wins[0]);
+  const W = document.createElement('div'); W.className = 'win150'; const i = S150.n++ % 6, vw = innerWidth, vh = innerHeight, ww = Math.min(640, vw - 16), hh = Math.min(540, vh - 16);
+  W.style.cssText = `left:${Math.max(4, Math.min(vw - ww - 4, 10 + i * 30))}px;top:${Math.max(4, Math.min(vh - hh - 4, 10 + i * 30))}px;width:${ww}px;height:${hh}px`;
+  W.innerHTML = '<div class="h" title="Geser judul untuk memindah jendela"><b></b><span class="bt"><button type="button" class="mx" title="Perbesar / kembalikan">⤢</button><button type="button" class="x" title="Tutup">✕</button></span></div><div class="cv"></div><div class="mini"><canvas width="600" height="150"></canvas><span>Lokasi di kapal (panah merah)</span></div><div class="hint">Geser gambar untuk memutar, cubit/scroll untuk zoom · tarik tepi/pojok untuk ubah ukuran</div>' + ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(d => `<i class="rh ${d}" data-d="${d}"></i>`).join('');
+  document.body.appendChild(W); W.querySelector('.h b').textContent = title149(area, deck);
+  const cv = W.querySelector('.cv'), r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setClearColor(0x0d1b26); cv.appendChild(r.domElement);
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x445566, 0.95)); const dl = new T.DirectionalLight(0xffffff, 0.7); dl.position.set(30, 60, 40); sc.add(dl);
+  const G = new T.Group(); sc.add(G); for (const g of grp149()) for (const c of g.children) if (match149(c, area, deck)) { const k = c.clone(true); k.visible = true; k.traverse(o => { o.visible = true; }); G.add(k); }
+  if (area === 'buritan' || area === 'mesin') { const p = V3.prop; if (p) { const k = p.clone(true); k.position.copy(p.getWorldPosition(new T.Vector3())); V3.inner.worldToLocal(k.position); G.add(k); } }
+  const b = new T.Box3().setFromObject(G), c = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()); G.position.sub(c);
+  sc.add(new T.GridHelper(Math.max(sz.x, sz.z) * 1.3, 20, 0x335566, 0x223344)).position.y = -sz.y / 2 - 0.05;
+  const cam = new T.PerspectiveCamera(40, 1, 0.1, 2000); let th = -0.7, ph = 0.95, R = Math.max(sz.x, sz.y, sz.z) * 1.15 + 3;
+  const place = () => { cam.position.set(R * Math.sin(ph) * Math.sin(th), R * Math.cos(ph), R * Math.sin(ph) * Math.cos(th)); cam.lookAt(0, 0, 0); };
+  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }; size(); place();
+  const pts = new Map(); let d0 = 0;
+  r.domElement.addEventListener('pointerdown', e => { r.domElement.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+  r.domElement.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId);
+    if (pts.size === 1) { th -= (e.clientX - p[0]) * 0.008; ph = Math.max(0.15, Math.min(3.0, ph - (e.clientY - p[1]) * 0.008)); }
+    pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, q] = [...pts.values()], dd = Math.hypot(a[0] - q[0], a[1] - q[1]); if (d0) R = Math.max(3, Math.min(400, R * d0 / dd)); d0 = dd; } place(); });
+  const up = e => { pts.delete(e.pointerId); d0 = 0; }; r.domElement.addEventListener('pointerup', up); r.domElement.addEventListener('pointercancel', up);
+  r.domElement.addEventListener('wheel', e => { e.preventDefault(); R = Math.max(3, Math.min(400, R * (e.deltaY > 0 ? 1.1 : 0.9))); place(); }, { passive: false });
+  mini149(W.querySelector('.mini canvas'), area, deck, loc149(box149(area, deck)));
+  const w = { W, r, size, key, run: true }; S150.wins.push(w); front150(w);
+  W.addEventListener('pointerdown', () => front150(w), true); W.querySelector('.x').onclick = () => closeSep150(w);
+  let big = null; W.querySelector('.mx').onclick = () => { if (big) { Object.assign(W.style, big); big = null; } else { big = { left: W.style.left, top: W.style.top, width: W.style.width, height: W.style.height }; Object.assign(W.style, { left: '4px', top: '4px', width: (innerWidth - 8) + 'px', height: (innerHeight - 8) + 'px' }); } };
+  /* geser jendela lewat judul */ const hd = W.querySelector('.h'); hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); hd.setPointerCapture(e.pointerId); const sx = e.clientX, sy = e.clientY, l0 = W.offsetLeft, t0 = W.offsetTop;
+    const mv = ev => { W.style.left = Math.max(-W.offsetWidth + 80, Math.min(innerWidth - 80, l0 + ev.clientX - sx)) + 'px'; W.style.top = Math.max(0, Math.min(innerHeight - 40, t0 + ev.clientY - sy)) + 'px'; };
+    const en = () => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', en); hd.removeEventListener('pointercancel', en); }; hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', en); hd.addEventListener('pointercancel', en); });
+  /* ubah ukuran lewat tepi & pojok */ W.querySelectorAll('.rh').forEach(h => h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); const d = h.dataset.d, sx = e.clientX, sy = e.clientY, l0 = W.offsetLeft, t0 = W.offsetTop, w0 = W.offsetWidth, h0 = W.offsetHeight, MW = 260, MH = 220;
+    const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; let l = l0, t = t0, ww2 = w0, hh2 = h0;
+      if (d.includes('e')) ww2 = Math.max(MW, w0 + dx); if (d.includes('s')) hh2 = Math.max(MH, h0 + dy); if (d.includes('w')) { ww2 = Math.max(MW, w0 - dx); l = l0 + w0 - ww2; } if (d.includes('n')) { hh2 = Math.max(MH, h0 - dy); t = Math.max(0, t0 + h0 - hh2); }
+      Object.assign(W.style, { left: l + 'px', top: t + 'px', width: ww2 + 'px', height: hh2 + 'px' }); size(); };
+    const en = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', en); h.removeEventListener('pointercancel', en); }; h.addEventListener('pointermove', mv); h.addEventListener('pointerup', en); h.addEventListener('pointercancel', en); }));
+  if (window.ResizeObserver) { w.ro = new ResizeObserver(size); w.ro.observe(cv); }
+  const loop = () => { if (!w.run) return; r.render(sc, cam); requestAnimationFrame(loop); }; loop(); };
+closeSep149 = function () { for (const w of [...S150.wins]) closeSep150(w); };
+/* ---- submenu "Konstruksi dalam kapal" di menu Konstruksi kapal ---- */
+if (typeof CAT114 !== 'undefined') { const k = CAT114.find(c => c.k === 'kons'); if (k && !k.g.some(g => g.k === 'dalam')) k.g.push({ k: 'dalam', t: '🔍 Konstruksi dalam kapal', q: ['[data-lay=dalam]', '#kd150'] }); }
+function kd150() { const h = typeof hdr114 === 'function' && hdr114(); if (!h || document.getElementById('kd150')) return; const m = h.querySelector('#m114');
+  if (m && !m.querySelector('[data-g114="kons.dalam"]')) { const p = m.querySelector('[data-p114="kons"]'); if (p) { p.insertAdjacentHTML('beforeend', '<div class="row v3row g114" data-g114="kons.dalam"><span class="v3cap">🔍 Konstruksi dalam kapal</span><span class="b114"></span></div>'); const s = p.querySelector('.s114'); if (s) s.insertAdjacentHTML('beforeend', '<button class="btn sb" data-s114="dalam">🔍 Konstruksi dalam kapal</button>'); } }
+  const el = document.createElement('div'); el.id = 'kd150'; el.title = 'Konstruksi dalam kapal'; el.innerHTML = kdBody150();
+  h.appendChild(el); el.addEventListener('click', kdAct150);
+  if (typeof reloc114 === 'function') reloc114(); const cap = h.querySelector('[data-g114="kons.dalam"] .v3cap'); if (cap) cap.title = 'Konstruksi dalam kapal'; const sb = h.querySelector('[data-s114="dalam"]'); if (sb) sb.title = 'Konstruksi dalam kapal';
+  const bx = h.querySelector('[data-g114="kons.dalam"] .b114'), tg = h.querySelector('[data-lay="dalam"]'); if (bx && tg && tg.parentNode === bx) bx.insertBefore(tg, bx.firstChild); pin150(); }
+function kdBody150() {
+  const items = [['haluan', null, '⚓ Haluan (chain locker, bosun store)'], ['palka', null, '🟩 Palka & double bottom (pipa ballast, sounding)'], ['mesin', null, '⚙️ Kamar mesin & engine casing'], ['buritan', null, '🛞 Buritan (steering gear, kemudi)'], ['akom', '', '🏢 Akomodasi semua lantai'], ...DECK149.map(d => ['akom', d[0], '　' + d[1]])];
+  return '<div class="kh"><small>👁 Di kapal = tampilkan tidak dipisah · 🪟 Jendela = tampilkan dipisah</small></div>' + items.map(([a, d, t]) => `<div class="kr"><span>${t}</span><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="in" title="Tampilkan tidak dipisah: ${t.trim()}">👁 Di kapal</button><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="sep" title="Tampilkan dipisah (jendela baru): ${t.trim()}">🪟 Jendela</button></div>`).join('') +
+    '<div class="kr"><button type="button" class="btn" data-km="off" title="Kembalikan tampilan kapal utuh">↺ Kembalikan tampilan</button><button type="button" class="btn" data-km="cls" title="Tutup semua jendela terpisah">✕ Tutup semua jendela</button></div>'; }
+function kdAct150(e) { const b = e.target.closest('button[data-km]'); if (!b) return; const m2 = b.dataset.km, a = b.dataset.ka, d = b.dataset.kd || null;
+  if (m2 === 'in') { showIn149(a, d); const v = document.getElementById('v3d'); if (v && b.closest('#kdp150')) { document.getElementById('kdp150').style.display = 'none'; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+  else if (m2 === 'sep') showSep149(a, d); else if (m2 === 'off') showOff149(); else closeSep149(); }
+/* tombol di Pintas: ikon 🔍, judul muncul saat kursor diarahkan */
+function pin150() { const nv = document.getElementById('nv113'); if (!nv || document.getElementById('kdb150')) return; const tg = nv.querySelector('.tg'); if (!tg) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'kdb150'; b.className = 'alt'; b.title = 'Konstruksi dalam kapal'; b.setAttribute('aria-label', 'Konstruksi dalam kapal'); b.textContent = '🔍';
+  const bk = tg.querySelector('[data-n="back"]'); tg.insertBefore(b, bk || null);
+  const P = document.createElement('div'); P.id = 'kdp150'; P.innerHTML = '<div class="t"><b>🔍 Konstruksi dalam kapal</b><button type="button" class="x" aria-label="Tutup">✕</button></div>' + kdBody150(); document.body.appendChild(P);
+  P.addEventListener('click', kdAct150); P.querySelector('.x').onclick = () => { P.style.display = 'none'; };
+  b.addEventListener('click', e => { e.stopPropagation(); const on = P.style.display !== 'block'; P.style.display = on ? 'block' : 'none'; if (on) { const r = nv.getBoundingClientRect(); P.style.top = Math.min(innerHeight - 200, r.bottom + 6) + 'px'; } }); }
+{ const _u = update3; update3 = function () { _u.apply(this, arguments); try { kd150(); } catch (e) { console.warn('v150 menu', e); } }; }
+(function () { const st = document.createElement('style'); st.textContent = `
+.win150{position:fixed;z-index:10000;background:#0d1b26;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:#fff;font:13px system-ui,sans-serif;min-width:260px;min-height:220px;border:2px solid #2b5878}
+.win150 .h{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 10px;background:#16324a;font-size:14px;cursor:move;touch-action:none;user-select:none}.win150 .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win150 .bt button{background:none;border:0;color:#fff;font-size:17px;cursor:pointer;padding:0 5px}.win150 .cv{flex:1;min-height:120px;touch-action:none;position:relative}.win150 .cv canvas{display:block;width:100%!important;height:100%!important}
+.win150 .mini{padding:3px 8px 2px;background:#0b1620;text-align:center}.win150 .mini canvas{width:100%;max-width:520px;height:auto;max-height:90px;display:block;margin:0 auto}.win150 .mini span{font-size:10px;opacity:.8}.win150 .hint{position:absolute;left:10px;top:40px;font-size:11px;opacity:.7;pointer-events:none}
+.win150 .rh{position:absolute;z-index:3;touch-action:none}.win150 .rh.n,.win150 .rh.s{left:14px;right:14px;height:10px;cursor:ns-resize}.win150 .rh.n{top:-4px}.win150 .rh.s{bottom:-4px}.win150 .rh.e,.win150 .rh.w{top:14px;bottom:14px;width:10px;cursor:ew-resize}.win150 .rh.e{right:-4px}.win150 .rh.w{left:-4px}
+.win150 .rh.ne,.win150 .rh.nw,.win150 .rh.se,.win150 .rh.sw{width:22px;height:22px}.win150 .rh.ne{top:-4px;right:-4px;cursor:nesw-resize}.win150 .rh.sw{bottom:-4px;left:-4px;cursor:nesw-resize}.win150 .rh.nw{top:-4px;left:-4px;cursor:nwse-resize}.win150 .rh.se{bottom:-4px;right:-4px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#5aa0d0 50%)}
+#kdp150{position:fixed;right:10px;z-index:9000;display:none;width:min(94vw,420px);max-height:70vh;overflow:auto;background:rgba(13,27,38,.96);color:#fff;border-radius:12px;padding:8px 10px;font:13px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)}#kdp150 .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#kdp150 .x{background:none;border:0;color:#fff;font-size:18px;cursor:pointer}#kdp150 .kr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:3px 0;border-top:1px solid rgba(255,255,255,.1)}#kdp150 .kr span{flex:1 1 160px;font-size:12px}#kdp150 .btn{padding:4px 8px;font-size:12px;border:0;border-radius:8px;background:#1F4E79;color:#fff;cursor:pointer}#kdp150 .btn[data-km=sep]{background:#2E7D5B}#kdp150 .kh{font-size:11px;opacity:.8}
+#kd150{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:4px}#kd150 .kh{font-size:12px;opacity:.9}#kd150 .kr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#kd150 .kr span{flex:1 1 180px;font-size:12px}#kd150 .kr .btn{padding:3px 8px;font-size:12px}`; document.head.appendChild(st); })();
+
 </script>
 </body></html>
