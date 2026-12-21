@@ -5379,18 +5379,21 @@ function crMats(THREE) {
   Object.assign(CR_MAT, { w: M(0xF1F2EE, 0.5), g: M(0xBFC5C6, 0.6), d: M(0x1B1F26, 0.6), k: M(0x0E1013, 0.7), y: M(0xE3B23C, 0.5), glass: M(0x1b2a35, 0.2, 0.2), steel: M(0x6F7A80, 0.5, 0.3), wire: M(0x20262B, 0.6), ln: new THREE.LineBasicMaterial({ color: 0x2A3238 }) });
   return CR_MAT;
 }
-function mkBoom(THREE, len) {
-  const C = crMats(THREE), g = new THREE.Group(), r0 = 1.7, r1 = 0.95, hw = r => r * 0.7071;
-  const geo = new THREE.CylinderGeometry(r1, r0, len, 4, 1); geo.rotateY(Math.PI / 4); geo.rotateZ(-Math.PI / 2); geo.translate(len / 2, 0, 0);
-  g.add(new THREE.Mesh(geo, C.w));
-  try { if (THREE.EdgesGeometry && THREE.LineSegments) g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), C.ln)); } catch (e) { }
-  const nb = 9;
-  for (let k = 1; k <= nb; k++) { const x = len * k / (nb + 1), w = 2 * hw(r0 + (r1 - r0) * x / len) + 0.12; const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, w, w), C.d); b.position.set(x, 0, 0); g.add(b); }
-  const sh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, 1.9), C.d); sh.position.set(len + 0.3, 0, 0); g.add(sh);
-  const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.1, 14), C.steel); sc.rotation.x = Math.PI / 2; sc.position.set(len + 0.55, 0, 0); g.add(sc);
-  const hp = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3.2, 14), C.d); hp.rotation.x = Math.PI / 2; g.add(hp);
-  const hk = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.6), C.y); hk.position.set(len - 2.2, -1.9, 0); g.add(hk);
-  const hw2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), C.wire); hw2.position.set(len - 2.2, -1.0, 0); g.add(hw2);
+function mkBoom(THREE, len) { /* v151: boom kotak (box girder) sesuai GA: pangkal meninggi ke "lutut", batang utama, kepala puli di ujung, blok kait */
+  const C = crMats(THREE), g = new THREE.Group(); g.userData.len = len;
+  const prism = (x0, x1, b0, t0, b1, t1, w0, w1) => { const v = [[x0, b0, -w0 / 2], [x1, b1, -w1 / 2], [x1, t1, -w1 / 2], [x0, t0, -w0 / 2], [x0, b0, w0 / 2], [x1, b1, w1 / 2], [x1, t1, w1 / 2], [x0, t0, w0 / 2]], pos = [];
+    for (const f of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...v[f[k]]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, C.w); g.add(m);
+    try { g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), C.ln)); } catch (e) {} };
+  const xk = Math.min(5.5, len * 0.25), xh = len - 1.0;
+  prism(0, xk, -0.45, 0.4, -0.9, 1.4, 1.5, 1.1); prism(xk, xh, -0.9, 1.4, -0.85, 0.85, 1.1, 0.8); prism(xh, len + 0.6, -0.85, 0.85, -0.6, 0.7, 0.8, 0.95);
+  for (let k = 1; k <= 6; k++) { const x = xk + (xh - xk) * k / 7, t = (x - xk) / (xh - xk), top = 1.4 + (0.85 - 1.4) * t, w = 1.1 + (0.8 - 1.1) * t; const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, top + 0.9 + 0.06, w + 0.06), C.d); b.position.set(x, (top - 0.9) / 2, 0); g.add(b); }
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.9, 14), C.steel); pin.rotation.x = Math.PI / 2; g.add(pin);
+  for (const z of [-0.2, 0.2]) { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 16), C.steel); sv.rotation.x = Math.PI / 2; sv.position.set(len + 0.3, 0.25, z); g.add(sv); }
+  const lug = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 1.1), C.g); lug.position.set(6.4, -0.95, 0); g.add(lug);
+  const hk = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.0, 0.7), C.y); hk.position.set(len + 0.3, -2.6, 0); g.add(hk);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 8, 14, Math.PI * 1.4), C.d); hook.position.set(len + 0.3, -3.35, 0); g.add(hook);
+  for (const z of [-0.18, 0.18]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), C.wire); w.position.set(len + 0.3, -1.1, z); g.add(w); }
   return g;
 }
 function crLink(THREE, m, a, b) { const d = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z), L = d.length(); m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
@@ -5429,13 +5432,21 @@ function addBow(THREE, g) {
 function buildCranes(THREE, g, cm) {
   const C = crMats(THREE); V3.cr = [];
   for (let i = 0; i < 2; i++) { const cx = CR.cx[i], dx = CR.dx[i], D = HULL.D, o = { i, cx, dx };
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.5, 12.6, 20), C.d); col.position.set(cx, D + 6.3, 0); g.add(col);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.4, 22), C.steel); ring.position.set(cx, D + 12.8, 0); g.add(ring);
+    /* v151: pedestal sesuai GA: tiang silinder Ø2,0 m, bagian atas mengerucut melebar Ø3,0 m, slewing ring */
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 10.5, 24), C.d); col.position.set(cx, D + 5.25, 0); g.add(col);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.0, 2.1, 24), C.d); cone.position.set(cx, D + 11.55, 0); g.add(cone);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.4, 24), C.steel); ring.position.set(cx, D + 12.8, 0); g.add(ring);
     const hg = new THREE.Group(); hg.position.set(cx, D + 12.9, 0); g.add(hg); o.hg = hg;
     const hb = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); hg.add(m); return m; };
-    hb(5.6, 3.0, 4.6, C.w, 0, 1.7, 0); hb(5.8, 0.18, 4.8, C.g, 0, 3.28, 0); hb(2.6, 3.2, 3.2, C.d, -3.6, 1.6, 0); hb(2.1, 1.9, 2.2, C.w, 1.0, 4.35, 1.1); hb(0.06, 1.1, 1.8, C.glass, 2.07, 4.4, 1.1); hb(1.2, 1.4, 1.2, C.g, -1.4, 3.9, -0.8);
-    for (const z of [-1.3, 1.3]) hb(0.4, 4.4, 0.4, C.w, 2.2, 5.0, z);
-    hb(0.4, 0.4, 3.0, C.w, 2.2, 7.2, 0);
+    /* v151: rumah crane bentuk menara (GA): meja putar, menara mesin, winch di atas, kabin operator di depan-samping, dudukan boom & silinder hidrolik */
+    { const tt = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.45, 24), C.steel); tt.position.y = 0.22; hg.add(tt); }
+    hb(1.7, 4.6, 2.0, C.w, -0.55, 2.7, 0); hb(2.2, 0.12, 2.4, C.g, -0.55, 5.06, 0); hb(0.5, 0.5, 2.1, C.g, -1.55, 1.2, 0);
+    { const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.7, 18), C.steel); dr.rotation.x = Math.PI / 2; dr.position.set(-1.05, 5.62, 0); hg.add(dr); hb(0.25, 1.1, 1.9, C.g, -1.05, 5.62, 0); }
+    hb(0.6, 0.55, 0.6, C.w, 0.05, 5.4, 0); { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16), C.steel); sv.rotation.x = Math.PI / 2; sv.position.set(0.15, 5.75, 0); hg.add(sv); }
+    for (const [x, z] of [[-1.6, -1.15], [-1.6, 1.15], [0.5, -1.15], [0.5, 1.15]]) hb(0.05, 1.0, 0.05, C.y, x, 5.6, z); for (const z of [-1.15, 1.15]) hb(2.1, 0.05, 0.05, C.y, -0.55, 6.1, z); for (const x of [-1.6, 0.5]) hb(0.05, 0.05, 2.3, C.y, x, 6.1, 0);
+    for (const z of [-0.85, 0.85]) hb(0.9, 1.6, 0.12, C.w, 0.25, 3.3, z); /* dudukan engsel boom (D+16,3) */
+    for (const z of [-0.45, 0.45]) hb(0.5, 0.45, 0.3, C.g, 1.3, 0.62, z); /* dudukan silinder hidrolik */
+    hb(1.35, 1.85, 1.1, C.w, 1.25, 1.5, 1.5); hb(0.04, 1.0, 0.95, C.glass, 1.93, 1.7, 1.5); hb(1.2, 1.0, 0.04, C.glass, 1.25, 1.7, 2.06); hb(1.45, 0.08, 1.2, C.g, 1.25, 2.45, 1.5); /* kabin operator */
     o.pv = new THREE.Group(); g.add(o.pv); o.bk = null;
     o.s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), C.wire); g.add(o.s1); o.s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), C.wire); g.add(o.s2);
     o.sp = new THREE.Group(); g.add(o.sp);
@@ -5488,7 +5499,7 @@ function bmEff(gm, disp) { const B = bmCfg(), g = Math.max(gm, 0.05); let e = B.
 
 /* ---- 3D: boom mengikuti sudut ---- */
 applyBooms = function () {
-  if (!V3.cr || !V3.THREE) return; const THREE = V3.THREE, D = HULL.D, yP = D + 15.4, Lh = Math.hypot(CR.Lx, CR.Zs);
+  if (!V3.cr || !V3.THREE) return; const THREE = V3.THREE, D = HULL.D, yP = D + 16.3, Lh = Math.hypot(CR.Lx, CR.Zs); /* v151: engsel boom D+16,3 (GA) */
   V3.cr.forEach(c => { const az = bmAzE(c.i) * Math.PI / 180, park = bmParked(c.i), yT = park ? D + 13.4 : D + 18.4;
     const ux = Math.cos(az), uz = Math.sin(az), tx = c.cx + Lh * ux, tz = Lh * uz, dx = tx - c.cx, dy = yT - yP, dz = tz, len = Math.sqrt(dx * dx + dy * dy + dz * dz), key = len.toFixed(1);
     if (c.key !== key) { if (c.bk) c.pv.remove(c.bk); c.bk = mkBoom(THREE, len); c.pv.add(c.bk); c.key = key; }
@@ -11666,7 +11677,7 @@ function bm119Build() {
     const K = { i, bm, sd: sdQ, lane: sdQ * (QZ98 + lanes[i]), ph: 'wait', moves: [], placed: [], idx: 0, spr: mkSpr(), ropes: [] };
     if (bm === 'cc') { Object.assign(K, ccBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); for (let k = 0; k < 4; k++) K.ropes.push(cyl119(0.05, mat, B119.G)); }
     else if (bm === 'hmc') { Object.assign(K, hmcBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); K.ropes.push(cyl119(0.06, mat, B119.G), cyl119(0.06, mat, B119.G)); }
-    else { K.c = V3.cr[i]; K.Lb = Math.hypot(Math.hypot(CR.Lx, CR.Zs), 3.0); K.yP = HULL.D + 15.4; K.ropes.push(cyl119(0.05, mat, B119.G), cyl119(0.05, mat, B119.G)); }
+    else { K.c = V3.cr[i]; K.Lb = Math.hypot(Math.hypot(CR.Lx, CR.Zs), 3.0); K.yP = HULL.D + 16.3; K.ropes.push(cyl119(0.05, mat, B119.G), cyl119(0.05, mat, B119.G)); }
     /* slot sasaran crane ini */
     const reach = s => { if (bm === 'cc') return i === 0 ? s.x >= 62 : s.x < 62 && s.x > 14;
       const W = l2w98(s.x, s.y, s.z); if (bm === 'hmc') { const d = Math.hypot(W.x - K.g.position.x, W.z - K.g.position.z); return d > 14 && d < 45 && Math.abs(s.x - xs) <= Math.abs(s.x - [44, 88][i]) + 0.01; }
@@ -13880,5 +13891,17 @@ function pin150() { const nv = document.getElementById('nv113'); if (!nv || docu
 #kdp150{position:fixed;right:10px;z-index:9000;display:none;width:min(94vw,420px);max-height:70vh;overflow:auto;background:rgba(13,27,38,.96);color:#fff;border-radius:12px;padding:8px 10px;font:13px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)}#kdp150 .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#kdp150 .x{background:none;border:0;color:#fff;font-size:18px;cursor:pointer}#kdp150 .kr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:3px 0;border-top:1px solid rgba(255,255,255,.1)}#kdp150 .kr span{flex:1 1 160px;font-size:12px}#kdp150 .btn{padding:4px 8px;font-size:12px;border:0;border-radius:8px;background:#1F4E79;color:#fff;cursor:pointer}#kdp150 .btn[data-km=sep]{background:#2E7D5B}#kdp150 .kh{font-size:11px;opacity:.8}
 #kd150{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:4px}#kd150 .kh{font-size:12px;opacity:.9}#kd150 .kr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#kd150 .kr span{flex:1 1 180px;font-size:12px}#kd150 .kr .btn{padding:3px 8px;font-size:12px}`; document.head.appendChild(st); })();
 
+</script>
+<script>
+/* ====== v151: ship crane sesuai GA — silinder hidrolik (luffing) dari rumah crane ke bawah boom, kawat hoist dari puli puncak menara ke kepala boom ====== */
+function rig151(c) { const T = V3.THREE; if (!T || !c || !c.hg || !c.pv || !c.bk) return; const P = c.hg.parent; if (!P) return;
+  if (!c.cy151) { const C = crMats(T); c.cy151 = []; for (let k = 0; k < 2; k++) { const b = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 1, 14), C.w), r = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1, 10), C.steel); b.userData.lay = r.userData.lay = 'crane'; P.add(b); P.add(r); c.cy151.push([b, r]); } }
+  c.hg.updateMatrix(); c.pv.updateMatrix(); const L = c.bk.userData.len || 25, H = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(c.hg.matrix), B = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(c.pv.matrix);
+  [-0.45, 0.45].forEach((z, k) => { const a = H(1.3, 0.75, z), e = B(6.4, -0.9, z), d = e.clone().sub(a), Ld = d.length(), bl = Math.min(4.3, Ld * 0.6), m = a.clone().addScaledVector(d.normalize(), bl);
+    crLink(T, c.cy151[k][0], a, m); crLink(T, c.cy151[k][1], m.clone().addScaledVector(d, -0.3), e); c.cy151[k][0].visible = c.cy151[k][1].visible = c.hg.visible !== false; });
+  [[c.s1, -0.15], [c.s2, 0.15]].forEach(([m, z]) => { if (m) { crLink(T, m, H(0.15, 6.1, z), B(L + 0.3, 0.72, z)); m.visible = true; } }); }
+function rigAll151() { try { if (V3.cr) for (const c of V3.cr) rig151(c); } catch (e) { console.warn('v151 rig', e); } }
+{ const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); rigAll151(); }; }
+if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) { const r = _p.apply(this, arguments); try { if (K && K.c) rig151(K.c); } catch (e) {} return r; }; }
 </script>
 </body></html>
