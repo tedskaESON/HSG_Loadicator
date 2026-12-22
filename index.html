@@ -1286,7 +1286,7 @@ async function importExcel(file) {
     if (!BP) throw new Error('Sheet BAYPLAN tidak ditemukan.');
     const val = (ws, a) => { const c = ws && ws[a]; return c ? c.v : undefined; };
     const N = (ws, a, d) => { const v = val(ws, a); return typeof v === 'number' ? v : d; };
-    const ns = clone(S); ns.slots = {};
+    const ns = clone(S); ns.slots = {}; ns.meta = {}; ns.dests = []; impLepasLama(ns);
     for (const c of Object.keys(SLOT)) { const v = val(BP, c); if (v == null || v === '') continue; ns.slots[c] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : String(v).trim().toUpperCase(); }
     const d = val(BP, 'AK1'); ns.info.date = d instanceof Date ? d.toISOString().slice(0, 10) : (d ?? ns.info.date);
     const tm = val(BP, 'AG3'); ns.info.time = tm instanceof Date ? tm.toTimeString().slice(0, 5) : (typeof tm === 'number' ? new Date(Math.round(tm * 86400) * 1000).toISOString().slice(11, 16) : (tm ?? ns.info.time));
@@ -1308,7 +1308,7 @@ async function importExcel(file) {
       ns.params.gmMin = N(GM, 'M31', ns.params.gmMin);
     }
     if (DS) { const m = { fp: 'J13', fs: 'L13', ap: 'J14', as: 'L14', mp: 'J15', ms: 'L15', rho: 'G22' }; for (const k in m) ns.survey[k] = N(DS, m[k], ns.survey[k]); }
-    S = ns; refreshForms(); recompute();
+    ns.pod = ns.pod.filter(p => p.name.trim()); S = ns; podEnsure(); podSync(); refreshForms(); recompute();
     msg(`Impor selesai: ${Object.keys(S.slots).length} isian slot, ${nt} sounding tangki, dari “${file.name}”.`, 'ok');
   } catch (e) { msg('Gagal membaca file: ' + (e.message || e), 'bad'); }
 }
@@ -1676,7 +1676,10 @@ function importPlanner(wb, ws) {
   const inf = (a, k) => { const v = cv(a); if (v != null && String(v).trim()) ns.info[k] = String(v).replace(/^(VOY|DATE|POL|POD)\s*:\s*/i, '').trim(); };
   inf('A2', 'ship'); inf('J2', 'voy'); inf('V2', 'pol'); inf('AC2', 'route'); inf('AL1', 'rev');
   const dd = cv('P2'); if (typeof dd === 'string') { const m = dd.match(/(\d\d)\/(\d\d)\/(\d{4})/); if (m) ns.info.date = `${m[3]}-${m[2]}-${m[1]}`; }
-  S = ns; refreshForms(); recompute(); renderDestSum();
+  /* v152: hanya tujuan di berkas ini yang tinggal di tabel destinasi */
+  const oldPod = ns.pod || []; ns.pod = oldPod.filter(p => p.name && ns.dests.some(d => d.n === p.name)); impLepasLama(ns, oldPod);
+  try { pushHistory('Sebelum impor bayplan planner', true); } catch (e) {}
+  S = ns; podEnsure(); podSync(); refreshForms(); recompute(); renderDestSum(); save(); IMPS.planOk = true;
   const warn = leg.length && Object.keys(ns.meta).some(k => ns.meta[k].d) ? '' : ' Warna tujuan tidak terbaca dari file ini: tandai manual dengan “Mode tandai”, atau simpan file sebagai .xlsx.';
   msg(`Impor bayplan planner: ${n} sel terisi, ${miss} tak cocok.${warn} Sounding tangki dan data lain tidak ada di file ini.`, 'ok');
 }
@@ -1684,7 +1687,7 @@ const _importExcel = importExcel; importExcel = async function (file) {
   try {
     if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true, cellStyles: true });
-    const nm = wb.SheetNames.find(k => /BAY\s*PLAN\s+TTV|BAY\s+PLAN/i.test(k) && !/^BAYPLAN$/i.test(k.trim()) && wb.Sheets[k]['A2']);
+    const nm = impUrutSheet(wb).find(k => /BAY\s*PLAN\s+TTV|BAY\s+PLAN/i.test(k) && !/^BAYPLAN$/i.test(k.trim()) && wb.Sheets[k]['A2']);
     if (nm && !wb.Sheets['BAYPLAN']) { msg('Membaca bayplan planner…'); importPlanner(wb, wb.Sheets[nm]); return; }
   } catch (e) { msg('Gagal membaca file: ' + (e.message || e), 'bad'); return; }
   return _importExcel(file);
@@ -3842,6 +3845,20 @@ function impSite() {
   for (const b of DATA.bays) { site[b.name] = { cells: {} }; for (const t of b.tiers) site[b.name].cells[t.tier] = Object.fromEntries(t.cells.map(c => [c[1], c[0]])); }
   return (IMPS.site = site);
 }
+/* v152: impor hanya memakai data dari berkas yang dipilih; sisa voyage / pelabuhan lama tidak ikut */
+function impTersembunyi(wb, n) { const i = wb.SheetNames.indexOf(n), a = wb.Workbook && wb.Workbook.Sheets; return !!(a && a[i] && a[i].Hidden); }
+function impUrutSheet(wb) { return [...wb.SheetNames].sort((a, b) => impTersembunyi(wb, a) - impTersembunyi(wb, b)); }
+/* pelabuhan sama walau satu ditulis kode dan satu nama (BPP = BALIKPAPAN) */
+function impSamaPort(a, b) {
+  const base = window.podBase || (x => String(x || '').trim().toUpperCase()); a = base(a); b = base(b);
+  return a === b || (!!a && !!b && (pCode(a) === b || pCode(b) === a));
+}
+/* lepas muatan khusus dan saringan rute milik tabel destinasi lama; baris yang masih dipakai (oldPod) dipindah ke nomor barisnya yang baru */
+function impLepasLama(ns, oldPod) {
+  if (ns.kh && Array.isArray(ns.kh.rows)) ns.kh.rows = !oldPod ? [] : ns.kh.rows.map(r => ({ ...r, pi: ns.pod.indexOf(oldPod[r.pi]) })).filter(r => r.pi >= 0);
+  if (ns.bpv && Array.isArray(ns.bpv.rt)) ns.bpv.rt = [];
+  if (typeof mk !== 'undefined' && mk.dest && !(ns.dests || []).some(d => d.n === mk.dest)) mk.dest = null;
+}
 function impRgb(ws, r, c) {
   try { const cell = ws[XLSX.utils.encode_cell({ r, c })], s = cell && cell.s, f = s && (s.fgColor || s.bgColor), x = f && f.rgb; if (!x) return null; const h = String(x).slice(-6).toUpperCase(); return /^[0-9A-F]{6}$/.test(h) && h !== 'FFFFFF' && h !== '000000' ? h : null; } catch (e) { return null; }
 }
@@ -3859,7 +3876,7 @@ function impCandidates() {
     let lab = 0; for (const k in ws) { if (k[0] === '!') continue; const v = ws[k].v; if (typeof v === 'string' && IMP.bayOf(v)) { if (++lab >= 3) break; } }
     if (lab >= 3) { const r = impRun(n); if (r.score >= 2) out.push(r); }
   }
-  return out.sort((a, b) => b.score - a.score || b.matched.length - a.matched.length);
+  return out.sort((a, b) => impTersembunyi(IMPS.wb, a.name) - impTersembunyi(IMPS.wb, b.name) || b.score - a.score || b.matched.length - a.matched.length);
 }
 
 /* sounding tangki: dicocokkan lewat NAMA tangki (tidak bergantung nomor baris) */
@@ -3909,9 +3926,20 @@ function impOthersApply(ns) {
   if (DS) { const m = { fp: 'J13', fs: 'L13', ap: 'J14', as: 'L14', mp: 'J15', ms: 'L15', rho: 'G22' }; let c = 0; for (const k in m) { const v = N(DS, m[k], null); if (v != null && v > 0) { ns.survey[k] = v; c++; } } if (c) out.push('draft survey'); }
   return out;
 }
-function impDests(res) {
-  const man = res.manifest, names = [], legend = [];
-  if (man) for (const r of man.rows) { if (!r.name || names.find(x => x.n === r.name)) continue; names.push({ n: r.name, c: r.color ? '#' + r.color : null }); if (r.color) legend.push({ n: r.name, rgb: IMP.hex2(r.color) }); }
+const impManN = r => ['f20', 'f40', 'frf', 'e20', 'e40'].reduce((a, k) => a + (+r[k] || 0), 0);
+/* baris tabel DESTINATION yang benar-benar dipakai: ada jumlah box, atau warnanya dipakai sel muatan. Nama kembar dijumlahkan. */
+function impManRows(res) {
+  if (res.manRows) return res.manRows; const all = (res.manifest && res.manifest.rows || []).filter(r => r.name), out = [];
+  if (!all.length) return (res.manRows = []);
+  const of = impDestsOf(res, all).of, used = new Set(res.matched.filter(m => typeof m.v === 'number').map(m => of(m)));
+  const live = all.filter(r => impManN(r) > 0 || used.has(r.name)); res.manSkip = live.length ? all.filter(r => !live.includes(r)).map(r => r.name) : [];
+  for (const r of live.length ? live : all) { const q = out.find(x => x.name === r.name); if (q) for (const k of ['f20', 'f40', 'frf', 'e20', 'e40']) q[k] += r[k]; else out.push({ ...r }); }
+  return (res.manRows = out);
+}
+function impDests(res) { return impDestsOf(res, impManRows(res)); }
+function impDestsOf(res, rows) {
+  const names = [], legend = [];
+  for (const r of rows) { if (!r.name || names.find(x => x.n === r.name)) continue; names.push({ n: r.name, c: r.color ? '#' + r.color : null }); if (r.color) legend.push({ n: r.name, rgb: IMP.hex2(r.color) }); }
   const single = names.length === 1 ? names[0].n : null;
   const of = m => {
     let d = null;
@@ -3935,10 +3963,12 @@ function impBuildHtml(res, cand) {
   const rowsBay = res.perBay.map(p => `<tr><td>${p.bay}</td><td class="r">${p.deckBox}</td><td class="r">${impFmtN(p.deckTon, 1)}</td><td class="r">${p.holdBox}</td><td class="r">${impFmtN(p.holdTon, 1)}</td></tr>`).join('');
   const side = [...new Set(res.blocks.map(b => b.side))].join(', ');
   const un = res.unmatched.slice(0, 30).map(u => `<li>BAY ${u.bay}, tier ${u.tier}, row ${u.code.replace('O', '')}, sel ${u.at}: <b>${esc(u.v != null ? u.v : u.note)}</b> <span class="muted">(${u.reason})</span></li>`).join('');
-  const dm = impDests(res);
+  const dm = impDests(res), mrows = impManRows(res), lama = (S.pod || []).filter(p => p.name && !mrows.some(r => r.name === p.name)).map(p => p.name);
+  if (res.manSkip && res.manSkip.length) chk.push(['info', `Tujuan ${res.manSkip.map(esc).join(', ')} di tabel DESTINATION berisi 0 box dan tidak dipakai sel, jadi dilewati.`]);
+  if (dm.colored) { const pk = new Set(res.matched.filter(m => typeof m.v === 'number').map(m => dm.of(m))), sepi = pk.size && ![...pk].every(x => !x) ? mrows.filter(r => !pk.has(r.name)).map(r => r.name) : []; if (sepi.length) chk.push(['warn', `Tujuan ${sepi.map(esc).join(', ')} punya jumlah box di tabel DESTINATION tetapi tidak ada selnya di bayplan. Bisa jadi sisa voyage lama di dalam berkas Excel ini; periksa berkasnya.`]); }
   const optRow = (id, on, dis, txt) => `<label class="imo${dis ? ' off' : ''}"><input type="checkbox" id="${id}"${on && (!dis || id === 'imoCargo') ? ' checked' : ''}${dis ? ' disabled' : ''}> ${txt}</label>`;
   const infoTxt = Object.keys(res.meta).length ? Object.entries(res.meta).map(([k, v]) => `${k}: ${esc(v)}`).join(' · ') : '';
-  const cands = IMPS.cands.length > 1 ? `<label class="fl">Sheet yang berisi bayplan<select id="impSheet" class="cell">${IMPS.cands.map(c => `<option value="${esc(c.name)}"${c.name === res.name ? ' selected' : ''}>${esc(c.name)} (${c.blocks.length} bay, ${c.box} box)</option>`).join('')}</select></label>` : `<div class="muted" style="font-size:12px">Sheet: <b>${esc(res.name)}</b></div>`;
+  const cands = IMPS.cands.length > 1 ? `<label class="fl">Sheet yang berisi bayplan<select id="impSheet" class="cell">${IMPS.cands.map(c => `<option value="${esc(c.name)}"${c.name === res.name ? ' selected' : ''}>${esc(c.name)}${impTersembunyi(IMPS.wb, c.name) ? ' [tersembunyi]' : ''} (${c.blocks.length} bay, ${c.box} box)</option>`).join('')}</select></label>` : `<div class="muted" style="font-size:12px">Sheet: <b>${esc(res.name)}</b></div>`;
   return `<h3>Hasil analisis berkas Excel</h3><div class="muted" style="font-size:12px;margin-bottom:6px">${esc(IMPS.file ? IMPS.file.name : '')}</div>${cands}
   <div class="imk"><div><b>${res.blocks.length}</b><span>bay terbaca</span></div><div><b>${res.matched.filter(m => typeof m.v === 'number').length}</b><span>sel muatan</span></div><div><b>${res.box}</b><span>box</span></div><div><b>${impFmtN(res.ton, 1)}</b><span>ton</span></div></div>
   <div class="imc">${chk.map(([k, t]) => `<div class="im-${k}"><i>${icon[k]}</i><span>${t}</span></div>`).join('')}</div>
@@ -3948,7 +3978,8 @@ function impBuildHtml(res, cand) {
   <fieldset class="imf"><legend>Yang diimpor</legend>
   ${optRow('imoCargo', true, true, `Muatan bayplan (${res.matched.length} sel, mengganti isian sekarang)`)}
   ${optRow('imoDest', true, !dm.names.length, `Tujuan dan warna${dm.names.length ? ': ' + dm.names.map(x => esc(x.n)).join(', ') + (dm.colored ? ' (warna dibaca dari sel)' : dm.single ? ' (satu tujuan: semua sel diberi tujuan ini)' : ' (warna tidak terbaca, tandai manual)') : ' (tidak ditemukan)'}`)}
-  ${optRow('imoMan', true, !(man && man.rows.length), `Tabel manifest (DESTINATION)${man ? `: ${man.rows.length} baris` : ' (tidak ditemukan)'}`)}
+  ${optRow('imoMan', true, !mrows.length, `Tabel manifest (DESTINATION)${mrows.length ? `: ${mrows.length} baris` : ' (tidak ditemukan)'}`)}
+  ${lama.length ? optRow('imoClr', true, false, `<b>Hapus tujuan lama yang tidak ada di berkas ini</b>: ${lama.map(esc).join(', ')}`) : ''}
   ${optRow('imoInfo', true, !infoTxt, `Informasi pelayaran${infoTxt ? ': ' + infoTxt : ' (tidak ditemukan)'}`)}
   ${optRow('imoTank', true, !ts, `Sounding tangki${ts ? `: ${ts.cnt} tangki cocok lewat nama (sheet ${esc(ts.name)})` : ' (tidak ditemukan)'}`)}
   ${optRow('imoOth', true, !IMPS.hasOth, 'Berat tetap (GM_CAL) dan draft survey')}
@@ -3963,18 +3994,20 @@ function impShow(name) {
   d.querySelector('#impNo').onclick = fclose;
   d.querySelector('#impGo').onclick = () => {
     const o = {}; for (const k of ['Dest', 'Man', 'Info', 'Tank', 'Oth']) { const el = d.querySelector('#imo' + k); o[k.toLowerCase()] = !!(el && el.checked); }
+    const cl = d.querySelector('#imoClr'); o.clr = !cl || cl.checked;
     fclose(); impApply(res, o);
   };
 }
 function impApply(res, o) {
   try { pushHistory('Sebelum impor Excel: ' + (IMPS.file ? IMPS.file.name : ''), true); } catch (e) {}
-  const ns = clone(S); ns.slots = {}; ns.meta = {}; const dm = impDests(res); const parts = [];
+  const ns = clone(S); ns.slots = {}; ns.meta = {}; const dm = impDests(res), mrows = impManRows(res); const parts = [];
+  if (o.clr !== false) { ns.pod = []; ns.dests = []; impLepasLama(ns); }
   for (const m of res.matched) {
     if (m.v != null) ns.slots[m.a] = m.v;
     const mt = {}; const d = o.dest ? dm.of(m) : null; if (d && m.v != null) mt.d = d; if (m.note) mt.t = m.note; if (mt.d || mt.t) ns.meta[m.a] = mt;
   }
-  if (o.dest && dm.names.length) { ns.dests = dm.names.map((x, i) => ({ n: x.n, c: x.c || PAL_C[i % PAL_C.length] })); parts.push('tujuan ' + dm.names.map(x => x.n).join(', ')); }
-  if (o.man && res.manifest && res.manifest.rows.length) { ns.pod = res.manifest.rows.slice(0, 8).map(r => ({ name: r.name, org: '', f20: r.f20, f40: r.f40, frf: r.frf, frf40: 0, e20: r.e20, e40: r.e40 })); parts.push('manifest'); }
+  if (o.dest && dm.names.length) { const sisa = (ns.dests || []).filter(d => !dm.names.some(x => x.n === d.n)); ns.dests = dm.names.map((x, i) => ({ n: x.n, c: x.c || PAL_C[i % PAL_C.length] })).concat(sisa); parts.push('tujuan ' + dm.names.map(x => x.n).join(', ')); }
+  if (o.man && mrows.length) { const sisa = (ns.pod || []).filter(p => p.name && !mrows.some(r => r.name === p.name)); ns.pod = mrows.map(r => ({ name: r.name, org: '', f20: r.f20, f40: r.f40, frf: r.frf, frf40: 0, e20: r.e20, e40: r.e40 })).concat(sisa).slice(0, 8); parts.push('manifest'); }
   if (o.info) { const mt = res.meta; for (const k of ['ship', 'voy', 'date', 'rev', 'pol', 'route']) if (mt[k]) ns.info[k] = mt[k]; parts.push('info pelayaran'); }
   if (o.tank && IMPS.tank) { const n = impTanksApply(ns, IMPS.tank); parts.push(n + ' tangki'); }
   if (o.oth) parts.push(...impOthersApply(ns));
@@ -3991,7 +4024,7 @@ importExcel = async function (file) {
     wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true, cellStyles: true });
   } catch (e) { msg('Gagal membaca file: ' + (e.message || e), 'bad'); return; }
   try {
-    const nmP = wb.SheetNames.find(k => /BAY\s*PLAN\s+TTV|BAY\s+PLAN/i.test(k) && !/^BAYPLAN$/i.test(k.trim()) && wb.Sheets[k]['A2']);
+    const nmP = impUrutSheet(wb).find(k => /BAY\s*PLAN\s+TTV|BAY\s+PLAN/i.test(k) && !/^BAYPLAN$/i.test(k.trim()) && wb.Sheets[k]['A2']);
     if (nmP && !wb.Sheets['BAYPLAN']) { msg('Membaca bayplan planner…'); importPlanner(wb, wb.Sheets[nmP]); return; }
     IMPS.wb = wb; IMPS.file = file; IMPS.per = {}; IMPS.tank = impTankScan();
     IMPS.hasOth = !!(wb.Sheets['GM_CAL'] || wb.Sheets['Draft Survey']);
@@ -4766,57 +4799,117 @@ IMP.parseLoadingList = function (g, name) {
   if (hr < 0) return null;
   const meta = {}, lab = (re, key) => { for (let r = 0; r < hr; r++) { const row = g[r] || []; for (let c = 0; c < row.length; c++) if (re.test(nm(row[c]))) { for (let k = c + 1; k < Math.min(row.length, c + 5); k++) { const v = row[k]; if (v != null && String(v).trim() && !/^[:=]$/.test(String(v).trim())) { meta[key] = String(v).replace(/^[\s']+/, '').trim().toUpperCase(); return; } } } } };
   lab(/^PORT OF LOAD(ING)?$/, 'pol'); lab(/^PORT OF DISCH(ARGE|ARGING)?$/, 'pod'); lab(/^VESSEL$/, 'ves'); lab(/^VOY(AGE)?$/, 'voy'); lab(/^(TGL|DATE)$/, 'date');
-  const R = { sheet: name, pol: meta.pol || '', pod: meta.pod || String(name).toUpperCase(), voy: meta.voy || '', date: meta.date || '', f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0, kg: 0, deck: 0, hold: 0, n: 0 }; let sect = '';
+  const R = { sheet: name, pol: meta.pol || '', pod: meta.pod || String(name).toUpperCase(), voy: meta.voy || '', date: meta.date || '', f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0, kg: 0, deck: 0, hold: 0, n: 0, items: [] }; let sect = '';
   for (let r = hr + 1; r < g.length; r++) {
     const row = g[r] || [], cv = row[col.c], cs = typeof cv === 'string' ? cv.trim().toUpperCase() : '';
     if (/^ON\s*DECK$/.test(cs)) { sect = 'D'; continue; } if (/^(IN\s*HOLD|UNDER\s*DECK)$/.test(cs)) { sect = 'H'; continue; }
     if (!/^[A-Z]{4}\s*\d{6,7}\s*\d?$/.test(cs)) continue;
     const sz = String(row[col.s] == null ? '' : row[col.s]).toUpperCase(), mm = sz.match(/(\d\d)/), ft = mm ? +mm[1] : 20, is40 = ft >= 40, rf = /RF|RH|REEF/.test(sz);
     const kg = +row[col.w] || 0, kt = col.k >= 0 ? String(row[col.k] || '').toUpperCase() : '', empty = /EMPTY|MTY|KOSONG/.test(kt) || (!/FULL/.test(kt) && kg > 0 && kg <= (is40 ? 4600 : 2800));
-    if (empty) { if (is40) R.e40++; else R.e20++; } else if (rf) { if (is40) R.frf40++; else R.frf++; } else if (is40) R.f40++; else R.f20++;
-    R.kg += kg; R.n++; if (sect === 'D') R.deck++; else if (sect === 'H') R.hold++;
+    R.items.push({ id: cs.replace(/\s+/g, ''), k: empty ? (is40 ? 'e40' : 'e20') : rf ? (is40 ? 'frf40' : 'frf') : is40 ? 'f40' : 'f20', kg, sect });
   }
-  return R.n ? R : null;
+  return R.items.length ? llHitung(R, new Set()) : null;
 };
-IMP.readLoadingLists = function (wb) {
-  const out = []; for (const n of wb.SheetNames) { const ws = wb.Sheets[n]; if (!ws || !ws['!ref']) continue; const rg = XLSX.utils.decode_range(ws['!ref']); if (rg.e.r > 3000 || rg.e.c > 60) continue; const r = IMP.parseLoadingList(IMP.sheetGrid(ws), n); if (r) out.push(r); } return out;
+/* v152: hitung ulang satu daftar; nomor kontainer yang sudah ada di 'seen' (daftar lain / baris kembar) tidak dihitung lagi */
+function llHitung(x, seen) {
+  const R = { ...x, f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0, kg: 0, deck: 0, hold: 0, n: 0, dup: 0 };
+  for (const q of x.items) { if (seen.has(q.id)) { R.dup++; continue; } seen.add(q.id); R[q.k]++; R.kg += q.kg; R.n++; if (q.sect === 'D') R.deck++; else if (q.sect === 'H') R.hold++; }
+  return R;
+}
+function llTgl(v) {
+  const t = String(v || ''), m = t.match(/(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})/); if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+  const d = Date.parse(t); return isFinite(d) ? d : 0;
+}
+/* tandai daftar yang tampaknya arsip: sheet tersembunyi, voyage/tanggal lain dari daftar terbaru, atau salinan daftar lain */
+/* nomor voyage: "VOY.017/2026" -> "17" */
+function llVoy(v) { const m = String(v || '').match(/\d+/); return m ? String(+m[0]) : ''; }
+/* voyage berkas: dari kepala sheet bayplan yang tampak, kalau tidak ada dari nama berkas */
+function llVoyBerkas(wb, nama) {
+  for (const n of impUrutSheet(wb)) { if (!/BAY\s*PLAN/i.test(n) || /^LLP/i.test(n) || impTersembunyi(wb, n)) continue; const g = IMP.sheetGrid(wb.Sheets[n]); let v = llVoy(IMP.readMeta(g).voy);
+    if (!v) for (const row of g.slice(0, 6)) for (const c of row || []) { const m = typeof c === 'string' && c.match(/\bVOY(?:AGE)?\b[\s.:_-]*(\d+)/i); if (m && !v) v = llVoy(m[1]); }
+    if (v) return v; }
+  const m = String(nama || '').match(/VOY(?:AGE)?[\s.:_-]*(\d+)/i); return m ? llVoy(m[1]) : '';
+}
+function llTandai(lls, voy) {
+  let vis = lls.some(x => !x.hidden) ? lls.filter(x => !x.hidden) : lls; const vy = x => llVoy(x.voy), pas = voy ? vis.filter(x => vy(x) === voy) : []; if (pas.length) vis = pas;
+  const ref = vis.reduce((a, b) => (llTgl(b.date) > llTgl(a.date) ? b : a)), rt = llTgl(ref.date), seen = new Set();
+  for (const x of vis.includes(ref) ? [ref, ...lls.filter(q => q !== ref)] : lls) {
+    const t = llTgl(x.date); x.why = '';
+    if (voy && vy(x) && vy(x) !== voy) x.why = 'voyage lain (' + x.voy + '), berkas ini voyage ' + voy;
+    else if (x.hidden && lls.some(q => !q.hidden)) x.why = 'sheet tersembunyi';
+    else if (!voy && vy(x) && vy(ref) && vy(x) !== vy(ref)) x.why = 'voyage lain (' + x.voy + ')';
+    else if (t && rt && rt - t > 30 * 864e5) x.why = 'tanggal lama (' + x.date + ')';
+    else if (x.items.every(q => seen.has(q.id))) x.why = 'salinan daftar lain';
+    x.on = !x.why; if (x.on) x.items.forEach(q => seen.add(q.id));
+  }
+  return lls;
+}
+IMP.readLoadingLists = function (wb, nama) {
+  const out = []; for (const n of wb.SheetNames) { const ws = wb.Sheets[n]; if (!ws || !ws['!ref']) continue; const rg = XLSX.utils.decode_range(ws['!ref']); if (rg.e.r > 3000 || rg.e.c > 60) continue; const r = IMP.parseLoadingList(IMP.sheetGrid(ws), n); if (r) { r.hidden = impTersembunyi(wb, n); out.push(r); } } return out.length ? llTandai(out, llVoyBerkas(wb, nama)) : out;
 };
 const llTeu = x => x.f20 + x.frf + x.e20 + 2 * (x.f40 + x.frf40 + x.e40);
-function llApply(lls, mode) {
-  try { pushHistory('Sebelum impor manifest', true); } catch (e) {}
-  const ns = clone(S); let rows = lls.map(x => ({ name: x.pod, org: x.pol, f20: x.f20, f40: x.f40, frf: x.frf, frf40: x.frf40, e20: x.e20, e40: x.e40 }));
-  if (mode === 'add') rows = (ns.pod || []).filter(p => p.name || podBox(p)).concat(rows);
-  const mg = {}; for (const r of rows) { const k = (r.org || '') + '|' + (r.name || ''); const q = mg[k] || (mg[k] = { name: r.name, org: r.org, f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0 }); for (const f of ['f20', 'f40', 'frf', 'frf40', 'e20', 'e40']) q[f] += +r[f] || 0; }
-  const all = Object.values(mg); ns.pod = all.slice(0, 8); S = ns; podEnsure(); podSync(); refreshForms(); recompute(); try { renderDestSum(); } catch (e) {} save();
-  msg(`Manifest diimpor: ${ns.pod.filter(p => p.name).length} tujuan, ${all.slice(0, 8).reduce((s, x) => s + x.f20 + x.f40 + x.frf + x.frf40 + x.e20 + x.e40, 0)} box.${all.length > 8 ? ' Hanya 8 baris pertama yang muat.' : ''} Bisa dikembalikan lewat tab Data, Riwayat.`, 'ok');
+/* opt.both: bayplan dari berkas yang sama baru saja dimuat; opt.clrBay: kosongkan sel bayplan lama */
+function llApply(lls, mode, opt = {}) {
+  if (!opt.both) try { pushHistory('Sebelum impor manifest', true); } catch (e) {}
+  const F6 = ['f20', 'f40', 'frf', 'frf40', 'e20', 'e40'], ns = clone(S), old = (ns.pod || []).filter(p => p.name || F6.some(k => +p[k] > 0));
+  let rows = lls.map(x => ({ name: x.pod, org: x.pol, f20: x.f20, f40: x.f40, frf: x.frf, frf40: x.frf40, e20: x.e20, e40: x.e40 }));
+  if (mode === 'add' && !opt.both) rows = old.concat(rows);
+  const all = [];
+  for (const r of rows) { let q = all.find(x => impSamaPort(x.name, r.name) && impSamaPort(x.org, r.org)); if (!q) all.push(q = { name: r.name, org: r.org || '', f20: 0, f40: 0, frf: 0, frf40: 0, e20: 0, e40: 0 }); for (const f of F6) q[f] += +r[f] || 0; }
+  if (opt.both) for (const p of old) if (p.name && !all.some(x => impSamaPort(x.name, p.name))) all.push(p); /* tujuan di bayplan berkas ini yang tidak punya loading list */
+  ns.pod = all.slice(0, 8);
+  if (mode !== 'add' || opt.both) {
+    if (opt.clrBay) { ns.slots = {}; ns.meta = {}; }
+    /* tanda tujuan di sel disamakan dengan nama di daftar; tujuan yang tidak ada di berkas dilepas */
+    const ke = n => { const p = ns.pod.find(x => x.name === n) || ns.pod.find(x => impSamaPort(x.name, n)); return p ? p.name : null; }, warna = {};
+    for (const d of ns.dests || []) { const n = ke(d.n); if (n && !warna[n]) warna[n] = d.c; }
+    for (const k of Object.keys(ns.meta || {})) { const m = ns.meta[k]; if (!m.d) continue; const n = ke(m.d); if (n) m.d = n; else { delete m.d; if (!Object.keys(m).length) delete ns.meta[k]; } }
+    ns.dests = []; for (const p of ns.pod) if (p.name && !ns.dests.some(d => d.n === p.name)) { const pakai = [...Object.values(warna), ...ns.dests.map(d => d.c)]; ns.dests.push({ n: p.name, c: warna[p.name] || PAL_C.find(c => !pakai.includes(c)) || PAL_C[ns.dests.length % PAL_C.length] }); }
+    impLepasLama(ns);
+  }
+  S = ns; podEnsure(); podSync(); try { if (window.podNormalize && podNormalize()) podSync(); } catch (e) {}
+  refreshForms(); recompute(); try { renderDestSum(); } catch (e) {} save();
+  msg(`Manifest diimpor: ${ns.pod.filter(p => p.name).length} tujuan, ${all.slice(0, 8).reduce((t, x) => t + F6.reduce((u, k) => u + (+x[k] || 0), 0), 0)} box.${all.length > 8 ? ' Hanya 8 baris pertama yang muat.' : ''} Bisa dikembalikan lewat tab Data, Riwayat.`, 'ok');
 }
 function llDialog(wb, lls, file, hasBay) {
   const ton = x => (x.kg / 1000).toFixed(1), td = v => `<td class="n">${v}</td>`;
   const yr = v => { const m = String(v || '').match(/(19|20)\d\d/); return m ? +m[0] : 0; }, curY = yr(S.info && S.info.date) || new Date().getFullYear();
   const old = lls.filter(x => yr(x.date) && yr(x.date) !== curY), srcs = lls.map(x => `<li>Sheet <b>${esc(x.sheet)}</b>: voyage ${esc(x.voy || '–')}, tanggal ${esc(x.date || '–')}, ${esc(x.pol || '–')} → ${esc(x.pod)}</li>`).join('');
   const warn = (old.length ? `<div class="fwarn"><b>Periksa dulu:</b> tanggal daftar ini ${esc(old.map(x => x.date).filter((v, i, a) => a.indexOf(v) === i).join(', '))}, berbeda dengan tahun voyage aktif (${curY}). Bisa jadi ini sisa daftar lama. Kalau bukan daftar voyage ini, pilih "Bayplan saja" atau Batal.</div>` : '') + `<ul class="muted" style="font-size:12px;margin:6px 0 8px 16px">${srcs}</ul>`;
-  const d = fdlg(`<h3>Manifest (Loading List) terbaca</h3><p class="muted" style="font-size:12.5px">Ditemukan ${lls.length} daftar kontainer. Tiap daftar menjadi satu baris tabel manifest, dihitung dari nomor kontainer, ukuran, dan berat. Kontainer dianggap kosong bila keterangannya EMPTY atau beratnya di bawah 2,8 t (20') / 4,6 t (40').</p>${warn}
-  <div class="scroll"><table class="imt"><thead><tr><th>Asal</th><th>Tujuan</th><th>Full 20'</th><th>Full 40'</th><th>RF 20'</th><th>RF 40'</th><th>Kosong 20'</th><th>Kosong 40'</th><th>Box</th><th>TEU</th><th>Ton</th><th>Dek / Palka</th></tr></thead><tbody>${lls.map(x => `<tr><td>${esc(x.pol || '–')}</td><td><b>${esc(x.pod)}</b></td>${td(x.f20)}${td(x.f40)}${td(x.frf)}${td(x.frf40)}${td(x.e20)}${td(x.e40)}${td(x.n)}${td(llTeu(x))}${td(ton(x))}${td(x.deck + ' / ' + x.hold)}</tr>`).join('')}<tr class="tt"><td colspan="2">TOTAL</td>${['f20', 'f40', 'frf', 'frf40', 'e20', 'e40', 'n'].map(k => td(lls.reduce((s, x) => s + x[k], 0))).join('')}${td(lls.reduce((s, x) => s + llTeu(x), 0))}${td((lls.reduce((s, x) => s + x.kg, 0) / 1000).toFixed(1))}<td></td></tr></tbody></table></div>
-  <div class="row" style="gap:14px;margin:8px 0;flex-wrap:wrap"><label><input type="radio" name="llm" value="rep" checked> Ganti seluruh isi tabel manifest</label><label><input type="radio" name="llm" value="add"> Tambahkan ke tabel yang ada</label></div>
-  ${lls.length > 8 ? '<div class="muted" style="color:var(--bad)">Tabel manifest hanya punya 8 baris, sisanya tidak ikut.</div>' : ''}
+  const isi = Object.keys(S.slots || {}).length, asing = [...new Set(Object.keys(S.slots || {}).map(k => ((S.meta || {})[k] || {}).d).filter(Boolean))].filter(n => !lls.some(x => x.on && impSamaPort(x.pod, n)));
+  const d = fdlg(`<h3>Manifest (Loading List) terbaca</h3><p class="muted" style="font-size:12.5px">Ditemukan ${lls.length} daftar kontainer di berkas ini. <b>Hanya daftar yang dicentang yang masuk</b>, masing-masing menjadi satu baris tabel destinasi. Nomor kontainer yang sama hanya dihitung sekali. Kontainer dianggap kosong bila keterangannya EMPTY atau beratnya di bawah 2,8 t (20') / 4,6 t (40').</p>${warn}
+  <div class="scroll"><table class="imt"><thead><tr><th>Pakai</th><th>Asal</th><th>Tujuan</th><th>Full 20'</th><th>Full 40'</th><th>RF 20'</th><th>RF 40'</th><th>Kosong 20'</th><th>Kosong 40'</th><th>Box</th><th>TEU</th><th>Ton</th><th>Dek / Palka</th></tr></thead><tbody id="llBody"></tbody></table></div>
+  <div class="row" style="gap:14px;margin:8px 0;flex-wrap:wrap"><label><input type="radio" name="llm" value="rep" checked> Ganti seluruh isi tabel destinasi (hanya data berkas ini)</label><label><input type="radio" name="llm" value="add"> Tambahkan ke tabel yang ada</label></div>
+  ${isi ? `<label class="imo" id="llClrL"><input type="checkbox" id="llClr"${asing.length ? ' checked' : ''}> Kosongkan juga ${isi} sel Bayplan lama${asing.length ? ` (berisi tujuan yang tidak ada di berkas ini: ${asing.map(esc).join(', ')})` : ''}</label>` : ''}
   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="llGo">Impor manifest</button>${hasBay ? '<button class="btn" id="llBoth">Impor bayplan dan manifest</button><button class="btn" id="llBay">Bayplan saja</button>' : ''}<button class="btn" id="llNo">Batal</button></div>
   <div class="muted" style="font-size:11.5px;margin-top:6px">Isian sekarang otomatis masuk Riwayat sebelum diganti.</div>`, true);
-  const mode = () => (d.querySelector('input[name=llm]:checked') || {}).value || 'rep';
+  const mode = () => (d.querySelector('input[name=llm]:checked') || {}).value || 'rep', btns = ['#llGo', '#llBoth'].map(q => d.querySelector(q)).filter(Boolean);
+  let pilih = [];
+  const gambar = () => {
+    const seen = new Set(), K = ['f20', 'f40', 'frf', 'frf40', 'e20', 'e40']; pilih = [];
+    d.querySelector('#llBody').innerHTML = lls.map((x, i) => { const y = x.on ? llHitung(x, seen) : x; if (x.on && y.n) pilih.push(y);
+      return `<tr${x.on ? '' : ' style="opacity:.55"'}><td><input type="checkbox" data-ll="${i}"${x.on ? ' checked' : ''} aria-label="Pakai daftar ${esc(x.sheet)}"></td><td>${esc(x.pol || '–')}</td><td><b>${esc(x.pod)}</b><div class="muted" style="font-size:11px">${esc(x.sheet)}${x.why ? ' · ' + esc(x.why) : ''}${x.on && y.dup ? ` · ${y.dup} nomor kembar dilewati` : ''}</div></td>${K.map(k => td(y[k])).join('')}${td(y.n)}${td(llTeu(y))}${td(ton(y))}${td(y.deck + ' / ' + y.hold)}</tr>`; }).join('')
+      + `<tr class="tt"><td colspan="3">TOTAL yang dipakai</td>${[...K, 'n'].map(k => td(pilih.reduce((t, x) => t + x[k], 0))).join('')}${td(pilih.reduce((t, x) => t + llTeu(x), 0))}${td((pilih.reduce((t, x) => t + x.kg, 0) / 1000).toFixed(1))}<td></td></tr>`;
+    btns.forEach(b => { b.disabled = !pilih.length; });
+    d.querySelectorAll('[data-ll]').forEach(c => { c.onchange = () => { lls[+c.dataset.ll].on = c.checked; gambar(); }; });
+  };
+  gambar(); if (!pilih.length) { const u = d.querySelector('#llBay'); if (u) { u.classList.add('pri'); btns[0].classList.remove('pri'); } }
+  const clrL = d.querySelector('#llClrL'); if (clrL) d.querySelectorAll('input[name=llm]').forEach(r => { r.onchange = () => { clrL.hidden = mode() === 'add'; }; });
   d.querySelector('#llNo').onclick = fclose;
-  d.querySelector('#llGo').onclick = () => { const m = mode(); fclose(); llApply(lls, m); };
+  d.querySelector('#llGo').onclick = () => { const m = mode(), c = d.querySelector('#llClr'), p = pilih; fclose(); llApply(p, m, { clrBay: !!(c && c.checked) }); };
   const b1 = d.querySelector('#llBoth'), b2 = d.querySelector('#llBay');
-  if (b1) b1.onclick = async () => { const m = mode(); fclose(); IMPS.llPending = { lls, mode: m }; await _imp34(file); if (!document.querySelector('#fdlg .imp') && IMPS.llPending) { const p = IMPS.llPending; IMPS.llPending = null; llApply(p.lls, p.mode); } };
+  if (b1) b1.onclick = async () => { const p = pilih; fclose(); IMPS.llPending = { lls: p }; IMPS.planOk = false; await _imp34(file); if (!document.querySelector('#fdlg .imp') && IMPS.llPending) { IMPS.llPending = null; llApply(p, 'rep', { both: IMPS.planOk }); } };
   if (b2) b2.onclick = async () => { fclose(); IMPS.llPending = null; await _imp34(file); };
 }
 const _imp34 = importExcel;
 importExcel = async function (file) {
   IMPS.llPending = null; let wb = null, lls = [];
-  try { if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }); lls = IMP.readLoadingLists(wb); } catch (e) { lls = []; }
+  try { if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }); lls = IMP.readLoadingLists(wb, file.name); } catch (e) { lls = []; }
   if (!lls.length) return _imp34(file);
   const hasBay = wb.SheetNames.some(n => /BAY\s*PLAN/i.test(n) && !/^LLP/i.test(n));
   llDialog(wb, lls, file, hasBay);
 };
-{ const _ia = impApply; impApply = function (res, o) { _ia(res, o); if (IMPS.llPending) { const p = IMPS.llPending; IMPS.llPending = null; llApply(p.lls, p.mode); } }; }
+{ const _ia = impApply; impApply = function (res, o) { _ia(res, o); if (IMPS.llPending) { const p = IMPS.llPending; IMPS.llPending = null; llApply(p.lls, 'rep', { both: true }); } }; }
 
 /* ====== v34: lingkup per tier / N row kiri-kanan, salin-tempel dengan cek ruang, kedip, batal salin ====== */
 function tierKeys(k) { const s = SLOT[k]; if (!s) return []; return Object.keys(SLOT).filter(q => SLOT[q].bay === s.bay && SLOT[q].tier === s.tier).sort((a, b) => SLOT[a].tcg - SLOT[b].tcg); }
