@@ -190,6 +190,11 @@ body.rknf #crit.rkp{background:var(--c1)}
 .rkact textarea.rkain{width:100%;resize:vertical}.rkarow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}.rkarow label{display:flex;gap:6px;align-items:center}
 .rkas{margin-left:auto;align-self:center;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#E6EAEE;color:#44525E;white-space:nowrap}
 .rkas.fix{background:#D8F0E0;color:#0B5B2B}.rkas.accept{background:#FFE9C2;color:#7A4A00}.rkas.other{background:#E1E9FF;color:#1F3F8F}
+.rkas.fixacc{background:#BFE8CD;color:#0B5B2B}.rkas.part{background:#E1E9FF;color:#1F3F8F}.rkas.wait{background:#E9E2F8;color:#4B2C86}.rkas.obj{background:#FFD3C2;color:#8A2A00}.rkas.rej{background:#B3261E;color:#fff}
+.rkaopt small{display:block;font-size:11.5px;opacity:.75}.rkaopt input[type=radio]{flex:none}
+#gmMinBox{overflow-x:auto}
+.mb153{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px;width:100%;max-width:640px}.mb153 th,.mb153 td{border:1px solid var(--line,#ccd);padding:4px 7px;text-align:right}.mb153 th{background:var(--panel-2,#eef2f6);font-size:11.5px}.mb153 .t{text-align:left}.mb153 .x{color:#B3261E;font-weight:700}.mb153 .sum td{font-weight:700}
+@media (max-width:640px){.rkas{white-space:normal;text-align:center;max-width:98px;line-height:1.2;border-radius:10px}.mb153 th,.mb153 td{padding:4px 5px;white-space:normal}.mb153 td.x{white-space:nowrap}.mb153 th{font-size:10.5px;letter-spacing:0;text-transform:none}}
 .rkprog{margin:8px 0;padding:7px 10px;border-radius:8px;background:#FFF4D6;color:#5A3B00;font-size:12.5px}.rkprog.ok{background:#D8F0E0;color:#0B5B2B}
 .hbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px}.hrow{display:grid!important;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.hck{display:flex;align-items:center;padding:4px}.hdt{font-size:12.5px;font-weight:600;color:var(--text,#13222B);margin:2px 0}
 @media (max-width:640px){.hrow{grid-template-columns:auto 1fr}.hrow>.row{grid-column:1/-1}}
@@ -4513,8 +4518,8 @@ function pShip() {
 }
 function pRisk() {
   const F = rkEval(), top = rkTop(F), L = RKL[top], C = rkCfg(), I = S.info, cnt = [0, 0, 0, 0, 0, 0]; F.forEach(x => cnt[x.lv]++);
-  const aksi = x => { const a = (S.rkAct || {})[x.id] || {}, LB = { fix: 'Dikoreksi sebelum berangkat', accept: 'Diterima, lanjut (alasan jadwal)', other: 'Catatan lain' }, p = [];
-    if (a.act) p.push(`<b>${LB[a.act]}</b>`); if (a.note) p.push(esc(a.note)); if (x.lv >= 3 && a.ok) p.push('Disetujui Nakhoda' + (a.mname ? ' (' + esc(a.mname) + ')' : ''));
+  const aksi = x => { const a = (S.rkAct || {})[x.id] || {}, p = [];
+    if (a.act) p.push(`<b>${rkaLbl(a.act)}</b>`); if (a.note) p.push(esc(a.note)); if (x.lv >= 3 && a.ok) p.push('Disetujui Nakhoda' + (a.mname ? ' (' + esc(a.mname) + ')' : ''));
     const w = [a.time, a.by].filter(Boolean).map(esc).join(' · '); if (w) p.push(`<small>${w}</small>`);
     return p.length ? p.join('<br>') : '<small>Belum ada tindak lanjut tercatat</small>'; };
   const cp = F.length > 3, cut = (h, n) => { const t = String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); return esc(t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t); };
@@ -4966,29 +4971,43 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && CLIP.rows 
 
 /* ====== v34: aksi kru digital di Papan risiko ====== */
 const rkaMap = () => (S.rkAct = S.rkAct || {});
-const RKA_OPT = [['fix', 'Dikoreksi sebelum berangkat'], ['accept', 'Diterima, lanjut (alasan jadwal)'], ['other', 'Lainnya']];
+/* v153: status temuan berurutan dari diterima sampai ditolak: [kunci, label, tanda, keterangan]. Kunci lama tetap: accept, fix; 'other' hanya tampil di berkas lama yang memakainya. */
+const RKA_OPT = [
+  ['accept', 'Diterima dengan catatan', '⚠', 'Belum dikoreksi, kondisi diterima. Tulis alasannya di catatan.'],
+  ['fixacc', 'Dikoreksi dan diterima', '✔', 'Sudah dibetulkan, dicek ulang, dan hasilnya diterima.'],
+  ['fix', 'Dikoreksi', '✔', 'Sudah dibetulkan, belum dinyatakan diterima.'],
+  ['part', 'Dikoreksi sebagian', '◐', 'Baru sebagian dibetulkan, sisanya masih terbuka.'],
+  ['wait', 'Menunggu konfirmasi', '⏳', 'Menunggu jawaban planner, cabang, atau pihak terkait.'],
+  ['obj', 'Keberatan', '✋', 'Kapal tidak setuju dan meminta perubahan. Tulis dasar keberatannya.'],
+  ['rej', 'Ditolak', '⛔', 'Kondisi tidak diterima, muatan atau data harus diubah.']];
+const RKA_OLD = ['other', 'Catatan lain', '✎', 'Status dari berkas lama.'];
+const RKA_OPEN = ['part', 'wait', 'obj', 'rej'];
+const rkaOf = k => [...RKA_OPT, RKA_OLD].find(o => o[0] === k), rkaLbl = k => (rkaOf(k) || ['', k])[1];
+const rkaIsOpen = a => !a || !a.act || RKA_OPEN.includes(a.act);
+function rkaProg(F, w) { const n = F.length, A = F.map(x => rkaMap()[x.id] || {}), d = A.filter(a => a.act).length, o = A.filter(a => RKA_OPEN.includes(a.act)).length;
+  return { ok: d === n && !o, h: `<b>Tindak lanjut kru:</b> ${d} dari ${n} ${w} sudah diisi${d < n ? ` · ${n - d} belum` : o ? '' : ' · lengkap'}${o ? ` · ${o} masih terbuka (sebagian, menunggu, keberatan, atau ditolak)` : ''}` }; }
 const nowHM = () => { const d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
-const rkaBadge = a => a && a.act ? ({ fix: '✔ Dikoreksi', accept: '⚠ Diterima, lanjut', other: '✎ Catatan lain' })[a.act] : 'Belum ditindak';
+const rkaBadge = a => { const o = a && a.act && rkaOf(a.act); return o ? o[2] + ' ' + o[1] : 'Belum ditindak'; };
 function rkaBusy() { const a = document.activeElement; return !!(a && a.closest && a.closest('.rkact') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 { const _f = rkFindingHTML; rkFindingHTML = function (x) {
   let h = _f(x); const a = rkaMap()[x.id] || {}, id = esc(rkId(x.id));
   if (RKSLIM) { h = h.replace('<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">', () => '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" data-evgo="1">Isi alasan dan tindak lanjut di Evaluasi ›</button>'); return h.replace('</summary>', () => `<span class="rkas ${a.act || ''}" data-bid="${id}">${rkaBadge(a)}</span></summary>`); }
-  const form = `<h4>Aksi kru</h4><div class="rkact" data-id="${esc(String(x.id))}">${RKA_OPT.map(([v, l]) => `<label class="rkaopt"><input type="radio" name="ra_${id}" value="${v}"${a.act === v ? ' checked' : ''}> ${l}</label>`).join('')}
+  const form = `<h4>Aksi kru</h4><div class="rkact" data-id="${esc(String(x.id))}">${(a.act === 'other' ? [...RKA_OPT, RKA_OLD] : RKA_OPT).map(([v, l, , k]) => `<label class="rkaopt"><input type="radio" name="ra_${id}" value="${v}"${a.act === v ? ' checked' : ''}> <span>${l}<small>${k}</small></span></label>`).join('')}
     ${x.lv >= 3 ? `<label class="rkaopt ap"><input type="checkbox" data-f="ok"${a.ok ? ' checked' : ''}> Disetujui Nakhoda <input class="rkain" data-f="mname" placeholder="Nama Nakhoda" value="${esc(a.mname || (S.info && S.info.master) || '')}"></label>` : ''}
     <textarea class="rkain" data-f="note" rows="2" placeholder="Tindakan yang dilakukan, alasan diterima, atau catatan">${esc(a.note || '')}</textarea>
     <div class="rkarow"><label>Jam <input type="time" class="rkain" data-f="time" value="${esc(a.time || '')}"></label><button class="btn" type="button" data-ra="now">Sekarang</button><label>Paraf <input class="rkain" data-f="by" placeholder="Nama atau paraf" value="${esc(a.by || '')}"></label></div></div>`;
   h = h.replace('<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">', () => form + '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">');
   return h.replace('</summary>', () => `<span class="rkas ${a.act || ''}" data-bid="${id}">${rkaBadge(a)}</span></summary>`); }; }
 { const _b = rkBoardHTML; rkBoardHTML = function (F) {
-  const h = _b(F), n = F.length, d = F.filter(x => (rkaMap()[x.id] || {}).act).length;
-  return h.replace('</header>', () => '</header>' + (n ? `<div class="rkprog${d === n ? ' ok' : ''}"><b>Tindak lanjut kru:</b> ${d} dari ${n} temuan sudah diisi${d < n ? ` · ${n - d} belum` : ' · lengkap'}</div>` : '')); }; }
+  const h = _b(F), n = F.length, g = rkaProg(F, 'temuan');
+  return h.replace('</header>', () => '</header>' + (n ? `<div class="rkprog${g.ok ? ' ok' : ''}">${g.h}</div>` : '')); }; }
 function rkaRead(box, tgt) {
   const id = box.dataset.id, a = rkaMap()[id] = rkaMap()[id] || {}, rad = box.querySelector('input[type=radio]:checked'); a.act = rad ? rad.value : '';
   box.querySelectorAll('[data-f]').forEach(el => { const f = el.dataset.f; if (f === 'ok') a.ok = el.checked; else a[f] = el.value; });
   if (tgt && tgt.type === 'radio') { const t = box.querySelector('[data-f=time]'), b = box.querySelector('[data-f=by]'); if (!a.time) { a.time = nowHM(); t.value = a.time; } if (!a.by) { a.by = (S.info && S.info.by) || ''; b.value = a.by; } }
   a.at = Date.now(); save();
   const det = box.closest('details'), bd = det && det.querySelector('.rkas'); if (bd) { bd.className = 'rkas ' + (a.act || ''); bd.textContent = rkaBadge(a); }
-  const F = rkEval(), n = F.length, dn = F.filter(x => (rkaMap()[x.id] || {}).act).length, pr = $('#rkBoard .rkprog'); if (pr) { pr.className = 'rkprog' + (dn === n ? ' ok' : ''); pr.innerHTML = `<b>Tindak lanjut kru:</b> ${dn} dari ${n} temuan sudah diisi${dn < n ? ` · ${n - dn} belum` : ' · lengkap'}`; }
+  const g = rkaProg(rkEval(), 'temuan'), pr = $('#rkBoard .rkprog'); if (pr) { pr.className = 'rkprog' + (g.ok ? ' ok' : ''); pr.innerHTML = g.h; }
 }
 ['change', 'input'].forEach(ev => document.addEventListener(ev, e => { const box = e.target.closest && e.target.closest('.rkact'); if (box) rkaRead(box, e.target); }, true));
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ra="now"]'); if (!b) return; const box = b.closest('.rkact'); box.querySelector('[data-f=time]').value = nowHM(); rkaRead(box, null); });
@@ -6297,10 +6316,10 @@ function evRkHTML() {
     h = F.length ? F.map(rkFindingHTML).join('') : '<p class="muted" style="margin:8px 0">Tidak ada peringatan. Semua aturan risiko yang aktif terpenuhi.</p>';
   } finally { RKUI.open = sv; }
   const top = rkTop(F), L = RKL[top], cnt = [0, 0, 0, 0, 0, 0]; F.forEach(x => cnt[x.lv]++);
-  const n = F.length, d = F.filter(x => (rkaMap()[x.id] || {}).act).length;
+  const n = F.length, g = rkaProg(F, 'peringatan');
   return `<header><h3>Peringatan dan tindak lanjut kru</h3><span class="muted" style="font-size:12px">Satu tempat untuk semua alasan, tindakan, dan catatan. Laporan keberangkatan hanya memuat yang sudah diisi di sini.</span></header>
     <div class="rkban rk${top}"><div><b class="big">${top ? 'LEVEL ' + top + ' · ' + L.t : 'AMAN'}</b><small>${esc(L.act)}</small></div><div class="rkcnt">${[5, 4, 3, 2, 1].map(q => `<span class="rkb rk${q}">L${q}: ${cnt[q]}</span>`).join('')}</div></div>
-    ${n ? `<div class="rkprog${d === n ? ' ok' : ''}" id="evRkProg"><b>Tindak lanjut kru:</b> ${d} dari ${n} peringatan sudah diisi${d < n ? ` · ${n - d} belum` : ' · lengkap'}</div>` : ''}${h}`;
+    ${n ? `<div class="rkprog${g.ok ? ' ok' : ''}" id="evRkProg">${g.h}</div>` : ''}${h}`;
 }
 function evRkInject() {
   const sum = $('#evSum'); if (!sum) return; let card = $('#evRk');
@@ -6315,8 +6334,8 @@ function evRkInject() {
   $$('#evRk details').forEach(d => { const id = RKUI.byK && RKUI.byK[d.dataset.k]; if (id != null) { if (d.open) RKUI.evOpen.add(id); else RKUI.evOpen.delete(id); } });
   _re(); try { evRkInject(); } catch (e) { if (window.console) console.warn('evRk', e); } }; }
 ['change', 'input'].forEach(ev => document.addEventListener(ev, e => {
-  if (!(e.target.closest && e.target.closest('#evRk'))) return; const F = rkEval(), n = F.length, d = F.filter(x => (rkaMap()[x.id] || {}).act).length, pr = $('#evRkProg');
-  if (pr) { pr.className = 'rkprog' + (d === n ? ' ok' : ''); pr.innerHTML = `<b>Tindak lanjut kru:</b> ${d} dari ${n} peringatan sudah diisi${d < n ? ` · ${n - d} belum` : ' · lengkap'}`; } }, true));
+  if (!(e.target.closest && e.target.closest('#evRk'))) return; const g = rkaProg(rkEval(), 'peringatan'), pr = $('#evRkProg');
+  if (pr) { pr.className = 'rkprog' + (g.ok ? ' ok' : ''); pr.innerHTML = g.h; } }, true));
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-evgo]'); if (!b) return; const det = b.closest('details'), k = det && det.dataset.k;
   if (k) { window.EVFOCUS = k; const id = RKUI.byK && RKUI.byK[k]; if (id != null) RKUI.evOpen.add(id); }
@@ -9054,6 +9073,7 @@ body.hasBn #bpGo{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     const teu = (T.teu - C.teu) ? ['Mengikuti selisih 20\' dan 40\' di atas (40\' = 2 TEU).'] : [];
     return [r20, r40, tot, teu];
   }
+  window.ketSelisih85 = ketSelisih;
   const ul = a => a.length ? (a.length === 1 ? a[0] : '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>') : '<span class="muted">—</span>';
   if (typeof renderPod === 'function') { const _rp85 = renderPod; renderPod = function () { _rp85.apply(this, arguments); try {
     const t = q('#podRec table.rec'); if (!t || t.dataset.ks) return; t.dataset.ks = 1; const K = ketSelisih(), tr = t.rows;
@@ -12568,7 +12588,7 @@ function XA97() { return typeof GEO97 === 'object' ? GEO97.xa : -0.8; }
   const SP = { body: '#2E9E4F', side: '#22813E', top: '#5DBB78', mt: '#6FCB86', mtSide: '#52AE69', mtTop: '#9ADDAB', rf: '#EEF2F3', rfSide: '#C9D2D6', rfTop: '#FFFFFF', fr: '#5B7A99', frSide: '#48627C', frTop: '#7E9AB5' };
   const lum = hex => { const n = parseInt(String(hex).replace('#', ''), 16); if (!(n >= 0)) return 0.5; return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const fx = v => (Math.round(v * 10) / 10).toString();
-  function alarmCells() { const M = {}; try { const act = S.rkAct || {}; for (const x of rkEval()) { if (!(x.lv >= 3) || !Array.isArray(x.cells)) continue; const a = act[x.id] || {}; if (a.act) continue; for (const k of x.cells) (M[k] = M[k] || []).push({ lv: x.lv, t: x.title || x.name || '' }); } } catch (e) {} return M; }
+  function alarmCells() { const M = {}; try { const act = S.rkAct || {}; for (const x of rkEval()) { if (!(x.lv >= 3) || !Array.isArray(x.cells)) continue; const a = act[x.id] || {}; if (!rkaIsOpen(a)) continue; for (const k of x.cells) (M[k] = M[k] || []).push({ lv: x.lv, t: x.title || x.name || '' }); } } catch (e) {} return M; }
   function typeCode(ct, is40, mt) {
     const sz = is40 ? "40'" : ct.f21 ? "21'" : "20'";
     if (ct.ftmt) return { a: (is40 ? "40'" : "20'") + 'FT', b: 'MT' + (ct.mtN > 1 ? ' ×' + ct.mtN : '') };
@@ -13996,5 +14016,57 @@ function rig151(c) { const T = V3.THREE; if (!T || !c || !c.hg || !c.pv || !c.bk
 function rigAll151() { try { if (V3.cr) for (const c of V3.cr) rig151(c); } catch (e) { console.warn('v151 rig', e); } }
 { const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); rigAll151(); }; }
 if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) { const r = _p.apply(this, arguments); try { if (K && K.c) rig151(K.c); } catch (e) {} return r; }; }
+</script>
+<script>
+/* ====== v153: temuan "Manifest berbeda dari input bayplan" (total box / TEUS) di Papan risiko Ringkasan, Evaluasi, dan laporan: angka, penyebab dari data, tindakan ====== */
+(function () {
+  const N = v => +v || 0, dW = d => d ? (d > 0 ? 'kurang ' + d : 'lebih ' + -d) : 'sama', uniq = a => [...new Set(a.filter(Boolean))];
+  function data() {
+    const P = (S.pod || []).filter(p => p.name || podBox(p)), T = podTot(P), C = R.cargo, by = bayByDest();
+    const m20 = N(T.f20) + N(T.frf) + N(T.e20), m40 = N(T.f40) + N(T.frf40) + N(T.e40), bx = C.n20 + C.n40;
+    const D = { m20, m40, b20: C.n20, b40: C.n40, mBx: T.bx, bBx: bx, mT: T.teu, bT: C.teu, rt: [], un: (by['–'] || { n: 0 }).n };
+    D.d20 = m20 - C.n20; D.d40 = m40 - C.n40; D.dB = T.bx - bx; D.dT = T.teu - C.teu;
+    for (const p of P) { const b = p.name ? (by[p.name] || { n: 0 }).n : 0, m = podBox(p); if (m !== b) D.rt.push([p.name ? podBase(p.name) + ' (' + rtLbl(p.name) + ')' : 'Tujuan belum diberi nama', m, b]); }
+    for (const d of Object.keys(by)) if (d !== '–' && !P.some(p => p.name === d)) D.rt.push([podBase(d) + ' (tidak ada di manifest)', 0, by[d].n]);
+    if (D.un) D.rt.push(['Belum ditandai tujuan', 0, D.un]);
+    return D;
+  }
+  function table(D) {
+    const tr = (l, m, b, c) => `<tr class="${c || ''}"><td class="t">${esc(l)}</td><td>${m}</td><td>${b}</td><td class="${m === b ? '' : 'x'}">${dW(m - b)}</td></tr>`;
+    return `<div class="scroll"><table class="mb153"><tr><th class="t">Jumlah</th><th>Manifest</th><th>Bayplan</th><th>Di bayplan</th></tr>${tr("Box 20'", D.m20, D.b20)}${tr("Box 40'", D.m40, D.b40)}${tr('Total box', D.mBx, D.bBx, 'sum')}${tr('Total TEUS', D.mT, D.bT, 'sum')}${D.rt.length ? '<tr><th class="t" colspan="4">Box per tujuan yang berbeda</th></tr>' + D.rt.map(r => tr(...r)).join('') : ''}</table></div>`;
+  }
+  const GO = { tab: 'bayplan', sel: '#pcDet', hint: 'Cocokkan rincian manifest dan bayplan per tujuan.' };
+  const at = RK_RULES.findIndex(r => r.id === 'survey');
+  RK_RULES.splice(at >= 0 ? at : RK_RULES.length, 0, { id: 'manBp', g: 'Data', name: 'Total box atau TEUS manifest berbeda dari bayplan', lv: 1, v: 0, vl: 'Selisih di atas', vu: 'box atau TEUS', go: GO,
+    ev: c => {
+      const D = data(); if (!D.mBx || !(Math.abs(D.dB) > c.v || Math.abs(D.dT) > c.v)) return null;
+      const swap = D.d20 * D.d40 < 0, sz = swap && (!D.dB || !D.dT), /* sz: selisih seluruhnya bisa dijelaskan oleh ukuran 20'/40' */ K = window.ketSelisih85 ? window.ketSelisih85() : [[], [], [], []], cs = uniq([...K[0], ...K[1]]), fx = [];
+      if (D.un) cs.push(`${D.un} box di bayplan belum diberi tujuan, sehingga selisih per tujuan belum bisa dipastikan.`);
+      if (D.dB > 0 && !sz) cs.push('Box di manifest batal muat atau tertinggal (shut out), tetapi manifest belum direvisi.');
+      if (D.dB < 0 && !sz) cs.push('Box tambahan, atau muatan lanjutan dari pelabuhan sebelumnya, belum masuk manifest.');
+      if (svBM()) cs.push('Bongkar muat masih berjalan, jadi sebagian box mungkin memang belum diinput.');
+      if (swap) fx.push(rkFx("Periksa ukuran box di bayplan: 40' diisi berat di satu bay dan X di bay pasangannya, 20' tanpa X.", `Bayplan ${dW(D.d20)} box 20' dan ${dW(D.d40)} box 40'.`));
+      if (D.dB > 0 && !sz) fx.push(rkFx(`Cari ${D.dB} box yang belum ada di bayplan: cocokkan nomor kontainer di loading list atau tally dengan posisinya, lalu isi beratnya.`, 'Tally = catatan hitung box saat dimuat.'));
+      if (D.dB < 0 && !sz) fx.push(rkFx(`Cari ${-D.dB} box berlebih di bayplan: hapus sel yang tidak jadi dimuat, atau minta manifest direvisi bila box memang ada di kapal.`, ''));
+      fx.push(rkFx('Hitung fisik box di kapal, lalu minta planner atau cabang mengirim manifest atau bayplan revisi sebelum berangkat.', 'Pegangan akhir adalah jumlah fisik di kapal.'));
+      if (D.un) fx.push(rkFx(`Tandai tujuan pada ${D.un} box yang belum bertujuan.`, 'Klik kanan sel, atau pakai Tujuan massal.'));
+      fx.push(rkFx('Setelah angkanya cocok, periksa lagi GM, draft, trim, dan draft survey.', ''));
+      fx.push(rkFx('Isi status di menu Evaluasi. Bila belum bisa disamakan, pilih Menunggu konfirmasi, Keberatan, atau Ditolak beserta alasannya.', ''));
+      const eff = sz ? "Selisihnya cocok dengan box 40' yang terbaca 20' atau sebaliknya, sehingga jumlah box, TEUS, posisi, dan berat box bisa keliru." : D.dB > 0 ? 'Berat box yang belum diinput belum ikut dihitung, sehingga displacement, draft, dan GM bisa berbeda dari kondisi sebenarnya.' : 'Bila box berlebih itu tidak ada di kapal, beratnya tetap ikut dihitung, sehingga displacement, draft, dan GM bisa keliru.';
+      return { title: `Manifest dan bayplan berbeda: ${D.dB ? 'box ' + dW(D.dB) : 'box sama'}, TEUS ${dW(D.dT)} di bayplan`, val: `Manifest ${D.mBx} box / ${D.mT} TEUS · Bayplan ${D.bBx} box / ${D.bT} TEUS`,
+        why: eff + ' Dokumen muatan dan isi kapal juga harus sama saat serah terima di pelabuhan tujuan.', causes: cs, fixes: fx, tab153: table(D) };
+    } });
+  { const _f = rkFindingHTML; rkFindingHTML = function (x) { const h = _f(x); return x.tab153 ? h.replace('<div class="bd">', () => '<div class="bd">' + x.tab153) : h; }; }
+  /* manifest, tujuan, atau sel berubah: cache temuan dikosongkan supaya langsung diperbarui */
+  const sig = () => { try { return JSON.stringify([S.pod, S.kh && S.kh.rows, (S.survey || {}).stat, bayByDest()]); } catch (e) { return ''; } };
+  let last = null, tm = 0;
+  { const _r = renderPod; renderPod = function () { const o = _r.apply(this, arguments), s = sig(); if (s !== last) { last = s; RKC.r = null; clearTimeout(tm); tm = setTimeout(() => { try { renderAlarms(); } catch (e) { console.warn('v153', e); } }, 60); } return o; }; }
+  { const _g = goTo; goTo = function (go) { _g(go); if (go && go.sel) setTimeout(() => { const d = $(go.sel), h = $('header.top'); if (d) scrollTo({ top: Math.max(0, d.getBoundingClientRect().top + scrollY - (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) - 10), behavior: 'smooth' }); }, 650); }; }
+  /* bilah "Perbaiki" memakai daftar pop-up (mulai level tertentu); temuan yang masih ada tidak boleh dinyatakan sudah terkoreksi */
+  { const _x = fixBar; fixBar = function (items) { const k = POP.fix && String(POP.fix.key || ''), f = k && k.startsWith('rk:') && !(items || []).some(i => i && i.key === k) && rkEval().find(x => 'rk:' + x.id === k); return _x(f ? [...(items || []), { key: k }] : items); }; }
+  /* tabel Setelan sudah dibangun sebelum aturan ini ada: bangun ulang */
+  try { const o = $('#rkSet'); if (o) { const nx = o.nextSibling, pr = o.parentNode; o.remove(); rkBuildSet(); const c = $('#rkSet'); if (c && c.nextSibling !== nx) pr.insertBefore(c, nx); } } catch (e) { console.warn('v153 setelan', e); }
+  try { renderAlarms(); } catch (e) { console.warn('v153', e); }
+})();
 </script>
 </body></html>
