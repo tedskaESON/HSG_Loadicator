@@ -15752,4 +15752,74 @@ function pose184(R, s, t) { const a = s.act, e = t - s.t0; if (/duduk|telepon|ba
 /* tidur: sebagian bertelanjang dada, selimut tetap */
 { const _s = spek182; spek182 = function (id, act) { const s = _s.apply(this, arguments); if (act === 'tidur' && KRU20.findIndex(q => q.id === id) % 4 === 1) { delete s.singlet; delete s.kaos; s.dada = 1; s.lengan = ''; } return s; }; }
 </script>
+<style>
+/* ====== v188: tombol foto 3D ====== */
+#foto188{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;background:rgba(6,20,32,.88);color:#fff;font:13px/1.45 system-ui,sans-serif;text-align:center}
+#foto188.on{display:flex}
+#foto188 img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain;border-radius:8px;border:2px solid rgba(255,255,255,.8)}
+#foto188 .br{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;flex:none}
+#foto188 .br button{border:0;border-radius:999px;padding:10px 16px;font:600 13.5px/1.2 system-ui,sans-serif;color:#fff;background:#0B5E99;cursor:pointer}
+#foto188 .br button[data-f=simpan]{background:#1C7F47}
+#foto188 .br button[data-f=tutup]{background:#56646F}
+#foto188 .nt{flex:none;min-height:1.4em}
+</style>
+<script>
+/* ====== v188 (Mas Eson: "survey visualisasi kapal dan bisa take picture"): tombol 📸 Foto di bilah gambar 3D, juga saat mode jalan (deck, ECR, lorong).
+   Yang difoto hanya gambar 3D (tanpa tombol), JPG, dengan keterangan kecil. Simpan = unduhan; Bagikan = menu bagikan perangkat. */
+const FOTO188 = {};
+(() => {
+  const F = FOTO188, KET = 'Gambaran 3D, sebagian ukuran perkiraan', SISI = 1920;
+  const panel = () => document.getElementById('foto188');
+  /* gambar ulang pada ketajaman foto lalu salin seketika (kanvas WebGL kosong lagi setelah giliran ini) */
+  F.kanvas = () => {
+    const r = V3.r, src = r.domElement, el = V3.el, rec = typeof RC121 !== 'undefined' && RC121, pr = r.getPixelRatio(), c = document.createElement('canvas');
+    try {
+      if (!rec) r.setPixelRatio(Math.max(pr, SISI / Math.max(el.clientWidth, el.clientHeight, 1)));
+      r.render(V3.sc, V3.cam);
+      c.width = src.width; c.height = src.height; const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#9CC4E0'); g.addColorStop(1, '#E6F0F6'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(src, 0, 0);
+      const s = Math.max(11, Math.round(Math.min(c.height, c.width) * 0.02)), p = Math.round(s * 0.7), t = 'KM. Hijau Segar · ' + KET;
+      x.font = `600 ${s}px system-ui,sans-serif`; x.textBaseline = 'middle';
+      const w = Math.min(c.width - 2 * p, x.measureText(t).width + 2 * p), h = s + 2 * p;
+      x.fillStyle = 'rgba(6,20,32,.6)'; x.fillRect(p, c.height - h - p, w, h); x.fillStyle = '#fff'; x.fillText(t, 2 * p, c.height - p - h / 2, w - 2 * p);
+    } finally { if (!rec) { r.setPixelRatio(pr); r.render(V3.sc, V3.cam); } }
+    return c;
+  };
+  const nama = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `KM-Hijau-Segar-3D_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`; };
+  const note = t => { const n = panel().querySelector('.nt'); if (n) n.textContent = t; };
+  const bisaBagi = f => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+  F.tutup = () => { const d = panel(); d.classList.remove('on'); d.innerHTML = ''; if (F.url) URL.revokeObjectURL(F.url); F.url = F.berkas = null; };
+  F.ambil = async () => {
+    if (!V3.inited || F.sibuk) return; F.sibuk = true;
+    if (typeof W174 !== 'undefined') { W174.keys = {}; W174.joy = [0, 0]; }
+    try {
+      const blob = await new Promise((ok, no) => F.kanvas().toBlob(b => b ? ok(b) : no(new Error('gambar kosong')), 'image/jpeg', 0.92));
+      F.tutup(); F.berkas = new File([blob], nama(), { type: 'image/jpeg' }); F.url = URL.createObjectURL(blob);
+      const d = panel(), bagi = bisaBagi(F.berkas);
+      d.innerHTML = `<img alt="Hasil foto 3D" src="${F.url}"><div class="br"><button type="button" data-f="simpan">💾 Simpan</button>${bagi ? '<button type="button" data-f="bagi">📤 Bagikan</button>' : ''}<button type="button" data-f="tutup">Tutup</button></div><div class="nt" role="status">Foto JPG siap.</div>`;
+      d.classList.add('on');
+    } catch (e) { console.warn('v188 foto', e); F.tutup(); panel().innerHTML = '<div class="nt" role="status"></div><div class="br"><button type="button" data-f="tutup">Tutup</button></div>'; panel().classList.add('on'); note('Foto gagal dibuat: ' + e.message); }
+    finally { F.sibuk = false; }
+  };
+  F.simpan = async () => {
+    const f = F.berkas, u = F.url; if (!f) return;
+    let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {}
+    if (dl) { try { await dl.save({ filename: f.name, data: f }); note('Foto disimpan: ' + f.name); } catch (e) { note(e && /cancel|dismiss|declin/.test(e.code || '') ? 'Penyimpanan dibatalkan.' : 'Foto tidak bisa disimpan di tampilan ini. Buka loadicatorhsg.com di Chrome.'); } return; }
+    const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); note('Foto dikirim ke folder Unduhan (Download): ' + f.name);
+  };
+  F.bagi = async () => { try { await navigator.share({ files: [F.berkas], title: 'KM. Hijau Segar 3D' }); note('Foto dibagikan.'); } catch (e) { note(e && e.name === 'AbortError' ? 'Berbagi dibatalkan.' : 'Berbagi tidak bisa di perangkat ini, pakai Simpan.'); } };
+  (function pasang() {
+    const el = document.getElementById('v3d'), bar = document.getElementById('v3bar'); if (!el || !bar) return;
+    bar.insertAdjacentHTML('beforeend', '<button type="button" id="ft188" title="Ambil foto gambar 3D (JPG)">📸 Foto</button>');
+    el.insertAdjacentHTML('beforeend', '<div id="foto188" role="dialog" aria-label="Hasil foto 3D"></div>');
+    document.getElementById('ft188').onclick = e => { e.currentTarget.blur(); F.ambil(); };
+    const d = panel(); for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) d.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    d.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-f]'); if (b) F[b.dataset.f](); });
+    /* Esc menutup foto dulu, bukan keluar dari mode jalan */
+    addEventListener('keydown', e => { if (e.code === 'Escape' && d.classList.contains('on')) { e.stopImmediatePropagation(); F.tutup(); } }, true);
+    addEventListener('hashchange', () => { if (d.classList.contains('on')) F.tutup(); });
+  })();
+})();
+</script>
 </body></html>
