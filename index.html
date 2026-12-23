@@ -13400,9 +13400,12 @@ function bulw194(e, sd, B, L, konsol, b) {
   /* bulwark: pelat luar hitam, sisi dalam hijau ponton, bibir atas */
   const X = []; for (let x = X0; x < xm - 0.2; x += x < 111.8 ? 0.6 : 0.25) X.push(x); X.push(xm, LIP200.x - 0.002, LIP200.x + 0.002); X.sort((u, v) => u - v);
   const p = (x, i, d) => { const h = top194(x) * i / N; return [x, b + h - (i ? 0 : 0.05), hz(x) + off194(x, h) + d]; };
-  for (let k = 0; k < X.length - 1; k++) { const u = X[k], v = X[k + 1]; for (let i = 0; i < N; i++) { L.c(BK); L.quad(p(u, i, 0.03), p(v, i, 0.03), p(v, i + 1, 0.03), p(u, i + 1, 0.03), [0, -0.3, 1]); L.c(GR); L.quad(p(u, i, -0.03), p(v, i, -0.03), p(v, i + 1, -0.03), p(u, i + 1, -0.03), [0, 0.3, -1]); } L.c(BK); L.bar(p(u, N, 0), p(v, N, 0), 0.17, 0.06); }
+  for (let k = 0; k < X.length - 1; k++) { const u = X[k], v = X[k + 1]; for (let i = 0; i < N; i++) { L.c(BK); L.quad(p(u, i, 0.03), p(v, i, 0.03), p(v, i + 1, 0.03), p(u, i + 1, 0.03), [0, -0.3, 1]); L.c(GR); L.quad(p(u, i, -0.03), p(v, i, -0.03), p(v, i + 1, -0.03), p(u, i + 1, -0.03), [0, 0.3, -1]); } L.c(GR); L.bar(p(u, N, -0.07), p(v, N, -0.07), 0.26, 0.05); /* v205: bibir pelat datar lebar, hijau (foto) */ }
   /* penguat tegak sisi dalam */
-  L.c(GR); const XS = [112.84]; for (let x = X0 + 1.3; x < 111; x += 1.15) XS.push(x); for (const x of XS) { if ([e.a + 0.2, e.j, e.f - 0.45].some(q => Math.abs(q - x) < 0.55)) continue; const P = [[hz(x) - 0.3, b]]; P.push([hz(x) - 0.02, b]); for (let i = 1; i <= N; i++) { const q = p(x, i, -0.02); P.push([q[2], q[1] - (i === N ? 0.04 : 0)]); } P.push([hz(x) + off194(x, 1.5) - 0.13, b + top194(x) - 0.04], [hz(x) + off194(x, 0.6) - 0.16, b + 0.6]); L.web(x, x + 0.03, P); }
+  /* v205 (foto sisi dalam): penyangga segitiga lebar di kaki dengan tepi miring tebal & lubang air di kaki, rak datar di setengah tinggi; jarak = jarak gading 0,7 m, ukuran perkiraan dari foto */
+  { const XS = [112.84], kos = x => [e.a + 0.2, e.j, e.f - 0.45].some(q => Math.abs(q - x) < 0.5), fw = x => Math.max(0.17, Math.min(0.42, hz(x) - 9.2)), dl = (x, h) => [b + h, hz(x) + off194(x, h) - 0.03]; for (let x = X0 + 0.7; x < 111.6; x += 0.7) if (!kos(x)) XS.push(x);
+    L.c(GR); for (const x of XS) { const H = top194(x) - 0.05, F = hz(x) - fw(x), g = 0.1, P = [[F, b], [hz(x) - g - 0.03, b], [hz(x) - g * 0.75, b + g * 0.75]]; for (let i = 1; i <= N; i++) { const q = dl(x, H * i / N); P.push([q[1], q[0]]); } const t = dl(x, H); P.push([t[1] - 0.09, t[0]]); L.web(x - 0.01, x + 0.01, P); L.bar([x, b + 0.02, F], [x, t[0], t[1] - 0.09], 0.09, 0.025); }
+    const h = 0.72, w = x => Math.min(0.3, fw(x) * 0.72); for (let x = X0 + 0.35; x < 112.4; x += 0.35) { const u = x, v = x + 0.35; if ([e.a + 0.2, e.j, e.f - 0.45].some(q => v > q - 0.4 && u < q + 0.4)) continue; const A = dl(u, h), C = dl(v, h), y = b + h; for (const [d, n] of [[0, 1], [-0.02, -1]]) L.quad([u, y + d, A[1]], [v, y + d, C[1]], [v, y + d, C[1] - w(v)], [u, y + d, A[1] - w(u)], [0, n, 0]); L.quad([u, y, A[1] - w(u)], [v, y, C[1] - w(v)], [v, y - 0.02, C[1] - w(v)], [u, y - 0.02, A[1] - w(u)], [0, 0, -1]); } }
   /* pelat ujung: bulwark menyatu dengan dinding melintang */
   { const hi = hullHB(xm) - 0.3, P = [[hi, b - 0.02]]; for (let i = 0; i <= N; i++) { const q = p(xm, i, 0); P.push([q[2], q[1]]); } P.push([hi, b + 3.5]); L.web(xm - 0.06, xm + 0.06, P); }
   /* box rumah lampu navigasi: hijau kanan, merah kiri */
@@ -13925,11 +13928,7 @@ function dalam147(THREE, g) {
   const tt = IN147.tt, xA = IN147.erF, xF = 112.8, hw = (x, y) => Math.max(0.3, hullSecHW(x, y) - 0.05);
   AREA = 'palka';
   /* ---- double bottom: wrang tiap 4 gading, penumpu samping, duct keel ---- */
-  { const fl = boxMerge(THREE), gd = boxMerge(THREE);
-    for (let f = 36; f <= 160; f += 4) { const x = frX(f), w = hw(x, tt * 0.6); fl.box(x, tt / 2, 0, 0.03, tt - 0.04, 2 * w); }
-    for (const z of [4.0, 7.5]) for (const sd of [1, -1]) for (let x = xA; x < xF; x += 2) { if (hw(x, 0.3) < z + 0.3) continue; gd.box(x + 1, tt / 2, sd * z, 2, tt - 0.04, 0.03); }
-    for (const sd of [1, -1]) gd.box((xA + xF) / 2, tt / 2, sd * 0.8, xF - xA, tt - 0.04, 0.03);
-    A.add(fl.mesh(M(0x9aa4ab))); A.add(gd.mesh(M(0x7d8a93))); /* v148b: pejal */
+  { try { GD205.bangun(THREE, A); } catch (e) { console.warn('v205 gading', e); }
     A.add(lbl147(THREE, 'DUCT KEEL (lorong pipa)', 60, tt + 0.6, 0, 4.4)); A.add(lbl147(THREE, 'DOUBLE BOTTOM', 80, tt + 0.6, -5, 3.4)); }
   AREA = 'mesin';
   /* ---- kamar mesin ---- */
@@ -14620,7 +14619,7 @@ function kd150() { const h = typeof hdr114 === 'function' && hdr114(); if (!h ||
   if (typeof reloc114 === 'function') reloc114(); const cap = h.querySelector('[data-g114="kons.dalam"] .v3cap'); if (cap) cap.title = 'Konstruksi dalam kapal'; const sb = h.querySelector('[data-s114="dalam"]'); if (sb) sb.title = 'Konstruksi dalam kapal';
   const bx = h.querySelector('[data-g114="kons.dalam"] .b114'), tg = h.querySelector('[data-lay="dalam"]'); if (bx && tg && tg.parentNode === bx) bx.insertBefore(tg, bx.firstChild); pin150(); }
 function kdBody150() {
-  const items = [['haluan', null, '⚓ Haluan (chain locker, bosun store)'], ['palka', null, '🟩 Palka & double bottom (pipa ballast, sounding)'], ['mesin', null, '⚙️ Kamar mesin & engine casing'], ['mesin', 'ecr', '　ECR (ruang kendali mesin)'], ['lorong', null, '🚇 Void kanan & kiri, crossdeck, ruang merayap'], ['buritan', null, '🛞 Buritan (steering gear, kemudi)'], ['akom', '', '🏢 Akomodasi semua lantai'], ...DECK149.map(d => ['akom', d[0], '　' + d[1]])];
+  const items = [['haluan', null, '⚓ Haluan (chain locker, bosun store)'], ['palka', null, '🟩 Palka & double bottom (pipa ballast, sounding)'], ['palka', 'gading', '　Gading & lubang akses DB WBT 2-13'], ['mesin', null, '⚙️ Kamar mesin & engine casing'], ['mesin', 'ecr', '　ECR (ruang kendali mesin)'], ['lorong', null, '🚇 Void kanan & kiri, crossdeck, ruang merayap'], ['buritan', null, '🛞 Buritan (steering gear, kemudi)'], ['akom', '', '🏢 Akomodasi semua lantai'], ...DECK149.map(d => ['akom', d[0], '　' + d[1]])];
   return '<div class="kh"><small>👁 Di kapal = tampilkan tidak dipisah · 🪟 Jendela = tampilkan dipisah</small></div>' + items.map(([a, d, t]) => `<div class="kr"><span>${t}</span><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="in" title="Tampilkan tidak dipisah: ${t.trim()}">👁 Di kapal</button><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="sep" title="Tampilkan dipisah (jendela baru): ${t.trim()}">🪟 Jendela</button>${d === 'ecr' || a === 'lorong' ? `<button type="button" class="btn" data-km="jalan" data-kw="${d || a}" title="Berjalan di dalamnya dengan sudut pandang orang">🚶 Jalan</button>` : ''}</div>`).join('') +
     '<div class="kr"><button type="button" class="btn" data-km="off" title="Kembalikan tampilan kapal utuh">↺ Kembalikan tampilan</button><button type="button" class="btn" data-km="cls" title="Tutup semua jendela terpisah">✕ Tutup semua jendela</button></div>'; }
 function kdAct150(e) { const b = e.target.closest('button[data-km]'); if (!b) return; const m2 = b.dataset.km, a = b.dataset.ka, d = b.dataset.kd || null;
@@ -16308,5 +16307,40 @@ var LN203 = (function () {
   const hb = hullHB; hullHB = x => x <= X[0] ? hb(x) : x > O.tip ? 0.05 : atas(x, HULL.D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0));
   return O;
 })();
+</script>
+<script>
+/* ====== v205 (Mas Eson): gading, wrang & penumpu di dalam DB WBT No. 2-13, dengan lubang akses.
+   Dari gambar Double bottom detail 1/2: wrang tiap 3 gading (Fr 36-143), penumpu 695 / 3820 / 6320 / 8820 mm dari tengah kapal dan letak lubangnya, bujur tiap 625 mm.
+   Perkiraan: letak & ukuran lubang di wrang, wrang Fr 146-158, lubang di gading tepi. Wrang di batas tangki kedap air, jadi tanpa lubang.
+   Satu mesh gabungan; hanya digambar saat Struktur dalam / Konstruksi dalam kapal dibuka. ====== */
+var GD205 = { G: [3.82, 6.32, 8.82], kedap: [36, 60, 78, 101, 119, 140, 143, 161], fl: [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 98, 101, 104, 107, 110, 113, 116, 119, 122, 125, 128, 131, 134, 137, 140, 143, 146, 149, 152, 155, 158, 161],
+  /* lubang penumpu, nomor gading di belakangnya: O = lonjong 400 x 600, b = bulat 400 */
+  O: [37, 40, 43, 46, 49, 55, 64, 67, 70, 73, 76, 79, 82, 85, 88, 91, 96, 102, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 144, 147, 150, 153, 156],
+  b: [38, 39, 41, 42, 47, 48, 50, 56, 63, 65, 66, 71, 72, 74, 75, 80, 81, 83, 84, 89, 90, 92, 97, 103, 104, 106, 107, 112, 113, 115, 116, 121, 122, 124, 125, 130, 131, 133, 134, 137, 138, 139, 145, 146, 148, 149, 151, 152],
+  bangun(T, A) { const tt = IN147.tt, Y1 = tt - 0.02, P = [], C = [], col = new T.Color(), warna = h => { col.setHex(h); return [col.r, col.g, col.b]; }, W1 = warna(0xA9B4BA), WK = warna(0x5E7F9E), W2 = warna(0x7F97A6), W3 = warna(0xC58A3A), W4 = warna(0x6F7C84), KN = warna(0xE8B93A);
+    const hw = (x, y) => Math.max(0, hullSecHW(x, y) - 0.06), dasar = (x, z) => { for (let y = 0.04; y < Y1; y += 0.03) if (hw(x, y) >= z) return y; return Y1; };
+    const tri = (v, c) => { for (const p of v) { P.push(...p); C.push(...c); } }, V2 = q => new T.Vector2(q[0], q[1]);
+    /* pelat datar berlubang: titik 2D (a, y) dipetakan ke 3D oleh peta() */
+    const pelat = (pts, lub, c, peta) => { const H = lub.map(([a, y, rx, ry]) => { const n = 12, o = []; for (let i = 0; i < n; i++) { const t = -2 * Math.PI * i / n, k = ry > rx ? ry - rx : 0, sn = Math.sin(t); o.push([a + rx * Math.cos(t), y + rx * sn + (sn >= 0 ? k : -k) * (k ? 1 : 0)]); } return o; }), S0 = pts.map(V2), HV = H.map(h => h.map(V2)); if (T.ShapeUtils.isClockWise(S0)) S0.reverse(); for (const h of HV) if (!T.ShapeUtils.isClockWise(h)) h.reverse();
+      const all = S0.concat(...HV); for (const t of T.ShapeUtils.triangulateShape(S0, HV)) tri(t.map(i => peta(all[i].x, all[i].y, 0)), c);
+      /* bibir lubang kuning supaya mudah dikenali */ H.forEach((h, j) => { const [a, y] = lub[j]; for (let i = 0; i < h.length; i++) { const p = h[i], q = h[(i + 1) % h.length], e = r => [a + (r[0] - a) * 1.12, y + (r[1] - y) * 1.09]; for (const d of [-0.012, 0.012]) { const m = [peta(p[0], p[1], d), peta(q[0], q[1], d), peta(...e(q), d), peta(...e(p), d)]; tri([m[0], m[1], m[2], m[0], m[2], m[3]], KN); } } }); };
+    const F = new Set(this.fl); this.n = { wrang: 0, gading: 0, lubang: 0 };
+    for (let f = 36; f <= 161; f++) { const x = frX(f), wt = hw(x, Y1); if (wt < 1) continue; const kd = this.kedap.includes(f);
+      for (const s of [1, -1]) { const peta = (z, y, d) => [x + d, y, s * z], g = this.G.filter(q => dasar(x, q) < Y1 - 0.45), tepi = g.length ? g[g.length - 1] : 0.695, a0 = F.has(f) ? 0.695 : tepi, pts = [[a0, Y1], [a0, dasar(x, a0)]];
+        for (let i = 0; i <= 10; i++) { const y = 0.04 + (Y1 - 0.04) * i / 10, z = hw(x, y); if (z > a0 + 0.02 && y > pts[1][1]) pts.push([z, y]); } if (pts.length < 4) continue;
+        const lub = [], tambah = (u, v, bulat) => { v = Math.min(v, wt); let best = null; for (let z = (u + v) / 2; z > u + 0.3; z -= 0.1) { const y0 = Math.max(dasar(x, z - 0.22), dasar(x, z + 0.22)), h = Y1 - y0; if (h > 0.62) { best = [z, y0, h]; break; } } if (!best) return; const [z, y0, h] = best, ry = bulat ? 0.2 : Math.min(0.3, h / 2 - 0.14), rx = Math.min(0.2, ry); if (v - u > 0.75) lub.push([z, y0 + h / 2, rx, ry]); };
+        if (F.has(f)) { if (!kd) { const B = [0.695, ...g, 99]; for (let i = 0; i < B.length - 1; i++) tambah(B[i], B[i + 1]); } } else tambah(a0, 99, true);
+        pelat(pts, lub, F.has(f) ? (kd ? WK : W1) : W3, peta); this.n[F.has(f) ? 'wrang' : 'gading']++; this.n.lubang += lub.length; } }
+    /* penumpu memanjang per jarak gading */
+    for (const z of [0.695, ...this.G]) for (let f = 36; f < 161; f++) { const xa = frX(f), xb = frX(f + 1), ya = dasar(xa, z), yb = dasar(xb, z), y0 = Math.max(ya, yb), h = Y1 - y0; if (h < 0.12) continue; const xm = (xa + xb) / 2, lub = [];
+      if (z > 1 && h > 0.62) { const O = z > 8 ? f >= 63 && ![77, 78, 95].includes(f) : this.O.includes(f); if (O) { const ry = Math.min(0.3, h / 2 - 0.12); lub.push([xm, y0 + h / 2, Math.min(0.2, ry), ry]); } else if (this.b.includes(f)) lub.push([xm, y0 + h / 2, 0.2, 0.2]); }
+      for (const s of [1, -1]) { pelat([[xa, Y1], [xa, ya], [xb, yb], [xb, Y1]], lub, W2, (a, y, d) => [a, y, s * z + d]); this.n.lubang += lub.length; } }
+    /* bujur (penegar memanjang) dasar & bawah tank top, tiap 625 mm */
+    for (let i = 1; i <= 13; i++) { const z = 0.695 + 0.625 * i; if (this.G.some(q => Math.abs(q - z) < 0.1)) continue; for (let k = 0; k < this.fl.length - 1; k++) { const xa = frX(this.fl[k]), xb = frX(this.fl[k + 1]), ya = dasar(xa, z), yb = dasar(xb, z); if (Math.max(ya, yb) > Y1 - 0.5) continue; for (const s of [1, -1]) for (const [p, q, h] of [[ya, yb, 0.2], [Y1 - 0.18, Y1 - 0.18, 0.18]]) tri([[xa, p, s * z], [xb, q, s * z], [xb, q + h, s * z], [xa, p, s * z], [xb, q + h, s * z], [xa, p + h, s * z]], W4); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const o = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75, emissive: 0x2c3236, side: T.DoubleSide })); o.name = 'gading205'; this.n.tri = P.length / 9; const pakai = q => { A.add(q); q.userData.area = 'palka'; q.userData.deck = 'gading'; }; pakai(o);
+    for (const [a, b, S, P2] of [[143, 161, 2, 3], [119, 140, 4, 5], [101, 119, 6, 7], [78, 101, 8, 9], [60, 78, 10, 11], [36, 60, 12, 13]]) for (const [no, s] of [[S, 1], [P2, -1]]) pakai(lbl147(T, 'DB WBT No. ' + no, (frX(a) + frX(b)) / 2, tt + 0.45, s * Math.min(5.5, hw((frX(a) + frX(b)) / 2, 1) * 0.7), 3)); } };
+{ const _m = match149; match149 = function (o, area, deck) { if (area === 'palka' && deck === 'gading') return o.userData.deck === 'gading'; return _m(o, area, deck); }; }
+{ const _s = showIn149; showIn149 = function (area, deck) { const r = _s.apply(this, arguments); const A = V3.inner.getObjectByName('dalam147'); if (A && V3.showTank) for (const c of A.children) if (c.isSprite && c.userData.deck === 'gading') c.visible = false; /* label tangki sudah tampil */ return r; }; }
+{ const _t = title149; title149 = function (area, deck) { return deck === 'gading' ? 'Gading DB WBT 2-13' : _t(area, deck); }; }
 </script>
 </body></html>
