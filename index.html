@@ -15007,16 +15007,17 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
 <script>
 /* ====== v175 (Mas Eson, foto kapal): gangway naik & turun saat sandar, sesuai sisi sandar.
    Naik  = parkir: tangga tegak menyamping di tepi lambung, pelat meja putar terlipat ke atas, tanpa jala.
-   Turun = dewi-dewi berputar ke luar, pelat meja putar rebah, tangga diturunkan wire (ujung bawah di sisi belakang), tiang + tali + jala terpasang,
+   Turun = dewi-dewi (engsel di pangkal bawah, tepi geladak) rebah ke luar bersama tangga lalu tertahan mendatar, tangga diturunkan wire dari dewi-dewi (ujung bawah di sisi belakang), tiang + tali + jala terpasang,
            lalu jembatan aluminium menyambung ujung bawah ke dermaga (celah > 1 m karena dapra).
+   v178: dewi-dewi dikoreksi (lengan pendek berengsel, bukan tiang berputar).
    Koordinat lokal tiap bagian: u = ke depan (x), v = ke atas (y), w = ke luar kapal (z x sisi). Semua benda padat memakai SATU bahan (warna per titik),
    semua pelat bergambar satu tekstur, jala satu tekstur, supaya tetap ringan (digabung oleh v173 saat diam). ====== */
 var G175 = {
   x: 22.0, z: 10.3, y: 0.18,          /* engsel pelat di tepi geladak: x, jarak dari garis tengah, tinggi di atas main deck */
   base: 0.42, top: 0.67, hb: 0.30, ht: 0.34, /* pelat: bagian bawah 60 cm lebar, bagian putar 67 x 68 cm, tinggi total 109 cm */
   L: 10.9, hw: 0.36, land: 0.95,      /* panjang tangga, setengah lebar, bordes ujung bawah */
-  uh: 8.3, hh: 0.62,                  /* hanger: jarak dari meja putar, setengah panjang */
-  yaw: 0.026, zd: 9.78, yd: 2.25,     /* ayunan meja putar (rad), dewi-dewi: posisi z dan tinggi lengan */
+  uh: 8.3, hh: 0.50,                  /* hanger: jarak dari meja putar, setengah panjang */
+  yaw: 0.026, zd: 10.06, yd: 0.30, Ld: 1.27, /* ayunan meja putar (rad); dewi-dewi: engsel z, tinggi engsel, panjang lengan (± setinggi pelat sisi tangga saat parkir) */
   bl: 3.5, dur: 15, side: null };
 var AL175 = 0xA3ABB0, AK175 = 0x868E94, KR175 = 0x6E3B22, MR175 = 0x8E3A2A, HT175 = 0x23272B, TL175 = 0xB9A27C, PT175 = 0xEFE6CF, WR175 = 0x3A3F44;
 function mat175(T) {
@@ -15097,10 +15098,14 @@ function sisi175(T, GW, sd) {
     const P = o.ps[2] = grp(Ln), E = mg20(T), q = [[-0.03, -w], [-l + 0.03, -w], [-l + 0.03, w]]; for (const [u, z] of q) E.l([u, 0, W(z)], [u, 1.02, W(z)], 0.042, AK175); for (const h of [0.98, 0.52]) for (let i = 0; i < 2; i++) tali175(E, [q[i][0], h, W(q[i][1])], [q[i + 1][0], h, W(q[i + 1][1])], 0.04, 0.028, TL175); pad(E, P);
     const N = o.nt[2] = grp(Ln), v = [0.96, 0.45, 0, -0.35, -0.5], k = [1, 1.1, 1.08, 0.75, 0.1], pt = [[0.05, -w - 0.03], [-l / 2, -w - 0.09], [-l, -w - 0.03], [-l - 0.09, 0], [-l - 0.02, w - 0.02]]; let s = 0; N.add(lembar175(T, pt.map((p, i) => { if (i) s += Math.hypot(p[0] - pt[i - 1][0], p[1] - pt[i - 1][1]); return v.map((y, j) => [-l / 2 + (p[0] + l / 2) * k[j], y, W(p[1] * k[j]), s / 0.6, j * 0.5 / 0.6]); }), M.n)); }
   o.hook = grp(Ln); o.hook.position.set(-C.land / 2, 0.05, W(hw - 0.06));
-  /* ---- dewi-dewi: tiang di tepi geladak, lengan berputar ke luar, winch di kaki ---- */
-  const V = o.dav = grp(GW); V.position.set(C.x - C.ht - uh, D, sd * C.zd); const A = o.arm = grp(V);
-  { const B = mg20(T); B.b([0, 0.02, 0], 0.42, 0.04, 0.36, KR175); B.l([0, 0, 0], [0, C.yd - 0.12, 0], 0.17, KR175); for (const e of [-0.16, 0.16]) B.b([e, 0.12, 0], 0.13, 0.2, 0.03, KR175); B.l([0.16, 0.75, 0], [0.5, 0.75, 0], 0.26, HT175); for (const e of [0.17, 0.5]) B.l([e - 0.012, 0.75, 0], [e + 0.012, 0.75, 0], 0.4, KR175); B.l([0.52, 0.75, 0], [0.75, 0.75, 0], 0.19, 0x2E5B3C); B.l([0.28, 0.86, 0], [0.05, C.yd - 0.06, 0], 0.02, WR175); pad(B, V);
-    const E = mg20(T), r = o.rp = [1, 2].map(i => 0.43 + (i - 1) * 1.04); E.b([0, C.yd, W(0.85)], 0.13, 0.16, 1.9, KR175); E.b([0, C.yd + 0.085, W(0.85)], 0.2, 0.02, 1.9, KR175); E.l([0, C.yd - 0.5, W(0.05)], [0, C.yd - 0.05, W(0.5)], 0.07, KR175); for (const w of r) { for (const e of [-0.05, 0.05]) E.b([e, C.yd - 0.14, W(w)], 0.015, 0.2, 0.14, KR175); E.l([-0.035, C.yd - 0.17, W(w)], [0.035, C.yd - 0.17, W(w)], 0.16, AK175); } E.l([0, C.yd + 0.11, W(0)], [0, C.yd + 0.11, W(r[1])], 0.02, WR175); pad(E, A); }
+  /* ---- dewi-dewi: lengan pendek, engsel di pangkal bawah. Parkir: tegak menempel sisi dalam tangga. Turun: rebah ke luar, tertahan penyetop dalam posisi tidur ---- */
+  const V = o.dav = grp(GW); V.position.set(C.x - C.ht - uh, D, sd * C.zd); const A = o.arm = grp(V); A.position.y = C.yd; o.rp = [-1, 1].map(e => 0.77 + e * (C.hh - 0.1));
+  { const B = mg20(T), l = C.Ld; B.b([0, 0.02, W(-0.1)], 0.5, 0.04, 0.42, KR175); for (const e of [-0.15, 0.15]) { B.b([e, C.yd / 2 + 0.04, W(-0.03)], 0.03, C.yd + 0.08, 0.2, KR175); } B.l([-0.2, C.yd, 0], [0.2, C.yd, 0], 0.06, HT175); /* dudukan & poros engsel */
+    B.b([0, C.yd - 0.12, W(0.1)], 0.3, 0.1, 0.1, KR175); /* penyetop: menahan lengan mendatar */
+    B.b([0, 0.05, W(-0.62)], 0.5, 0.06, 0.34, KR175); for (const e of [-0.17, 0.17]) { B.b([e, 0.2, W(-0.62)], 0.03, 0.3, 0.2, KR175); B.l([e - 0.012, 0.3, W(-0.62)], [e + 0.012, 0.3, W(-0.62)], 0.34, KR175); } B.l([-0.17, 0.3, W(-0.62)], [0.17, 0.3, W(-0.62)], 0.2, HT175); B.l([0.19, 0.3, W(-0.62)], [0.42, 0.3, W(-0.62)], 0.19, 0x2E5B3C); /* winch hoist */
+    B.l([0, 0.4, W(-0.62)], [0, C.yd + 0.07, 0], 0.018, WR175); pad(B, V);
+    const E = mg20(T); for (const e of [-0.09, 0.09]) E.b([e, 0, W(l / 2)], 0.035, 0.12, l, KR175); for (const w of [0.12, l * 0.52, l - 0.03]) E.b([0, 0, W(w)], 0.17, 0.09, 0.03, KR175); /* dua pelat sisi + sekat */
+    for (const w of o.rp) { E.l([-0.05, 0, W(w)], [0.05, 0, W(w)], 0.15, AK175); E.l([-0.13, 0, W(w)], [0.13, 0, W(w)], 0.035, HT175); } E.l([0, 0.07, 0], [0, 0.075, W(o.rp[1])], 0.018, WR175); pad(E, A); }
   o.wr = o.rp.map(() => { const B = mg20(T); B.l([0, 0, 0], [0, 1, 0], 0.022, WR175); const m = pad(B, GW); m.visible = false; return m; });
   { const B = mg20(T); B.l([0, 0, 0], [0, 1, 0], 0.07, KR175); o.str = [-1, 1].map(() => { const m = B.mesh(); m.material = M.s; m.visible = false; GW.add(m); return m; }); } /* penyangga miring di bawah meja putar */
   return o;
@@ -15117,11 +15122,11 @@ function jembatan175(T) {
 function gangway175(T, GW) { G175.T = T; const q = G175.old = G175.side || {}; const n = {}; for (const sd of [1, -1]) { const o = n[sd] = sisi175(T, GW, sd); o.p = q[sd] ? q[sd].p : 0; o.a = 0; pose175(o); } G175.side = n; }
 /* ---- posisi menurut kemajuan p: 0 = parkir, 1 = turun lengkap ---- */
 function pose175(o) {
-  const C = G175, sd = o.sd, T = C.T, sm = (a, b) => { const t = Math.max(0, Math.min(1, (o.p - a) / (b - a))); return t * t * (3 - 2 * t); }, dv = sm(0, 0.13), ti = sm(0.13, 0.3), pt = sm(0.3, 0.62), ps = sm(0.62, 0.74), nt = sm(0.74, 0.85);
-  o.arm.rotation.y = -sd * (1 - dv) * Math.PI / 2 * -1; o.tilt.rotation.x = -sd * (1 - ti) * Math.PI / 2; o.yaw.rotation.y = -sd * C.yaw * pt; o.lad.rotation.z = (o.a || 0) * pt; o.land.rotation.z = -(o.a || 0) * pt;
+  const C = G175, sd = o.sd, T = C.T, sm = (a, b) => { const t = Math.max(0, Math.min(1, (o.p - a) / (b - a))); return t * t * (3 - 2 * t); }, ti = sm(0, 0.26), pt = sm(0.26, 0.62), ps = sm(0.62, 0.74), nt = sm(0.74, 0.85);
+  o.arm.rotation.x = -sd * (1 - ti) * Math.PI / 2; o.tilt.rotation.x = -sd * (1 - ti) * Math.PI / 2; o.yaw.rotation.y = -sd * C.yaw * pt; o.lad.rotation.z = (o.a || 0) * pt; o.land.rotation.z = -(o.a || 0) * pt;
   for (const g of o.ps) { g.visible = ps > 0.02; g.scale.y = Math.max(0.02, ps); } for (const g of o.nt) { g.visible = nt > 0.02; g.scale.y = Math.max(0.02, nt); }
   const up = new T.Vector3(0, 1, 0), tarik = (m, a, b) => { const d = b.clone().sub(a), L = d.length(); m.position.copy(a); m.quaternion.setFromUnitVectors(up, d.normalize()); m.scale.set(1, L, 1); };
-  o.wr.forEach((m, i) => { m.visible = dv > 0.99; if (!m.visible) return; tarik(m, naik175(o.ha[i], new T.Vector3()), new T.Vector3(o.dav.position.x, HULL.D + C.yd - 0.24, sd * (C.zd + o.rp[i]))); });
+  o.wr.forEach((m, i) => { const h = naik175(o.ha[i], new T.Vector3()), q = naik175(o.arm, new T.Vector3(0, 0, sd * o.rp[i])); m.visible = !(ti > 0.99 && h.y > q.y); if (m.visible) tarik(m, h, q); /* tangga bertumpu di atas dewi-dewi: wire kendur */ });
   o.str.forEach((m, i) => { m.visible = ti > 0.98; if (!m.visible) return; const x = C.x + (i ? 0.24 : -0.24), w = C.base + C.top - 0.12; tarik(m, new T.Vector3(x, HULL.D - 0.85, sd * (hullSecHW(x, HULL.D - 0.85) + 0.02)), new T.Vector3(x, HULL.D + C.y - 0.1, sd * (C.z + w))); });
 }
 /* titik suatu anak ke koordinat kapal (V3.inner), tanpa memakai matrixWorld */
@@ -15130,7 +15135,7 @@ function naik175(o, v) { for (; o && !(o.userData && o.userData.lay); o = o.pare
 function sudut175(o) {
   const T = V3.THREE, C = G175, x0 = V3.inner.position.x, r = V3.rot98 || { x: 0, z: 0 }, xl = C.x - C.ht - C.L, zl = o.sd * (C.z + C.base + C.top / 2), y0 = V3.inner.position.y;
   const Q = new T.Vector3(xl + x0, QT98 + 0.85, zl).applyEuler(new T.Euler(r.x, 0, r.z)).sub(new T.Vector3(xl + x0, QT98 + 0.85, zl)); /* geser akibat list & trim */
-  const yt = QT98 + 0.85 - y0 - Q.y, yp = HULL.D + C.y + 0.03, s = Math.max(-1, Math.min(1, (yp - yt) / C.L)); return Math.max(-0.21, Math.min(0.87, Math.asin(s)));
+  const yt = QT98 + 0.85 - y0 - Q.y, yp = HULL.D + C.y + 0.03, s = Math.max(-1, Math.min(1, (yp - yt) / C.L)); let a = Math.asin(s); if (a < 0.005 && a > -0.055) a = a > -0.025 ? 0.005 : -0.055; /* tangga lewat di bawah dewi-dewi, atau bertumpu di atasnya bila dermaga lebih tinggi */ return Math.max(-0.21, Math.min(0.87, a));
 }
 function sisiAktif175() { return S98.mode === 'sandar' ? (S98.side === 'P' ? -1 : 1) : 0; }
 function siap175() { const o = G175.side && G175.side[sisiAktif175()]; return !!(o && S98.gw === 'turun' && o.p >= 1 && S98.quay); }
