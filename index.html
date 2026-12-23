@@ -11791,7 +11791,7 @@ function lt118Init() {
   Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xeef5ff, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
   /* lampu akomodasi kiri-kanan */
   Z.akom = new THREE.Group(); L.G.add(Z.akom); const P = typeof POOP105 === 'number' ? POOP105 : 2.8;
-  for (let lv = 0; lv < 5; lv++) for (const x of [-0.2, 3.2, 6.6, 9.4]) for (const sd of [1, -1]) sp(0xfff0c0, x, D + P + lv * 2.8 + 2.25, sd * (lv ? 7.55 : 7.95), 2.6, Z.akom);
+  /* v195: lampu dinding lama diganti neon di langit-langit deck luar (lt170Init bagian b) */
   Z.akomL = [1, -1].map(sd => { const p = new THREE.PointLight(0xfff0c0, 0, 30, 1.4); p.position.set(4.5, D + P + 6, sd * 11); V3.inner.add(p); return p; });
   /* lampu sorot: atas anjungan → palka; tiang haluan → palka & → haluan */
   const yB = D + P + 5 * 2.8 + 2.9, cm = new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
@@ -11810,7 +11810,7 @@ function lt118(ph, day) {
   /* c) berlabuh: lampu keliling tiang haluan & tiang atas anjungan */
   if (L.on && nm === 'berlabuh') { L.n.ancF.visible = L.n.ancA.visible = true; }
   /* d) semua lampu akomodasi + sorot */
-  const ak = !!S118.akom; Z.akom.visible = ak; Z.akomL.forEach(p => p.intensity = ak ? 1.4 : 0);
+  const ak = !!S118.akom; Z.akom.visible = ak || L.on; Z.akomL.forEach(p => p.intensity = ak ? 1.4 : 0);
   Z.fl.forEach(q => { q.s.intensity = ak ? (dark ? 2.4 : 0.8) : 0; q.cone.visible = ak && dark; });
   lt170Sync();
   if (ak && !L.on) for (const o of L.win) { if (!o.userData.map0) o.userData.map0 = o.material.map; if (!o.userData.mapL) { o.userData.mapL = L.winLit.clone(); o.userData.mapL.needsUpdate = true; o.userData.mapL.repeat.copy(o.userData.map0.repeat); } o.material.map = o.userData.mapL; o.material.needsUpdate = true; }
@@ -14830,11 +14830,17 @@ function lt170Init() {
   const house = grp('akom'), bow = grp('lambung');
   const post = (b, x, y, z, far, w) => { const h = hit170(list, [x, y + 0.05, z], [0, -1, 0], far); if (!h) return false; const yb = y + 0.05 - h.d; b.box(x, (yb + y) / 2, z, w || 0.07, Math.max(0.06, y - yb), w || 0.07); b.box(x, yb + 0.03, z, 0.2, 0.06, 0.2); return true; };
   /* a) v196: lampu keliling main deck ada di hatch coaming (led195), tanpa tiang */
-  /* b) lampu dinding akomodasi: menempel di dinding luar, digeser bila di titik lamanya tidak ada dinding */
-  for (const s of Z.akom.children) { const { x, y, z } = s.position, sd = Math.sign(z); let done = false;
-    for (const dx of [0, 0.5, 1, 1.5, 2, -0.5, -1]) { const at = q => hit170(list, [x + dx, y + q, sd * 9], [0, 0, -sd], 2.2), h = at(0), h2 = at(-0.25); if (!h || !h2 || h.face < 0.9 || Math.abs(h.d - h2.d) > 0.05) continue;
-      const zw = 9 - h.d; if (Math.abs(zw - Math.abs(z)) > 0.45) continue; s.position.set(x + dx, y, sd * (zw + 0.26)); house.box(x + dx, y + 0.04, sd * (zw + 0.12), 0.1, 0.08, 0.26); house.box(x + dx, y + 0.12, sd * (zw + 0.2), 0.34, 0.05, 0.36); done = true; break; }
-    s.visible = done; }
+  /* b) v195 (foto Mas Eson): neon tabung di deck luar akomodasi, rumah lampu putih menempel di langit-langit (sisi bawah deck di atasnya). Tanpa langit-langit = tanpa neon.
+     Tabung = bahan terang, cahaya di lantai & langit-langit = satu mesh aditif: tidak menambah sumber cahaya. Jumlah & jarak perkiraan. [deck, x, z, 1 = tabung sejajar panjang kapal] */
+  { const tb = boxMerge(T), hs = boxMerge(T), pos = [], uv = [], pool = (x, y, z, w, d) => { const a = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [u, v] of a) { pos.push(x + u * w / 2, y, z + v * d / 2); uv.push((u + 1) / 2, (v + 1) / 2); } }, N = [];
+    for (const sd of [1, -1]) for (const x of [-1.2, 2.2, 5.6, 9.0]) N.push([1, x, sd * 8.85, 1]); for (const z of [-5.6, -1.6, 2.4, 6.2]) N.push([1, -1.7, z, 0]); N.push([1, 0.75, 0.75, 1]);
+    for (const lv of [2, 3, 4, 5]) { N.push([lv, 0.55, 0.75, 1], [lv, 0.3, -2.2, 0]); for (const z of [2.7, 5.4]) N.push([lv, 3.75, z, 0]); }
+    K.neon = 0; for (const [lv, x, z, bj] of N) { const f = D + 2.8 * lv, h = hit170(list, [x, f + 1.6, z], [0, 1, 0], 1.6); if (!h || h.face < 0.9 || h.d < 0.7) continue; const c = f + 1.6 + h.d, B = (b, y, l, t, w) => b.box(x, y, z, bj ? l : w, t, bj ? w : l);
+      B(hs, c - 0.035, 1.3, 0.07, 0.17); for (const e of [-0.62, 0.62]) hs.box(x + (bj ? e : 0), c - 0.095, z + (bj ? 0 : e), 0.05, 0.07, 0.05); B(tb, c - 0.1, 1.18, 0.036, 0.036); K.neon++;
+      pool(x, c - 0.075, z, bj ? 2.6 : 1.5, bj ? 1.5 : 2.6); const g = hit170(list, [x, f + 1.0, z], [0, -1, 0], 1.6); if (g && g.face > 0.9) pool(x, f + 1.0 - g.d + 0.03, z, bj ? 3.8 : 2.8, bj ? 2.8 : 3.8); }
+    K.tab = new T.MeshBasicMaterial({ color: 0xC9CFD0 }); for (const [b, m] of [[hs, new T.MeshStandardMaterial({ color: 0xF1F2EE, roughness: 0.5, flatShading: true })], [tb, K.tab]]) { const o = b.mesh(m); o.userData.lay = 'akom'; o.userData.lampu = 1; I.add(o); }
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); const gl = L.n.mastF && L.n.mastF.children[1] ? L.n.mastF.children[1].material.map : null;
+    const o = new T.Mesh(q, new T.MeshBasicMaterial({ map: gl, color: 0xE8F2FF, opacity: 0.6, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); o.renderOrder = 5; Z.akom.add(o); }
   /* c) lampu sorot atas anjungan & lampu depan akomodasi */
   for (const q of Z.fl.slice(0, 2)) { const p = q.s.position; post(house, p.x, p.y - 0.15, p.z, 4, 0.12); }
   { const g = L.n.dk3, p = g && g.position; if (p) { const h = hit170(list, [p.x, p.y, p.z], [-1, 0, 0], 3); if (h) { house.box(p.x - h.d / 2, p.y + 0.3, p.z, h.d, 0.08, 0.08); house.box(p.x - h.d + 0.04, p.y + 0.2, p.z, 0.08, 0.5, 0.4); } else g.visible = false; } }
@@ -14862,6 +14868,7 @@ function lt170Sync() {
   try { lt170Init(); } catch (e) { console.warn('v171 lampu', e); }
   const L = V3.lt101, Z = L && L.v118, K = Z && Z.v170; if (!K) return; const y = V3.lay || {}, on = L.deck[0].intensity > 0, cr = on && y.crane !== false;
   for (const q of K.cr) { q.N.visible = cr; q.p.intensity = cr ? 1.5 : 0; } K.lens.color.setHex(cr ? 0xfff6dc : 0x59605f); lt170Pos();
+  if (K.tab) K.tab.color.setHex(Z.akom.visible ? 0xFFFFFF : 0xC9CFD0);
   if (y.akom === false) { Z.akom.visible = false; if (L.n.dk3) L.n.dk3.visible = false; } if (y.coam === false) Z.ring.visible = false;
 }
 { const _p = crPose166; crPose166 = function () { _p.apply(this, arguments); lt170Pos(); }; }
