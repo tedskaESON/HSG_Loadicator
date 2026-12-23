@@ -1465,7 +1465,7 @@ function initV3() {
   const ro = new ResizeObserver(() => size3()); ro.observe(el); size3();
   setCam('iso');
   { let seen = true; try { new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }).observe(el); } catch (e) {} /* v173: tidak menggambar bila tergulir keluar layar */
-  (function loop(t) { requestAnimationFrame(loop); if (!seen && !V3.el.classList.contains('fs173') || !V3.el.clientWidth) return; if (typeof B173 !== 'undefined' && B173.tick && t) B173.tick(t); if (!(typeof W174 !== 'undefined' && W174.on)) ctl && ctl.update(); V3.r.render(sc, cam); })(); }
+  (function loop(t) { requestAnimationFrame(loop); if (!seen && !V3.el.classList.contains('fs173') || !V3.el.clientWidth) return; if (typeof B173 !== 'undefined' && B173.tick && t) B173.tick(t); if (typeof W174 !== 'undefined' && W174.on) W174.tick(t || performance.now()); else ctl && ctl.update(); V3.r.render(sc, cam); })(); }
   return true;
 }
 function size3() { const w = V3.el.clientWidth, h = V3.el.clientHeight; if (!w || !h) return; V3.r.setSize(w, h, false); V3.cam.aspect = w / h; V3.cam.updateProjectionMatrix(); }
@@ -14664,6 +14664,8 @@ function lt170Sync() {
 #rt173 .v3cap{font-size:12px;opacity:.8}
 #rt173 #nf173{font-size:12px;opacity:.8;flex-basis:100%}
 #v3d.rt173{aspect-ratio:var(--rt)!important;max-height:none;min-height:0;width:min(100%,calc(86vh * var(--rn)));margin-inline:auto}
+#or173{display:none}
+#v3d.fs173 #or173{display:block}@media (pointer:fine){#v3d.fs173 #or173{display:none}}
 #v3d.fs173{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;max-height:none;aspect-ratio:auto!important;z-index:99990;border:0;border-radius:0}
 </style>
 <script>
@@ -14809,17 +14811,17 @@ const lite173 = () => S173.q === 'ringan' || (S173.q === 'auto' && hp173());
     const l = document.querySelectorAll('[data-rt173]'); l.forEach(b => { const q = RT[b.dataset.rt173]; if (q) b.textContent = S173.or === 'p' ? q[1] + ':' + q[0] : q[0] + ':' + q[1]; });
     const q = document.getElementById('q173'); if (q) q.value = S173.q; const o = document.getElementById('one173'); if (o) { o.textContent = S173.one === 'geser' ? '✋ Geser' : '🔄 Putar'; o.setAttribute('aria-pressed', String(S173.one === 'geser')); } }
   B.full = async on => { const el = document.getElementById('v3d'); const v = on === undefined ? !el.classList.contains('fs173') : on; el.classList.toggle('fs173', v);
-    try { if (v) { if (el.requestFullscreen) { await el.requestFullscreen(); if (S173.or === 'l' && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } } else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+    try { if (v) { if (el.requestFullscreen) { await el.requestFullscreen(); if (S173.rt !== 'auto' && S173.rt !== '1:1' && screen.orientation && screen.orientation.lock) await screen.orientation.lock(S173.or === 'p' ? 'portrait' : 'landscape'); } } else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
     const b = document.getElementById('fs173'); if (b) { b.textContent = v ? '✕ Tutup' : '⛶ Penuh'; b.setAttribute('aria-pressed', String(v)); } size3(); };
   document.addEventListener('fullscreenchange', () => { const el = document.getElementById('v3d'); if (!document.fullscreenElement && el && el.classList.contains('fs173')) B.full(false); });
   addEventListener('hashchange', () => { const el = document.getElementById('v3d'); if (el && el.classList.contains('fs173') && location.hash !== '#visual') B.full(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('#v3d.fs173') && !document.fullscreenElement) B.full(false); });
   function ui173() { const el = document.getElementById('v3d'); if (!el || document.getElementById('rt173')) return;
     el.insertAdjacentHTML('beforebegin', `<div id="rt173"><span class="v3cap">Ukuran tampilan</span><button class="btn" data-rt173="auto">Otomatis</button><button class="btn" data-rt173="16:9">16:9</button><button class="btn" data-rt173="4:3">4:3</button><button class="btn" data-rt173="1:1">1:1</button><button class="btn" data-or173="l" title="Mendatar">Landscape</button><button class="btn" data-or173="p" title="Tegak">Potrait</button><select id="q173" class="btn" aria-label="Mutu gambar 3D"><option value="auto">Mutu: otomatis (HP ringan)</option><option value="ringan">Mutu: ringan (lebih lancar)</option><option value="tajam">Mutu: tajam (lebih berat)</option></select><span id="nf173"></span></div>`);
-    el.insertAdjacentHTML('beforeend', '<div id="v3bar"><button type="button" id="one173" title="Satu jari: memutar kapal atau menggeser gambar">🔄 Putar</button><button type="button" id="fs173">⛶ Penuh</button></div>');
+    el.insertAdjacentHTML('beforeend', '<div id="v3bar"><button type="button" id="one173" title="Satu jari: memutar kapal atau menggeser gambar">🔄 Putar</button><button type="button" id="fs173">⛶ Penuh</button><button type="button" id="or173" title="Kunci arah layar mendatar atau tegak">🔃 Miringkan</button></div>');
     const bar = document.getElementById('v3bar'); for (const t of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'dblclick']) bar.addEventListener(t, e => e.stopPropagation(), { passive: true });
     document.getElementById('one173').onclick = () => { S173.one = S173.one === 'geser' ? 'putar' : 'geser'; if (V3.inited) touch173(); rt173(); save(); };
-    document.getElementById('fs173').onclick = () => B.full();
+    document.getElementById('fs173').onclick = () => B.full(); document.getElementById('or173').onclick = async () => { const p = innerHeight > innerWidth; try { await screen.orientation.lock(p ? 'landscape' : 'portrait'); } catch (e) { const o = document.getElementById('or173'); o.textContent = 'Putar HP sampean'; setTimeout(() => { o.textContent = '🔃 Miringkan'; }, 2500); } };
     document.getElementById('rt173').addEventListener('click', e => { const a = e.target.closest('[data-rt173]'), o = e.target.closest('[data-or173]'); if (a) S173.rt = a.dataset.rt173; else if (o) S173.or = o.dataset.or173; else return; rt173(); size3x(); save(); });
     document.getElementById('q173').onchange = e => { S173.q = e.target.value; B.cap = 0; B.quality(); save(); }; rt173(); }
   const size3x = () => { if (V3.inited) size3(); };
@@ -14828,6 +14830,124 @@ const lite173 = () => S173.q === 'ringan' || (S173.q === 'auto' && hp173());
   if (!(S173.rt in RT)) S173.rt = 'auto';
   ui173();
   { const _u = update3; update3 = function () { _u.apply(this, arguments); if (!V3.inited) return; try { if (!B.inst && V135.ok) { B.install(); B.quality(); } else if (B.inst) sea173(); clearTimeout(B.tt); B.tt = setTimeout(() => { try { tex173(); } catch (e) {} }, 300); } catch (e) { console.warn('v173', e); } }; }
+})();
+</script>
+<style>
+#w174{position:absolute;inset:0;z-index:7;display:none;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#v3d.jalan174 #w174{display:block}
+#v3d.jalan174 .ovl,#v3d.jalan174 #v3bar #one173,#v3d.jalan174 #hud135,#v3d.jalan174 #inf118,#v3d.jalan174 #tip3d{display:none!important}
+#v3d.jalan174 #v3bar{left:auto;right:8px;bottom:auto;top:52px;align-items:flex-end;z-index:9}
+#v3d.jalan174.fs173 #fs173{display:none}
+#w174 .top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#w174 .top button,#w174 .top select{border:0;border-radius:999px;padding:9px 13px;font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(11,61,99,.86);cursor:pointer;max-width:58vw}
+#w174 .top button.x{background:#A32018}
+#w174 .joy{position:absolute;left:22px;bottom:22px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none}
+#w174 .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(255,255,255,.75)}
+#w174 .run{position:absolute;right:16px;bottom:22px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}
+#w174 .run[aria-pressed=true]{background:#1C7F47}
+#w174 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.55);border-radius:8px;padding:6px 10px;font:12px/1.4 system-ui,sans-serif;text-align:center;max-width:46%;pointer-events:none;transition:opacity .6s}
+#go174{background:#1C7F47;color:#fff;font-weight:700}
+</style>
+<script>
+/* ====== v174: mode jalan di deck (sudut pandang orang).
+   Joystick kiri = maju/mundur/kiri/kanan, geser sisi kanan = menoleh 360°, kamera naik-turun halus saat melangkah, naik tangga, tertahan pagar & dinding.
+   Komputer: WASD / panah, Shift = lari, seret mouse = menoleh, Esc = keluar.
+   Tabrakan: bentuk kapal yang tampil dibaca SEKALI menjadi peta kotak kecil (0,15 x 0,15 x 0,1 m, satu bit per kotak); saat berjalan cukup melihat beberapa bit. ====== */
+const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0, bob: 0, run: false, keys: {}, joy: [0, 0] };
+(function () {
+  const W = W174, C = 0.15, H = 0.1, NW = 11, EYE = 1.62, STEP = 0.48, HEAD = 1.72; let X0 = -7, Z0 = -13.2, Y0 = 0, NX = 0, NZ = 0, M = null;
+  const SKIP = new Set(['dline', 'draft', 'dmark', 'plim', 'nama', 'lashing', 'anode', 'baling']);
+  let lim = 99; /* braket samping ponton & coaming menjorok ke jalur main deck: tidak menghalangi orang lewat */
+  const bit = (x, y, z) => { if (z > lim || z < -lim) return; const i = Math.floor((x - X0) / C), k = Math.floor((z - Z0) / C), l = Math.floor((y - Y0) / H); if (i < 0 || k < 0 || l < 0 || i >= NX || k >= NZ || l >= NW * 32) return; M[(i * NZ + k) * NW + (l >> 5)] |= 1 << (l & 31); };
+  function tri(a, b, c) { /* permukaan segitiga -> titik-titik rapat; alas = sisi terpendek supaya segitiga panjang tipis tetap murah */
+    const top = Y0 + NW * 32 * H; if ((a[1] < Y0 && b[1] < Y0 && c[1] < Y0) || (a[1] > top && b[1] > top && c[1] > top)) return;
+    const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); let ab = d(a, b), bc = d(b, c), ca = d(c, a); if (ab <= bc && ab <= ca) { const t = a; a = c; c = b; b = t; } else if (ca <= bc && ca <= ab) { const t = b; b = c; c = a; a = t; } /* a = puncak, bc = alas */
+    ab = d(a, b); bc = d(b, c); ca = d(c, a); const n = Math.max(1, Math.ceil(Math.max(ab, ca) / 0.09));
+    for (let i = 0; i <= n; i++) { const u = i / n, px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u, pz = a[2] + (b[2] - a[2]) * u, qx = (c[0] - b[0]) * u, qy = (c[1] - b[1]) * u, qz = (c[2] - b[2]) * u, m = Math.max(1, Math.ceil(bc * u / 0.09)); for (let j = 0; j <= m; j++) { const v = j / m; bit(px + qx * v, py + qy * v, pz + qz * v); } } }
+  W.build = () => {
+    const T = V3.THREE, t0 = performance.now(), D = HULL.D; Y0 = D - 1; NX = Math.ceil((HULL.stem + 4 - X0) / C); NZ = Math.ceil(-Z0 * 2 / C); M = new Uint32Array(NX * NZ * NW);
+    B173.live = true; V3.sc.updateMatrixWorld(true); B173.live = false; const I = V3.inner.matrixWorld.clone().invert(), m = new T.Matrix4(), q = new T.Matrix4(), v = new T.Vector3(); let nt = 0;
+    const kru = typeof C120 !== 'undefined' && C120 ? C120.G : null;
+    const walk = (o, ly) => { ly = o.userData.lay || ly; if (!o.visible || o === kru || o.isSprite || o.isLight || SKIP.has(o.userData.lay) || (V3.tankItems || []).some(t => t.fl === o || t.ed === o)) return;
+      if (o.isMesh && o.geometry && o.geometry.attributes.position) { const mt = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry;
+        if (mt && mt.visible !== false && !(mt.transparent && mt.opacity < 0.5) && !mt.isShaderMaterial && mt.blending !== T.AdditiveBlending) {
+          m.multiplyMatrices(I, o.matrixWorld); lim = ly === 'hatch' || ly === 'coam' ? 8.72 : 99;
+          if (o.isInstancedMesh) { if (g.type === 'BoxGeometry') { if (!g.boundingBox) g.computeBoundingBox(); const b = new T.Box3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, q); q.premultiply(m); b.copy(g.boundingBox).applyMatrix4(q); if (b.max.y < Y0) continue; for (let x = b.min.x + 0.02; x < b.max.x + C; x += C) for (let z = b.min.z + 0.02; z < b.max.z + C; z += C) for (let y = Math.max(Y0, b.min.y + 0.01); y < b.max.y; y += H) bit(Math.min(x, b.max.x), y, Math.min(z, b.max.z)); } } }
+          else { const p = g.attributes.position, n = p.count, A = new Array(n); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); A[i] = [v.x, v.y, v.z]; } const ix = g.index, c = ix ? ix.count : n; for (let i = 0; i + 2 < c; i += 3) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; tri(A[a], A[b], A[d]); nt++; } } } }
+      for (const c of o.children) walk(c, ly); };
+    walk(V3.inner, '');
+    /* jalur main deck yang tertutup pendek (kotak rest boom di model) dicari otomatis supaya tetap bisa dilewati */
+    W.R = []; W.gap = []; { const lo = GEO97.xf + 1, hi = stepX110() - 5; for (let x = lo; x < hi; x += 0.15) { let shut = false; for (const sd of [1, -1]) { let ok = false; for (let a = 8.9; a <= 9.9 && !ok; a += C) ok = W.freeAt(x, D, sd * a); if (!ok) shut = true; } if (!shut) continue; const g = W.gap[W.gap.length - 1]; if (g && x - g[1] < 4.5) g[1] = x + 0.6; else W.gap.push([x - 0.6, x + 0.6]); } W.gap = W.gap.filter(g => g[1] - g[0] < 7); } ramps(); W.info = { ms: Math.round(performance.now() - t0), tri: nt, mb: +(M.byteLength / 1e6).toFixed(1) };
+  };
+  const has = (i, k, l) => l >= 0 && l < NW * 32 && (M[(i * NZ + k) * NW + (l >> 5)] >>> (l & 31)) & 1;
+  const cell = (x, z) => [Math.floor((x - X0) / C), Math.floor((z - Z0) / C)];
+  /* lantai tertinggi yang masih bisa dilangkahi dari ketinggian y; null = tidak ada */
+  function floor(x, z, y, down) { const [i, k] = cell(x, z); if (i < 1 || k < 1 || i >= NX - 1 || k >= NZ - 1) return null; const hi = Math.floor((y + STEP - Y0) / H), lo = Math.max(0, Math.floor((y - down - Y0) / H)); for (let l = hi; l >= lo; l--) if (has(i, k, l)) return Y0 + (l + 1) * H; return null; }
+  function free(x, z, f) { const [i, k] = cell(x, z), a = Math.ceil((f + STEP - Y0) / H) + 1, b = Math.floor((f + HEAD - Y0) / H); for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) for (let l = a; l <= b; l++) if (has(i + di, k + dk, l)) return false; return true; }
+  /* turun lebih dari 0,75 m ditolak: tidak bisa jatuh ke laut atau ke palka */
+  /* tangga curam & tempat sempit: bidang miring sederhana (sepanjang sumbu x atau z), tanpa memeriksa kotak */
+  function ramps() { const D = HULL.D, P = D + POOP105, xs = stepX110(), t = TG160, L = W.R = []; const add = (x0, x1, z0, z1, ax, a, ya, b, yb) => L.push({ x0, x1, z0, z1, ax, a, ya, b, yb });
+    for (const sd of [1, -1]) { const zf = sd * (Math.min(hullSecHW(xs - 2, D), hullSecHW(xs, D)) - 0.75), zp = sd * (t.z0 + t.z1) / 2; add(xs - 4.2, xs + 0.45, zf - 0.33, zf + 0.33, 'x', xs - 3.7, D, xs - 0.05, D + 2.6);
+      add(Math.min(t.xb, t.x0) - 0.3, Math.max(t.xb, t.x0) + 0.4, zp - 0.33, zp + 0.33, 'x', t.xb, D, t.x0 + 0.05, P); }
+    const s = V3.st140; if (s) for (let i = 0; i < 5; i++) add(s.x - 0.33, s.x + 0.33, s.z1 - 0.3, s.z0 + 0.45, 'z', s.z0 + 0.1, P + i * 2.8, s.z1 - 0.05, P + (i + 1) * 2.8);
+    /* rest boom & tiang crane menutup jalur main deck di model: orang tetap bisa lewat */
+    for (const [x0, x1] of W.gap || []) for (const sd of [1, -1]) add(x0, x1, sd > 0 ? 8.9 : -9.8, sd > 0 ? 9.8 : -8.9, 'x', x0, D, x1, D); }
+  const onRamp = (x, z, y) => { let best = null, bd = 0.6; for (const r of W.R || []) { if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue; const u = Math.max(0, Math.min(1, ((r.ax === 'x' ? x : z) - r.a) / (r.b - r.a))), h = r.ya + (r.yb - r.ya) * u, d = Math.abs(h - y); if (d < bd) { bd = d; best = h; } } return best; };
+  function tryTo(x, z) { const rh = onRamp(x, z, W.p.y); if (rh !== null) { W.p.x = x; W.p.z = z; W.p.y = rh; return true; } const f = floor(x, z, W.p.y, 0.75); if (f === null || !free(x, z, f)) return false; W.p.x = x; W.p.z = z; W.p.y = f; return true; }
+  W.move = (dx, dz) => { const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.08)); let ok = 0; for (let i = 0; i < n; i++) { if (tryTo(W.p.x + dx / n, W.p.z + dz / n)) ok++; else if (tryTo(W.p.x + dx / n, W.p.z)) ok += 0.5; else if (tryTo(W.p.x, W.p.z + dz / n)) ok += 0.5; else break; } return ok / n; };
+  /* titik mulai: cari lantai bebas terdekat dari titik yang diminta */
+  W.place = (x, y, z, yaw) => { for (const dy of [0, 0.5, 1]) for (let r = 0; r <= 3; r += 0.15) for (let a = 0; a < 6.28; a += r ? 0.4 : 7) { const X = x + r * Math.cos(a), Z = z + r * Math.sin(a); { const f = floor(X, Z, y + dy, 0.9); if ((dy || Math.abs(f - y) < 0.25) && f !== null && free(X, Z, f)) { W.p = { x: X, y: f, z: Z }; W.eye = f; W.vx = W.vz = 0; if (yaw !== undefined) { W.yaw = yaw; W.pitch = 0; } return true; } } } return false; };
+  /* uji: semua tempat yang bisa dicapai dari titik berdiri */
+  W.reach = () => { const seen = new Set(), st = [{ ...W.p }], keep = W.p, out = []; const key = p => Math.round(p.x / C) + ',' + Math.round(p.z / C) + ',' + Math.round(p.y / 0.5); seen.add(key(keep)); while (st.length && seen.size < 200000) { const p = st.pop(); out.push(p); for (const [a, b] of [[C, 0], [-C, 0], [0, C], [0, -C]]) { W.p = { ...p }; if (tryTo(p.x + a, p.z + b)) { const k = key(W.p); if (!seen.has(k)) { seen.add(k); st.push(W.p); } } } } W.p = keep; return out; };
+  W.freeAt = (x, y, z) => { const f = floor(x, z, y, 0.75); return f !== null && free(x, z, f); };
+  W.prof = (x, z) => { const [i, k] = cell(x, z), o = []; for (let l = 0; l < NW * 32; l++) if (has(i, k, l)) o.push(Y0 + l * H); return o; };
+  const SPOT = () => { const D = HULL.D, P = D + POOP105, B = P + 5 * 2.8; return [['Main deck kanan', 45, D, 9.35, 0], ['Main deck kiri', 45, D, -9.35, 0], ['Buritan (poop deck)', -1.5, P, 5.5, Math.PI], ['Haluan (forecastle)', 116, D + 2.6, 2.5, 0], ['Sayap anjungan kanan', 8.3, B, 9.3, 0], ['Sayap anjungan kiri', 8.3, B, -9.3, 0]]; };
+  /* yaw 0 = menghadap haluan (+x) */
+  W.tick = now => { const dt = Math.min(0.05, Math.max(0, (now - (W.t0 || now)) / 1000)); W.t0 = now; if (!W.p) return; const T = V3.THREE, K = W.keys;
+    let f = -W.joy[1] + (K.w ? 1 : 0) - (K.s ? 1 : 0), s = W.joy[0] + (K.d ? 1 : 0) - (K.a ? 1 : 0); const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
+    const sp = (W.run || K.shift) ? 4.2 : 2.0, c = Math.cos(W.yaw), n = Math.sin(W.yaw), k = Math.min(1, dt * 9), tx = (f * c - s * n) * sp, tz = (f * n + s * c) * sp; W.vx += (tx - W.vx) * k; W.vz += (tz - W.vz) * k;
+    const x0 = W.p.x, z0 = W.p.z; if (Math.hypot(W.vx, W.vz) > 0.02) W.move(W.vx * dt, W.vz * dt); const go = Math.hypot(W.p.x - x0, W.p.z - z0), v = dt ? go / dt : 0;
+    W.ph += go * 4.3; W.bob += (Math.min(1, v / 1.5) - W.bob) * k; W.eye += (W.p.y - W.eye) * Math.min(1, dt * 10);
+    const cam = V3.cam, by = Math.sin(W.ph * 2) * 0.035 * W.bob, bs = Math.cos(W.ph) * 0.022 * W.bob, e = new T.Vector3(W.p.x - n * bs, W.eye + EYE + by, W.p.z + c * bs), cp = Math.cos(W.pitch), g = new T.Vector3(e.x + c * cp, e.y + Math.sin(W.pitch), e.z + n * cp);
+    V3.inner.updateWorldMatrix(true, false); V3.inner.localToWorld(e); V3.inner.localToWorld(g); cam.up.set(0, 1, 0).transformDirection(V3.inner.matrixWorld); cam.position.copy(e); cam.lookAt(g); };
+  const btn = (id, want) => { const b = document.getElementById(id); if (b && (b.getAttribute('aria-pressed') === 'true') !== want) { b.click(); return true; } return false; };
+  W.enter = async i => { if (W.on || !V3.inited) return; const cam = V3.cam, el = V3.el;
+    if (typeof S135 !== 'undefined' && S135.dive) dive135(false); if (typeof CN121 !== 'undefined' && CN121) cineStop121();
+    W.sv = { p: cam.position.clone(), t: V3.ctl && V3.ctl.target.clone(), fov: cam.fov, near: cam.near, cut: btn('tgCut', false), tank: btn('tgTank', false) };
+    try { W.build(); } catch (e) { console.warn('v174 peta', e); }
+    const L = SPOT(), s = L[i || 0]; if (!M || !W.place(s[1], s[2], s[3], s[4])) { W.back(); note174('Mode jalan: lantai deck tidak ditemukan. Nyalakan lapisan Lambung lalu coba lagi.'); return; }
+    W.on = true; W.t0 = 0; W.run = false; W.joy = [0, 0]; W.keys = {}; if (V3.ctl) V3.ctl.enabled = false; cam.near = 0.12; el.classList.add('jalan174'); fov(); ui(); const h = el.querySelector('#w174 .hint'); h.style.opacity = 1; clearTimeout(W.th); W.th = setTimeout(() => { h.style.opacity = 0; }, 7000);
+    if (hp173()) { W.fs = !el.classList.contains('fs173'); if (W.fs) await B173.full(true); } };
+  W.back = () => { const cam = V3.cam, s = W.sv; if (!s) return; cam.up.set(0, 1, 0); cam.fov = s.fov; cam.near = s.near; cam.position.copy(s.p); if (V3.ctl) { V3.ctl.enabled = true; V3.ctl.target.copy(s.t); } cam.lookAt(s.t); cam.updateProjectionMatrix(); if (s.cut) btn('tgCut', true); if (s.tank) btn('tgTank', true); V3.ctl && V3.ctl.update(); W.sv = null; };
+  W.exit = () => { if (!W.on) return; W.on = false; W.keys = {}; W.joy = [0, 0]; V3.el.classList.remove('jalan174'); W.back(); M = null; ui(); if (W.fs) { W.fs = false; B173.full(false); } };
+  function note174(t) { const o = document.getElementById('nf173'); if (o) o.textContent = t; }
+  /* sudut pandang mengikuti bentuk layar: potrait lebih tinggi, landscape lebih lebar */
+  function fov() { if (!W.on) return; const a = V3.cam.aspect; V3.cam.fov = a >= 1 ? 62 : 76; V3.cam.updateProjectionMatrix(); }
+  { const _s = size3; size3 = function () { _s.apply(this, arguments); fov(); }; }
+  { const re = () => { if (!W.on) return; clearTimeout(W.tb); W.tb = setTimeout(() => { if (W.on) try { W.build(); if (onRamp(W.p.x, W.p.z, W.p.y) === null && !free(W.p.x, W.p.z, W.p.y)) W.place(W.p.x, W.p.y, W.p.z); } catch (e) {} }, 500); };
+    const _u = update3; update3 = function () { _u.apply(this, arguments); re(); }; const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); re(); }; }
+  { const _sx = snap3dX; snap3dX = function () { W.exit(); return _sx.apply(this, arguments); }; }
+  function ui() { const b = document.getElementById('go174'); if (b) { b.textContent = W.on ? '✕ Keluar mode jalan' : '🚶 Jalan di deck'; } const c = document.getElementById('jl174'); if (c) c.style.display = W.on ? 'none' : ''; const r = document.querySelector('#w174 .run'); if (r) r.setAttribute('aria-pressed', String(W.run)); }
+  (function make() { const el = document.getElementById('v3d'), row = document.getElementById('rt173'), bar = document.getElementById('v3bar'); if (!el || !row) return;
+    row.insertAdjacentHTML('afterbegin', '<button class="btn" id="go174" title="Berjalan di deck kapal dengan sudut pandang orang">🚶 Jalan di deck</button>');
+    if (bar) bar.insertAdjacentHTML('afterbegin', '<button type="button" id="jl174">🚶 Jalan</button>');
+    el.insertAdjacentHTML('beforeend', `<div id="w174"><div class="joy"><i></i></div><button type="button" class="run" aria-pressed="false">Lari</button><div class="hint">${hp173() ? 'Kiri: joystick untuk berjalan · Kanan: geser untuk menoleh' : 'W A S D / panah: berjalan · Shift: lari · seret mouse: menoleh · Esc: keluar'}</div><div class="top"><select aria-label="Pindah lokasi"><option value="">📍 Pindah ke…</option>${SPOT().map((s, i) => `<option value="${i}">${s[0]}</option>`).join('')}</select><button type="button" class="x">✕ Keluar</button></div></div>`);
+    const o = document.getElementById('w174'), J = o.querySelector('.joy'), N = J.firstElementChild, P = {};
+    for (const id of ['go174', 'jl174']) { const b = document.getElementById(id); if (b) b.onclick = () => { if (W.on) W.exit(); else { W.enter(0); if (id === 'go174') el.scrollIntoView({ block: 'center' }); } }; }
+    o.querySelector('.x').onclick = () => W.exit(); o.querySelector('.run').onclick = () => { W.run = !W.run; ui(); };
+    o.querySelector('select').onchange = e => { const s = SPOT()[+e.target.value]; if (e.target.value !== '' && s && !W.place(s[1], s[2], s[3], s[4])) note174('Lokasi itu tertutup muatan atau lapisannya dimatikan.'); e.target.value = ''; e.target.blur(); };
+    const joy = (x, y) => { const R = 44, l = Math.hypot(x, y), k = l > R ? R / l : 1; x *= k; y *= k; N.style.transform = `translate(${x}px,${y}px)`; const d = Math.hypot(x, y) / R; W.joy = d < 0.12 ? [0, 0] : [x / R, y / R]; };
+    const stop = e => e.stopPropagation(); for (const t of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mousemove', 'wheel', 'contextmenu', 'click', 'dblclick', 'pointermove', 'pointerup']) o.addEventListener(t, stop, { passive: true });
+    o.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target.closest('button,select')) return; e.preventDefault(); try { o.setPointerCapture(e.pointerId); } catch (x) {} const r = o.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, isJ = e.pointerType !== 'mouse' ? x < r.width * 0.45 : Math.hypot(x - 78, y - (r.height - 78)) < 62;
+      if (isJ && !Object.values(P).some(q => q.j)) { let cx = x, cy = y; if (e.pointerType === 'mouse') { cx = 78; cy = r.height - 78; } else { cx = Math.max(60, Math.min(r.width * 0.45, x)); cy = Math.max(60, Math.min(r.height - 60, y)); J.style.left = cx - 58 + 'px'; J.style.bottom = 'auto'; J.style.top = cy - 58 + 'px'; } P[e.pointerId] = { j: 1, cx: cx + r.left, cy: cy + r.top }; joy(x - cx, y - cy); }
+      else P[e.pointerId] = { x: e.clientX, y: e.clientY }; });
+    o.addEventListener('pointermove', e => { const q = P[e.pointerId]; if (!q) return; if (q.j) { joy(e.clientX - q.cx, e.clientY - q.cy); return; } const k = 3.4 / Math.max(320, Math.min(o.clientWidth, 900)); W.yaw += (e.clientX - q.x) * k; W.pitch = Math.max(-1.2, Math.min(1.2, W.pitch - (e.clientY - q.y) * k * 0.7)); q.x = e.clientX; q.y = e.clientY; });
+    const up = e => { const q = P[e.pointerId]; if (!q) return; delete P[e.pointerId]; if (q.j) { joy(0, 0); J.style.cssText = ''; } }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) o.addEventListener(t, up);
+    const KEY = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift' };
+    addEventListener('keydown', e => { if (!W.on || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; if (e.code === 'Escape' && !document.fullscreenElement) { W.exit(); return; } const k = KEY[e.code]; if (!k || e.ctrlKey || e.metaKey) return; W.keys[k] = 1; e.preventDefault(); });
+    addEventListener('keyup', e => { const k = KEY[e.code]; if (k) W.keys[k] = 0; }); addEventListener('blur', () => { W.keys = {}; });
+    addEventListener('hashchange', () => { if (location.hash !== '#visual') W.exit(); });
+    document.addEventListener('click', e => { if (W.on && e.target.closest && e.target.closest('[data-cam],[data-s135],[data-s121],#bp3d113')) W.exit(); }, true); ui(); })();
 })();
 </script>
 </body></html>
