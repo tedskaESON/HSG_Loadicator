@@ -1435,6 +1435,7 @@ function buildHull(THREE) {
 }
 function initV3() {
   if (V3.inited) return true;
+  if (document.readyState === 'loading') { if (!V3.tunda) { V3.tunda = 1; $('#ovl3d').textContent = 'Menyiapkan 3D…'; document.addEventListener('DOMContentLoaded', () => route()); } return false; } /* v173: dibuka langsung di #visual, tunggu semua blok skrip terbaca */
   if (!window.THREE) { $('#ovl3d').textContent = 'Pustaka 3D gagal dimuat. Tampilan 2D di bawah tetap berlaku.'; return false; }
   const THREE = window.THREE, el = $('#v3d');
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(r.domElement);
@@ -1463,7 +1464,8 @@ function initV3() {
   Object.assign(V3, { inited: true, THREE, r, sc, cam, outer, inner, inst, hullMat, deckMat, ctl, el, cut: true, exag: false, mode: 'g' });
   const ro = new ResizeObserver(() => size3()); ro.observe(el); size3();
   setCam('iso');
-  (function loop() { requestAnimationFrame(loop); if (!V3.el.offsetParent) return; ctl && ctl.update(); r.render(sc, cam); })();
+  { let seen = true; try { new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }).observe(el); } catch (e) {} /* v173: tidak menggambar bila tergulir keluar layar */
+  (function loop(t) { requestAnimationFrame(loop); if (!seen && !V3.el.classList.contains('fs173') || !V3.el.clientWidth) return; if (typeof B173 !== 'undefined' && B173.tick && t) B173.tick(t); if (!(typeof W174 !== 'undefined' && W174.on)) ctl && ctl.update(); V3.r.render(sc, cam); })(); }
   return true;
 }
 function size3() { const w = V3.el.clientWidth, h = V3.el.clientHeight; if (!w || !h) return; V3.r.setSize(w, h, false); V3.cam.aspect = w / h; V3.cam.updateProjectionMatrix(); }
@@ -2071,7 +2073,7 @@ function svgTankSide(o = {}) {
 }
 const T3 = { inited: false, g: 'all' };
 function initT3() {
-  if (T3.inited) return true; if (!window.THREE) return false;
+  if (T3.inited) return true; if (!window.THREE) return false; if (document.readyState === 'loading') { if (!T3.tunda) { T3.tunda = 1; document.addEventListener('DOMContentLoaded', () => { $('#t3d').textContent = ''; route(); }); } return false; }
   const THREE = window.THREE, el = $('#t3d');
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.domElement.style.cssText = 'width:100%;height:100%;display:block'; el.appendChild(r.domElement);
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 2, 0.5, 2000); sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.9)); const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(60, 120, 80); sc.add(dl);
@@ -10189,7 +10191,7 @@ function tick98(t, dt) {
 { const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.sea = JSON.parse(JSON.stringify(S98)); } catch (e) {} return u; };
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea && typeof sea === 'object') { const ln = Object.assign({}, S98.ln, sea.ln || {}); Object.assign(S98, sea); S98.ln = ln; } sea98Sync(); } catch (e) {} }; }
 (function loop98() { let t0 = performance.now(), T = 0; const step = () => { requestAnimationFrame(step); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!V3.inited || !V3.s98 || !V3.el || !V3.el.offsetParent) return; T += dt; try { tick98(T, dt); } catch (e) { if (!V3.e98) { V3.e98 = 1; console.warn('v98 tick', e); } } }; requestAnimationFrame(step); })();
+  if (!V3.inited || !V3.s98 || !V3.el || !V3.el.clientWidth) return; T += dt; try { tick98(T, dt); } catch (e) { if (!V3.e98) { V3.e98 = 1; console.warn('v98 tick', e); } } }; requestAnimationFrame(step); })();
 try { const sea = S.ui && S.ui.v3 && S.ui.v3.sea; if (sea) { const ln = Object.assign({}, S98.ln, sea.ln || {}); Object.assign(S98, sea); S98.ln = ln; } sea98UI(); if (V3.inited) sea98Sync(); } catch (e) { console.warn('v98 init', e); }
 </script>
 <style id="v99pd">/* v99: rincian pencocokan manifest vs input bayplan per tujuan dan per jenis kontainer */
@@ -10482,7 +10484,7 @@ function all101() { ui101(); if (!V3.inited) return; hull101(); marks101(); clic
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const w = S.ui && S.ui.v3 && S.ui.v3.w101; if (w) Object.assign(S101, w); all101(); } catch (e) {} }; }
 /* hujan bergerak */
 (function () { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  const K = V3.sky101; if (!K || !K.rain.visible || !V3.el || !V3.el.offsetParent) return; const p = K.rain.geometry.attributes.position, a = p.array;
+  const K = V3.sky101; if (!K || !K.rain.visible || !V3.el || !V3.el.clientWidth) return; const p = K.rain.geometry.attributes.position, a = p.array;
   for (let i = 0; i < a.length; i += 6) { a[i + 1] -= 38 * dt; a[i + 4] -= 38 * dt; a[i] -= 6 * dt; a[i + 3] -= 6 * dt; if (a[i + 4] < -1) { a[i + 1] += 120; a[i + 4] += 120; a[i] += 0.0; } }
   p.needsUpdate = true; if (K.cloud) K.cloud.position.x = (K.cloud.position.x + dt * 1.5) % 200; }; requestAnimationFrame(st); })();
 try { const w = S.ui && S.ui.v3 && S.ui.v3.w101; if (w) Object.assign(S101, w); all101(); } catch (e) { console.warn('v101 init', e); }
@@ -10618,7 +10620,7 @@ function ui103() {
 { const _u = update3; update3 = function () { _u.apply(this, arguments); if (!V3.inited) return; try { gen103Build(); lash103Build(); } catch (e) { console.warn('v103', e); } try { if (!V3.mhd131 || V3.mhd131.parent !== V3.inner) mhDeck131(); } catch (e) { console.warn('v131', e); } }; }
 /* asap genset */
 (function () { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  const G = V3.gen103; if (!G || !V3.el || !V3.el.offsetParent) return; const sm = G.userData.smoke; sm.visible = G.visible;
+  const G = V3.gen103; if (!G || !V3.el || !V3.el.clientWidth) return; const sm = G.userData.smoke; sm.visible = G.visible;
   if (G.visible) emit98(sm, 5, dt, p => { p.life = 4 + Math.random() * 1.5; p.s0 = 0.5; p.s1 = 3.5; p.op = 0.45; p.s.material.color.setHex(0xd9dcdf); p.s.position.copy(G.userData.mouth); p.v.set(1.6 + Math.random() * 0.6, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4); });
   stepPuffs98(sm, dt); }; requestAnimationFrame(st); })();
 try { ui103(); if (V3.inited) { gen103Build(); lash103Build(); } } catch (e) { console.warn('v103 init', e); }
@@ -11867,7 +11869,7 @@ function all118() { ui118(); if (!V3.inited) return; try { rute118Build(); } cat
   const td = cv.toDataURL; cv.toDataURL = function (t) { try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); const k = Math.max(0.6, Math.min(cv.width, cv.height * 2.6) / 1500); draw118(x, cv.width - 366 * k, cv.height - 110 * k, k); return c.toDataURL(t); } catch (e) { return td.call(cv, t); } };
   try { return _sx.apply(this, arguments); } finally { delete cv.toDataURL; } }; }
 (function loop118() { let t0 = performance.now(), T = 0; const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!V3.inited || !V3.el || !V3.el.offsetParent) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
+  if (!V3.inited || !V3.el || !V3.el.clientWidth) return; T += dt; try { rute118Tick(T, dt); } catch (e) {} }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s118; if (v) Object.assign(S118, v); all118(); } catch (e) { console.warn('v118 init', e); }
 </script>
 <script>
@@ -12073,7 +12075,7 @@ function ui119() {
 { const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s119 = Object.assign({}, S119); } catch (e) {} return u; };
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s119; if (v && typeof v === 'object') Object.assign(S119, v); bm119Sync(); } catch (e) {} }; }
 (function loop119() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!B119 || !B119.ok || !V3.el || !V3.el.offsetParent) return; try { for (const K of B119.K) step119(K, dt, S119.spd || 1); } catch (e) { if (!B119.e) { B119.e = 1; console.warn('v119 tick', e); } } }; requestAnimationFrame(st); })();
+  if (!B119 || !B119.ok || !V3.el || !V3.el.clientWidth) return; try { for (const K of B119.K) step119(K, dt, S119.spd || 1); } catch (e) { if (!B119.e) { B119.e = 1; console.warn('v119 tick', e); } } }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s119; if (v) Object.assign(S119, v); } catch (e) {}
 </script>
 <script>
@@ -12293,7 +12295,7 @@ function ui120() {
 { const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s120 = Object.assign({}, S120); } catch (e) {} return u; };
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const v = S.ui && S.ui.v3 && S.ui.v3.s120; if (v && typeof v === 'object') Object.assign(S120, v); sync120(); } catch (e) {} }; }
 (function loop120() { let t0 = performance.now(); const st = () => { requestAnimationFrame(st); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!V3.inited || !V3.el || !V3.el.offsetParent) return; try { upd120(dt); } catch (e) { if (!C120 || !C120.e) { if (C120) C120.e = 1; console.warn('v120 tick', e); } } }; requestAnimationFrame(st); })();
+  if (!V3.inited || !V3.el || !V3.el.clientWidth) return; try { upd120(dt); } catch (e) { if (!C120 || !C120.e) { if (C120) C120.e = 1; console.warn('v120 tick', e); } } }; requestAnimationFrame(st); })();
 try { const v = S.ui && S.ui.v3 && S.ui.v3.s120; if (v) Object.assign(S120, v); } catch (e) {}
 </script>
 <script>
@@ -13641,7 +13643,7 @@ try { const g = CAT114.find(c => c.k === 'look').g.find(x => x.k === 'laut'); g.
 { const _un = uiNow; uiNow = function () { const u = _un(); try { u.v3 = u.v3 || {}; u.v3.s135 = { clr: S135.clr, col: S135.col, fx: S135.fx }; } catch (e) {} return u; };
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const x = S.ui && S.ui.v3 && S.ui.v3.s135; if (x && typeof x === 'object') { for (const k of ['clr', 'col', 'fx']) if (k in x) S135[k] = x[k]; } sync135(); } catch (e) {} }; }
 (function loop135() { let t0 = performance.now(), T = 0; const step = () => { requestAnimationFrame(step); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
-  if (!V135.ok || !V3.el || !V3.el.offsetParent) return; T += dt; try { tick135(T, dt); } catch (e) { if (!V135.e2) { V135.e2 = 1; console.warn('v135 tick', e); } } }; requestAnimationFrame(step); })();
+  if (!V135.ok || !V3.el || !V3.el.clientWidth) return; T += dt; try { tick135(T, dt); } catch (e) { if (!V135.e2) { V135.e2 = 1; console.warn('v135 tick', e); } } }; requestAnimationFrame(step); })();
 try { const x = S.ui && S.ui.v3 && S.ui.v3.s135; if (x) for (const k of ['clr', 'col', 'fx']) if (k in x) S135[k] = x[k]; if (V3.inited && V3.s98) { init135(); sync135(); } } catch (e) { console.warn('v135 init', e); }
 </script>
 <style id="v135css">
@@ -14581,7 +14583,7 @@ setInterval(() => { try { tik20(); } catch (e) { if (!K20.er) { K20.er = 1; cons
 { const _s = showIn149; showIn149 = function () { _s.apply(this, arguments); K20.key = ''; tik20(); }; const _p = showSep149; showSep149 = function () { K20.key = ''; try { tik20(); const G = V3.inner.getObjectByName('rooms148'); if (G && !G.children.some(o => o.userData.kru20)) bangun20(); } catch (e) {} _p.apply(this, arguments); }; }
 /* gerak lengan di kapal, dan kru luar masuk ke dalam saat tidak bertugas (nakhoda, bosun) */
 { const _u = upd120; upd120 = function (dt) { _u.apply(this, arguments); if (C120 && C120.A) for (const a of C120.A) if ((a.k === 'kap' || a.k === 'bos') && K20.st[a.k] && !/luar|bridge/.test(K20.st[a.k])) { a.g.visible = false; a.in20 = 1; if (a.k === 'bos' && C120.gond) C120.gond.visible = false; } else if (a.in20) { a.in20 = 0; a.q = []; a.init = false; a.g.visible = true; } }; }
-(function gr() { requestAnimationFrame(gr); if (!V3.inited || !V3.lay || V3.lay.dalam === false || !V3.el || !V3.el.offsetParent) return; const G = V3.inner.getObjectByName('rooms148'); if (G) gerak20(G, performance.now() / 1000); })();
+(function gr() { requestAnimationFrame(gr); if (!V3.inited || !V3.lay || V3.lay.dalam === false || !V3.el || !V3.el.clientWidth) return; const G = V3.inner.getObjectByName('rooms148'); if (G) gerak20(G, performance.now() / 1000); })();
 /* tampilan ECR di kapal: tangki & labelnya disembunyikan sementara supaya ruangan terlihat */
 function tk20() { if (V3.tankG) V3.tankG.visible = V3.showTank !== false && !(S149.on && S149.on.deck === 'ecr'); }
 { const _u = update3; update3 = function () { _u.apply(this, arguments); if (V3.inited) tk20(); }; const _s = showIn149; showIn149 = function () { _s.apply(this, arguments); tk20(); }; const _r = reset149; reset149 = function () { _r.apply(this, arguments); tk20(); }; }
@@ -14653,5 +14655,179 @@ function lt170Sync() {
 }
 { const _p = crPose166; crPose166 = function () { _p.apply(this, arguments); lt170Pos(); }; }
 { const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); const L = V3.lt101; if (L && L.v118 && V3.sky101) try { sky101Sync(); } catch (e) {} }; }
+</script>
+<style>
+#v3bar{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;flex-direction:column;align-items:flex-start;z-index:6}
+#v3bar button{border:0;border-radius:999px;padding:8px 12px;font:600 12.5px/1.2 system-ui,sans-serif;color:#fff;background:rgba(11,61,99,.86);cursor:pointer}
+#v3bar button[aria-pressed=true]{background:#1C7F47}
+#rt173{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#rt173 .v3cap{font-size:12px;opacity:.8}
+#rt173 #nf173{font-size:12px;opacity:.8;flex-basis:100%}
+#v3d.rt173{aspect-ratio:var(--rt)!important;max-height:none;min-height:0;width:min(100%,calc(86vh * var(--rn)));margin-inline:auto}
+#v3d.fs173{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;max-height:none;aspect-ratio:auto!important;z-index:99990;border:0;border-radius:0}
+</style>
+<script>
+/* ====== v173: 3D ringan untuk HP.
+   Penyebab berat: ± 2.300 perintah gambar (draw call) per bingkai karena tiap potongan kapal digambar sendiri-sendiri.
+   1) Benda diam berbahan sama digabung jadi satu gambar (batch). Benda asli TIDAK diubah atau dihapus: hanya dipindah ke layer kamera 1
+      agar tidak ikut digambar, jadi tombol lapisan, animasi, klik, dan foto laporan tetap bekerja pada benda asli.
+      Tiap bingkai posisi, tampil/sembunyi, dan bahan benda asli diperiksa; yang berubah dilepas dari gabungan atau gabungannya disusun ulang.
+   2) Lampu berkekuatan 0 tidak ikut dihitung. 3) Benda yang di layar lebih kecil dari ± 1 piksel dilewati.
+   4) Mode Ringan: permukaan laut lebih jarang, tekstur besar diperkecil, lampu malam dibatasi, ketajaman menyesuaikan kecepatan perangkat. ====== */
+const S173 = { q: 'auto', rt: 'auto', or: 'l', one: 'putar' };
+const B173 = { on: true, group: null, nodes: [], items: [], batches: new Map(), dyn: new Map(), mats: new Map(), solo: new WeakSet(), chg: new WeakMap(), dirty: true, tScan: 0, live: false, stat: {} };
+const hp173 = () => { try { return matchMedia('(pointer:coarse)').matches || innerWidth <= 640; } catch (e) { return false; } };
+const lite173 = () => S173.q === 'ringan' || (S173.q === 'auto' && hp173());
+(function () {
+  const B = B173;
+  const SKIP = new Set(['uuid', 'id', 'name', 'version', 'userData', 'type', '_listeners', 'color', 'program', 'needsUpdate', 'vertexColors']);
+  const MAPS = ['aoMap', 'lightMap', 'normalMap', 'bumpMap', 'displacementMap', 'alphaMap', 'envMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
+  const snapM = m => [m.color && m.color.r, m.color && m.color.g, m.color && m.color.b, m.opacity, m.transparent, m.visible, m.emissive && m.emissive.r, m.emissive && m.emissive.g, m.emissive && m.emissive.b, m.emissiveIntensity, m.map, m.side, m.depthWrite, m.depthTest, m.roughness, m.metalness, m.stencilWrite, m.stencilFunc, m.stencilRef, m.emissiveMap, m.blending, m.clippingPlanes, m.wireframe, m.vertexColors];
+  function sameM(m, s) { const c = m.color, e = m.emissive;
+    return !(c && (c.r !== s[0] || c.g !== s[1] || c.b !== s[2])) && m.opacity === s[3] && m.transparent === s[4] && m.visible === s[5] && !(e && (e.r !== s[6] || e.g !== s[7] || e.b !== s[8])) && m.emissiveIntensity === s[9] && m.map === s[10] && m.side === s[11] && m.depthWrite === s[12] && m.depthTest === s[13] && m.roughness === s[14] && m.metalness === s[15] && m.stencilWrite === s[16] && m.stencilFunc === s[17] && m.stencilRef === s[18] && m.emissiveMap === s[19] && m.blending === s[20] && m.clippingPlanes === s[21] && m.wireframe === s[22] && m.vertexColors === s[23]; }
+  function keyM(m) { let e = B.mats.get(m); if (e && sameM(m, e.s)) return e.k;
+    if (e) B.chg.set(m, (B.chg.get(m) || 0) + 1);
+    let k; if ((B.chg.get(m) || 0) > 6) k = 'live:' + m.uuid; /* bahan yang terus berubah: pakai bahan asli */
+    else { k = m.type; for (const p in m) { if (SKIP.has(p) || !Object.prototype.hasOwnProperty.call(m, p)) continue; const v = m[p]; if (v == null || typeof v === 'function') continue; k += '|' + p + '='; if (v.isTexture) k += v.uuid; else if (v.isColor) k += v.r + ',' + v.g + ',' + v.b; else if (typeof v === 'object') k += JSON.stringify(v); else k += v; } }
+    B.mats.set(m, { k, s: snapM(m) }); return k; }
+  const okMat = m => m && !Array.isArray(m) && !m.isShaderMaterial && !m.isLineDashedMaterial && !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !(m.defines && Object.keys(m.defines).some(k => k !== 'STANDARD')) && !(m.clippingPlanes && m.clippingPlanes.length) && !MAPS.some(k => k !== 'emissiveMap' && m[k]) && !(m.emissiveMap && m.emissiveMap !== m.map) &&
+    (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isLineBasicMaterial);
+  function okObj(o) { if (B.solo.has(o) || o.isInstancedMesh || o.isSkinnedMesh || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || !(o.isMesh || o.isLineSegments || (o.isLine && !o.isLineLoop))) return false;
+    const g = o.geometry, m = o.material; if (!g || !g.isBufferGeometry || !okMat(m)) return false; const a = g.attributes.position; if (!a || a.isInterleavedBufferAttribute || a.itemSize !== 3 || !a.count || a.count > 40000) return false;
+    if (g.drawRange.start !== 0 || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return false;
+    if (o.isMesh && !m.isMeshBasicMaterial && !g.attributes.normal) return false; if (m.map && !g.attributes.uv) return false; if (m.vertexColors && !g.attributes.color) return false; return true; }
+  const trs = (o, a) => { const p = o.position, q = o.quaternion, s = o.scale; a[0] = p.x; a[1] = p.y; a[2] = p.z; a[3] = q.x; a[4] = q.y; a[5] = q.z; a[6] = q.w; a[7] = s.x; a[8] = s.y; a[9] = s.z; return a; };
+  const moved = (o, a) => { const p = o.position, q = o.quaternion, s = o.scale; return a[0] !== p.x || a[1] !== p.y || a[2] !== p.z || a[3] !== q.x || a[4] !== q.y || a[5] !== q.z || a[6] !== q.w || a[7] !== s.x || a[8] !== s.y || a[9] !== s.z; };
+  function noUpd(f) { if (B.live) V3.THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
+  function take(o) { o.layers.set(1); if (!o.children.length) o.updateMatrixWorld = noUpd; }
+  function give(o) { o.layers.set(0); if (o.updateMatrixWorld === noUpd) delete o.updateMatrixWorld; }
+
+  function build(b) { /* menyusun satu gabungan dari benda-benda b.it (koordinat terhadap akar b.root) */
+    const T = V3.THREE, line = b.line, m0 = b.it[0].m, live = b.k.startsWith('live:') || b.k.indexOf('live:') >= 0; let nv = 0, ni = 0;
+    for (const t of b.it) { const g = t.g, c = g.attributes.position.count; nv += c; t.n = line ? (t.o.isLineSegments ? (g.index ? g.index.count : c) : ((g.index ? g.index.count : c) - 1) * 2) : (g.index ? g.index.count : c); ni += t.n; }
+    const P = new Float32Array(nv * 3), N = line || m0.isMeshBasicMaterial ? null : new Float32Array(nv * 3), U = m0.map ? new Float32Array(nv * 2) : null, C = live && !m0.vertexColors ? null : new Float32Array(nv * 3);
+    const M = new T.Matrix4(), I = new T.Matrix4().copy(b.root.matrixWorld).invert(), nm = new T.Matrix3(); let v = 0; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; b.src = [];
+    for (const t of b.it) { const g = t.g, pa = g.attributes.position, c = pa.count, e = M.multiplyMatrices(I, t.o.matrixWorld).elements, A = pa.array;
+      for (let i = 0; i < c; i++) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2], j = (v + i) * 3; for (let q = 0; q < 3; q++) { const w = e[q] * x + e[q + 4] * y + e[q + 8] * z + e[q + 12]; P[j + q] = w; if (w < lo[q]) lo[q] = w; if (w > hi[q]) hi[q] = w; } }
+      if (N) { nm.getNormalMatrix(M); const n = nm.elements, a = g.attributes.normal; for (let i = 0; i < c; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), X = n[0] * x + n[3] * y + n[6] * z, Y = n[1] * x + n[4] * y + n[7] * z, Z = n[2] * x + n[5] * y + n[8] * z, l = Math.hypot(X, Y, Z) || 1, j = (v + i) * 3; N[j] = X / l; N[j + 1] = Y / l; N[j + 2] = Z / l; } }
+      if (U) { const a = g.attributes.uv; for (let i = 0; i < c; i++) { U[(v + i) * 2] = a.getX(i); U[(v + i) * 2 + 1] = a.getY(i); } }
+      if (C) { const k = live ? { r: 1, g: 1, b: 1 } : t.m.color, a = t.m.vertexColors ? g.attributes.color : null; for (let i = 0; i < c; i++) { const j = (v + i) * 3; C[j] = k.r * (a ? a.getX(i) : 1); C[j + 1] = k.g * (a ? a.getY(i) : 1); C[j + 2] = k.b * (a ? a.getZ(i) : 1); } }
+      const s = new Uint32Array(t.n), X = g.index ? g.index.array : null, at = i => (X ? X[i] : i) + v;
+      if (line && !t.o.isLineSegments) for (let i = 0; i < t.n / 2; i++) { s[i * 2] = at(i); s[i * 2 + 1] = at(i + 1); } else for (let i = 0; i < t.n; i++) s[i] = at(i);
+      if (!line && M.determinant() < 0) for (let i = 0; i + 2 < t.n; i += 3) { const q = s[i]; s[i] = s[i + 1]; s[i + 1] = q; }
+      t.ix = s; v += c; }
+    const cx = lo.map((a, i) => (a + hi[i]) / 2); for (let i = 0; i < nv; i++) { P[i * 3] -= cx[0]; P[i * 3 + 1] -= cx[1]; P[i * 3 + 2] -= cx[2]; }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); if (N) G.setAttribute('normal', new T.BufferAttribute(N, 3)); if (U) G.setAttribute('uv', new T.BufferAttribute(U, 2)); if (C) G.setAttribute('color', new T.BufferAttribute(C, 3));
+    G.setIndex(new T.BufferAttribute(new Uint32Array(ni), 1)); G.computeBoundingSphere();
+    let mt = m0; if (!live) { mt = m0.clone(); mt.vertexColors = true; mt.color.setRGB(1, 1, 1); }
+    const o = line ? new T.LineSegments(G, mt) : new T.Mesh(G, mt); o.matrixAutoUpdate = false; o.renderOrder = b.ro; o.raycast = () => {}; o.updateMatrixWorld = () => {}; o.userData.b173 = true; b.off = new T.Matrix4().makeTranslation(cx[0], cx[1], cx[2]); b.mesh = o; b.own = !live; B.group.add(o); b.ixd = true;
+    for (const t of b.it) take(t.o); }
+  function drop(b) { if (b.mesh) { B.group.remove(b.mesh); b.mesh.geometry.dispose(); if (b.own) b.mesh.material.dispose(); b.mesh = null; } for (const t of b.it) if (t.b === b) give(t.o); }
+  function index(b) { const ix = b.mesh.geometry.index, a = ix.array; let n = 0; for (const t of b.it) if (t.v) { a.set(t.ix, n); n += t.n; } ix.needsUpdate = true; b.mesh.geometry.setDrawRange(0, n); b.n = n; b.ixd = false; }
+
+  function scan(now) {
+    B.dirty = false; B.tScan = now; B.live = true; V3.sc.updateMatrixWorld(true); B.live = false; B.stat.scan = (B.stat.scan || 0) + 1;
+    for (const [o, t] of B.dyn) if (now - t > 60000 && o !== V3.outer && o !== V3.inner) B.dyn.delete(o); /* sudah diam lama: boleh digabung lagi */
+    if (!B.dyn.has(V3.outer)) B.dyn.set(V3.outer, now); if (!B.dyn.has(V3.inner)) B.dyn.set(V3.inner, now);
+    const nodes = [], items = [], want = new Map(), ids = B.ids || (B.ids = new WeakMap()); const id = o => { let i = ids.get(o); if (!i) ids.set(o, i = B.nid = (B.nid || 0) + 1); return i; };
+    const walk = (o, pi, root, pv) => { if (o === B.group) return; const dy = B.dyn.has(o); if (dy) root = o; const vis = o.visible && pv, nd = { o, p: o.parent, c: o.children.length, a: trs(o, new Float64Array(10)), v: vis, i: pi, dy, dr: root !== V3.sc && root !== V3.outer && root !== V3.inner }, me = nodes.length; nodes.push(nd);
+      if (okObj(o)) { if (dy || !vis) { if (vis === false) nd.w = true; } else { const m = o.material, line = !o.isMesh, km = keyM(m), at = m.vertexColors && km.startsWith('live') ? 1 : 0, k = id(root) + '#' + (line ? 'L' : 'M') + o.renderOrder + '#' + at + '#' + km; const t = { o, g: o.geometry, m, nd, gv: o.geometry.attributes.position.version }; nd.t = t; let b = want.get(k); if (!b) want.set(k, b = { k, root, line, ro: o.renderOrder, it: [] }); b.it.push(t); t.v = true; items.push(t); } }
+      for (const c of o.children) walk(c, me, root, vis); };
+    walk(V3.sc, -1, V3.sc, true); nodes[0].c = -1;
+    const old = B.batches, nw = new Map();
+    for (const [k, b] of want) { if (b.it.length < 2) continue; b.sig = b.it.map(t => id(t.o) + '.' + id(t.g) + '.' + t.gv + '.' + t.nd.a.join()).join('|') + (k.includes('#live') ? '' : b.it.map(t => t.m.color.getHexString()).join()); const q = old.get(k);
+      if (q && q.sig === b.sig && q.mesh) { q.it.forEach((t, i) => { const s = b.it[i]; s.ix = t.ix; s.n = t.n; s.b = q; }); q.it = b.it; q.ixd = true; nw.set(k, q); old.delete(k); } else nw.set(k, b); }
+    for (const b of old.values()) drop(b);
+    for (const b of nw.values()) { for (const t of b.it) t.b = b; if (!b.mesh) build(b); else for (const t of b.it) take(t.o); }
+    B.batches = nw; B.nodes = nodes; B.items = items.filter(t => t.b); B.um = [...new Set(B.items.map(t => t.m))];
+  }
+  function eject(t) { if (!t || !t.b) return; t.v = false; t.b.ixd = true; t.x = true; give(t.o); }
+  function check(now) {
+    let re = false, late = false; const N = B.nodes;
+    for (const m of B.um || []) { const e = B.mats.get(m); if (!e || !sameM(m, e.s)) { re = true; break; } }
+    if (re) { scan(now); return; }
+    for (let i = 1; i < N.length; i++) { const n = N[i], o = n.o, pn = N[n.i], t = n.t; let v = pn.v && o.visible;
+      if (pn.gone || o.parent !== n.p) { n.gone = true; v = false; late = true; if (t && t.b && !t.x) eject(t); n.v = false; continue; }
+      if (o.children.length !== n.c) late = true;
+      if (moved(o, n.a)) { trs(o, n.a); if (!B.dyn.has(o) || !n.dy) { n.mv = true; late = true; } B.dyn.set(o, now); }
+      n.ej = pn.ej || (n.mv && !n.dy);
+      if (n.w && v && !n.dr) late = true;
+      if (t && t.b && !t.x) { if (n.ej) eject(t); else if (o.geometry !== t.g || o.material !== t.m) { eject(t); late = true; } else if (t.g.attributes.position.version !== t.gv) { B.solo.add(o); eject(t); late = true; } else if (v !== t.v) { t.v = v; t.b.ixd = true; } }
+      n.v = v; }
+    if (late) B.dirty = true;
+    if (B.dirty && now - B.tScan > (now - B.t0 < 4000 ? 400 : 2000)) scan(now);
+  }
+  /* lampu: yang padam tidak dihitung; di mode Ringan jumlah lampu malam dibatasi, dipilih yang paling dekat kamera */
+  const LT = { t: 0, list: [] };
+  function lamps(now) { const T = V3.THREE; if (now - LT.t > 1000 || !LT.list.length) { LT.t = now; LT.list = []; V3.sc.traverse(o => { if (o.isPointLight || o.isSpotLight) LT.list.push(o); }); }
+    const cam = V3.cam.position, L = lite173(), p = new T.Vector3(), on = { p: [], s: [] };
+    for (const o of LT.list) { if (!(o.intensity > 0.001)) { o.layers.set(1); continue; } o.userData.d173 = L ? p.setFromMatrixPosition(o.matrixWorld).distanceTo(cam) : 0; (o.isSpotLight ? on.s : on.p).push(o); }
+    for (const [k, n] of [['p', L ? 3 : 99], ['s', L ? 2 : 99]]) { if (on[k].length > n) on[k].sort((a, b) => a.userData.d173 - b.userData.d173); on[k].forEach((o, i) => o.layers.set(i < n ? 0 : 1)); } }
+  /* benda yang di layar < ambang piksel dilewati */
+  function cullPatch() { const T = V3.THREE, F = T.Frustum.prototype; if (F.__b173) return; F.__b173 = true; const s = new T.Sphere(), _io = F.intersectsObject;
+    F.intersectsObject = function (o) { if (!B.px) return _io.call(this, o); const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!o.isInstancedMesh && !o.isPoints) { const d = s.center.distanceTo(B.cp); if (d > s.radius && s.radius * B.px < d * B.min) return false; } return this.intersectsSphere(s); };
+    const _is = F.intersectsSprite; F.intersectsSprite = function (o) { if (B.px) { if (!(o.material.opacity > 0.004)) return false; const e = o.matrixWorld.elements, h = Math.hypot(e[4], e[5], e[6]), d = Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z); if (o.material.sizeAttenuation && Math.max(h, Math.hypot(e[0], e[1], e[2])) * B.px < d * B.min) return false; } return _is.call(this, o); };
+    const R = T.Raycaster.prototype, sync = r => { r.layers.enable(1); if (B.on && B.group) { B.live = true; V3.sc.updateMatrixWorld(); B.live = false; } };
+    for (const k of ['intersectObject', 'intersectObjects']) { const f = R[k]; R[k] = function () { if (!(arguments[0] && arguments[0].isInstancedMesh)) sync(this); return f.apply(this, arguments); }; } }
+  B.cull = cullPatch;
+  function pre(cam) {
+    const now = performance.now(), T = V3.THREE; if (!B.group) { B.group = new T.Group(); B.group.name = 'B173'; V3.sc.add(B.group); cullPatch(); B.cp = new T.Vector3(); }
+    if (B.group.parent !== V3.sc) V3.sc.add(B.group);
+    if (!B.nodes.length) { B.t0 = now; scan(now); } else check(now);
+    V3.sc.updateMatrixWorld(); if (!cam.parent) cam.updateMatrixWorld();
+    lamps(now);
+    for (const b of B.batches.values()) { if (b.ixd) index(b); const o = b.mesh; let v = b.n > 0; for (let r = b.root; v && r; r = r.parent) if (!r.visible) v = false; o.visible = v; if (v) { o.matrixWorld.multiplyMatrices(b.root.matrixWorld, b.off); } }
+    B.cp.setFromMatrixPosition(cam.matrixWorld); B.px = cam.isPerspectiveCamera ? V3.r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)) : 0; B.min = lite173() ? 0.9 : 0.45;
+  }
+  B.reset = () => { for (const b of B.batches.values()) drop(b); B.batches = new Map(); B.nodes = []; B.items = []; B.um = []; B.dirty = true; };
+  B.install = () => { if (B.inst || !V3.inited) return; B.inst = true; const R0 = V3.r.render; let n = 0;
+    V3.r.render = function (sc, cam) { if (sc !== V3.sc || !B.on || n) return R0.call(V3.r, sc, cam); n++; try { pre(cam); sc.autoUpdate = false; R0.call(V3.r, sc, cam); } catch (e) { console.warn('v173 gabungan dimatikan', e); B.on = false; try { B.reset(); LT.list.forEach(o => o.layers.set(0)); } catch (e2) {} sc.autoUpdate = true; R0.call(V3.r, sc, cam); } finally { sc.autoUpdate = true; B.px = 0; n--; } }; };
+
+  /* ---------- mutu gambar ---------- */
+  const dprMax = () => Math.min(2, devicePixelRatio || 1);
+  B.pr = null;
+  B.setPR = v => { B.pr = v; if (typeof RC121 !== 'undefined' && RC121) return; V3.r.setPixelRatio(v); size3(); };
+  function sea173() { const w = V3.wat; if (!w || !w.geometry.parameters) return; const L = lite173(), sx = L ? 150 : 300; if (w.geometry.parameters.widthSegments === sx || w.geometry.parameters.width !== 900) return; w.geometry.dispose(); w.geometry = new V3.THREE.PlaneGeometry(900, 520, sx, L ? 86 : 174); }
+  function tex173() { if (!lite173()) return; const seen = B.tx || (B.tx = new WeakSet()); V3.sc.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'emissiveMap']) { const t = m[k], i = t && t.image; if (!t || seen.has(t) || !i || !i.width || !(i instanceof HTMLCanvasElement || i instanceof HTMLImageElement)) continue; if (i instanceof HTMLImageElement && !i.complete) continue; seen.add(t);
+      const f = Math.min(1, 1024 / Math.max(i.width, i.height), Math.sqrt(300000 / (i.width * i.height))); if (f >= 0.9 || t.isVideoTexture || t.isDataTexture) continue; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.width * f)); c.height = Math.max(1, Math.round(i.height * f)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; B.stat.tx = (B.stat.tx || 0) + 1; } }); }
+  B.quality = () => { if (!V3.inited) return; try { sea173(); } catch (e) { console.warn('v173 laut', e); } B.setPR(lite173() ? Math.min(1.5, dprMax()) : dprMax()); touch173(); };
+  /* penyesuai kecepatan: hanya mode Ringan */
+  let ft = 0, fn = 0, last = 0, fps = 0, good = 0;
+  B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps);
+    if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(1.5, dprMax()), mn = Math.min(0.85, mx); if (fps < 27 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - 0.2)); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
+  const info173 = f => `Kecepatan ± ${Math.round(f)} gambar/detik · ${V3.r.info.render.calls} perintah gambar · mutu ${lite173() ? 'Ringan' : 'Tajam'}`;
+
+  /* ---------- putar kapal: satu jari lebih kalem, naik-turun dikurangi ---------- */
+  function touch173() { const c = V3.ctl; if (!c) return; const T = V3.THREE, tc = hp173(); c.rotateSpeed = tc ? 0.5 : 0.9; c.kv173 = tc ? 0.35 : 0.7; c.touches.ONE = S173.one === 'geser' ? T.TOUCH.PAN : T.TOUCH.ROTATE; c.touches.TWO = T.TOUCH.DOLLY_PAN;
+    if (c.w173) return; c.w173 = true; const u = c.update, v = new T.Vector3(), s = new T.Spherical();
+    c.update = function () { const o = c.object.position; s.setFromVector3(v.copy(o).sub(c.target)); const p0 = s.phi, r = u.apply(c, arguments); s.setFromVector3(v.copy(o).sub(c.target)); const d = s.phi - p0; if (Math.abs(d) > 1e-6 && Math.abs(d) < 1.2) { s.phi = p0 + d * c.kv173; s.makeSafe(); o.setFromSpherical(s).add(c.target); c.object.lookAt(c.target); } return r; }; }
+
+  /* ---------- ukuran tampilan ---------- */
+  const RT = { auto: null, '16:9': [16, 9], '4:3': [4, 3], '1:1': [1, 1] };
+  function rt173() { const el = document.getElementById('v3d'); if (!el) return; const r = RT[S173.rt]; el.classList.toggle('rt173', !!r); if (r) { const [a, b] = S173.or === 'p' ? [r[1], r[0]] : r; el.style.setProperty('--rt', a + '/' + b); el.style.setProperty('--rn', String(a / b)); }
+    document.querySelectorAll('[data-rt173]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rt173 === S173.rt))); document.querySelectorAll('[data-or173]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.or173 === S173.or)); b.disabled = !r || S173.rt === '1:1'; });
+    const l = document.querySelectorAll('[data-rt173]'); l.forEach(b => { const q = RT[b.dataset.rt173]; if (q) b.textContent = S173.or === 'p' ? q[1] + ':' + q[0] : q[0] + ':' + q[1]; });
+    const q = document.getElementById('q173'); if (q) q.value = S173.q; const o = document.getElementById('one173'); if (o) { o.textContent = S173.one === 'geser' ? '✋ Geser' : '🔄 Putar'; o.setAttribute('aria-pressed', String(S173.one === 'geser')); } }
+  B.full = async on => { const el = document.getElementById('v3d'); const v = on === undefined ? !el.classList.contains('fs173') : on; el.classList.toggle('fs173', v);
+    try { if (v) { if (el.requestFullscreen) { await el.requestFullscreen(); if (S173.or === 'l' && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } } else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+    const b = document.getElementById('fs173'); if (b) { b.textContent = v ? '✕ Tutup' : '⛶ Penuh'; b.setAttribute('aria-pressed', String(v)); } size3(); };
+  document.addEventListener('fullscreenchange', () => { const el = document.getElementById('v3d'); if (!document.fullscreenElement && el && el.classList.contains('fs173')) B.full(false); });
+  addEventListener('hashchange', () => { const el = document.getElementById('v3d'); if (el && el.classList.contains('fs173') && location.hash !== '#visual') B.full(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('#v3d.fs173') && !document.fullscreenElement) B.full(false); });
+  function ui173() { const el = document.getElementById('v3d'); if (!el || document.getElementById('rt173')) return;
+    el.insertAdjacentHTML('beforebegin', `<div id="rt173"><span class="v3cap">Ukuran tampilan</span><button class="btn" data-rt173="auto">Otomatis</button><button class="btn" data-rt173="16:9">16:9</button><button class="btn" data-rt173="4:3">4:3</button><button class="btn" data-rt173="1:1">1:1</button><button class="btn" data-or173="l" title="Mendatar">Landscape</button><button class="btn" data-or173="p" title="Tegak">Potrait</button><select id="q173" class="btn" aria-label="Mutu gambar 3D"><option value="auto">Mutu: otomatis (HP ringan)</option><option value="ringan">Mutu: ringan (lebih lancar)</option><option value="tajam">Mutu: tajam (lebih berat)</option></select><span id="nf173"></span></div>`);
+    el.insertAdjacentHTML('beforeend', '<div id="v3bar"><button type="button" id="one173" title="Satu jari: memutar kapal atau menggeser gambar">🔄 Putar</button><button type="button" id="fs173">⛶ Penuh</button></div>');
+    const bar = document.getElementById('v3bar'); for (const t of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'dblclick']) bar.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    document.getElementById('one173').onclick = () => { S173.one = S173.one === 'geser' ? 'putar' : 'geser'; if (V3.inited) touch173(); rt173(); save(); };
+    document.getElementById('fs173').onclick = () => B.full();
+    document.getElementById('rt173').addEventListener('click', e => { const a = e.target.closest('[data-rt173]'), o = e.target.closest('[data-or173]'); if (a) S173.rt = a.dataset.rt173; else if (o) S173.or = o.dataset.or173; else return; rt173(); size3x(); save(); });
+    document.getElementById('q173').onchange = e => { S173.q = e.target.value; B.cap = 0; B.quality(); save(); }; rt173(); }
+  const size3x = () => { if (V3.inited) size3(); };
+  const save = () => { try { localStorage.setItem('hsgV3173', JSON.stringify(S173)); } catch (e) {} };
+  try { const v = JSON.parse(localStorage.getItem('hsgV3173') || 'null'); if (v) for (const k in S173) if (typeof v[k] === 'string') S173[k] = v[k]; } catch (e) {}
+  if (!(S173.rt in RT)) S173.rt = 'auto';
+  ui173();
+  { const _u = update3; update3 = function () { _u.apply(this, arguments); if (!V3.inited) return; try { if (!B.inst && V135.ok) { B.install(); B.quality(); } else if (B.inst) sea173(); clearTimeout(B.tt); B.tt = setTimeout(() => { try { tex173(); } catch (e) {} }, 300); } catch (e) { console.warn('v173', e); } }; }
+})();
 </script>
 </body></html>
