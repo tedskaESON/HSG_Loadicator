@@ -13816,14 +13816,13 @@ function dalam147(THREE, g) {
   AREA = null;
   /* ---- pipa sounding tiap tangki + manhole tank top ---- */
   try { const mh = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5 }), rim = M(0xd9a400);
-    for (const t of R.tanks.list) { const q = tankGeom(t); if (!q) continue; const x = q.sh.xa + 0.5, sd = q.tcg >= 0 ? 1 : -1;
+    for (const t of R.tanks.list) { const q = tankGeom(t); if (!q) continue; const vd = VOID191.pipa(t.name), x = vd ? vd.x : q.sh.xa + 0.5, sd = q.tcg >= 0 ? 1 : -1;
       const deckY = D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0) + (x < 9.8 ? 2.8 : 0), y0 = Math.max(0.15, q.z0 + 0.1);
-      const zt = Math.abs(q.tcg) < 0.5 ? 0.6 : sd * Math.min(hw(x, 4) - 0.5, Math.abs(q.tcg) + 0.4), zd = Math.abs(q.tcg) < 0.5 ? 0.6 : sd * (hw(x, D) - 0.7);
+      const zt = Math.abs(q.tcg) < 0.5 ? 0.6 : sd * Math.min(hw(x, 4) - 0.5, Math.abs(q.tcg) + 0.4), zd = vd ? vd.z : Math.abs(q.tcg) < 0.5 ? 0.6 : sd * (hw(x, D) - 0.7);
       pipe([V(x, y0, zt), V(x, Math.max(y0 + 0.2, tt + 0.3), zt), V(x, Math.max(y0 + 0.4, tt + 1.2), zd), V(x, deckY + 0.15, zd)], P.snd / 2, mSnd);
       const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), mCap); cp.position.set(x, deckY + 0.2, zd); A.add(cp);
-      if (/DB WBT/.test(t.name)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 18), mh); m.scale.set(1, 1, 0.65); m.position.set(q.lcg, tt + 0.02, sd * Math.min(hw(q.lcg, tt) - 0.8, Math.abs(q.tcg) + 0.8)); A.add(m);
-        const r = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), rim); r.rotation.x = Math.PI / 2; r.scale.set(1, 0.65, 1); r.position.copy(m.position); r.position.y += 0.03; A.add(r); } }
-    A.add(lbl147(THREE, 'PIPA SOUNDING 50 NB', 105, D + 3.6, 8.5, 3.6)); A.add(lbl147(THREE, 'MANHOLE TANK TOP', 89, tt + 0.7, -3, 3.4)); } catch (e) { console.warn('v147 sounding', e); }
+    } /* v191: manhole tank top digambar VOID191 menurut gambar Longitudinal Section */
+    A.add(lbl147(THREE, 'PIPA SOUNDING 50 NB', 105, D + 3.6, 8.5, 3.6)); } catch (e) { console.warn('v147 sounding', e); }
   AREA = 'haluan';
   /* ---- haluan: chain locker, spurling pipe, rantai, bosun store ---- */
   { const fc = D + 2.6, W = typeof WL146 !== 'undefined' ? WL146 : { phi: 0.38 };
@@ -13905,7 +13904,7 @@ function rooms148(THREE, g) {
 var DECK149 = [['main', 'Deck 1 · Main deck'], ['poop', 'Deck 2 · Poop deck'], ['boat', 'Deck 3 · Boat deck'], ['off1', "Deck 4 · Officer's deck I"], ['off2', "Deck 5 · Officer's deck II"], ['capt', "Deck 6 · Captain's deck"], ['bridge', 'Deck 7 · Bridge deck']];
 var AREA149 = { haluan: 'Haluan: chain locker, bosun store, rantai', palka: 'Palka & double bottom: pipa ballast, bilge, sounding, manhole', mesin: 'Kamar mesin & engine casing', lorong: 'Void kanan & kiri: di bawah main deck, crossdeck bawah crane, ruang merayap Bay 01-03', akom: 'Akomodasi', buritan: 'Buritan: steering gear, stern tube, kemudi' };
 var S149 = { on: null };
-function grp149() { if (typeof LR183 !== 'undefined') LR183.siap(); return ['dalam147', 'rooms148', 'lorong183'].map(n => V3.inner && V3.inner.getObjectByName(n)).filter(Boolean); }
+function grp149() { if (typeof LR183 !== 'undefined') LR183.siap(); return ['dalam147', 'rooms148', 'lorong183', 'mh191'].map(n => V3.inner && V3.inner.getObjectByName(n)).filter(Boolean); }
 function areaOf149(o) { if (o.userData.area) return o.userData.area; const b = new V3.THREE.Box3().setFromObject(o), c = V3.inner.worldToLocal(b.getCenter(new V3.THREE.Vector3())); return c.x > 112 ? 'haluan' : c.x > 23.8 ? 'palka' : c.x > 8.4 ? 'mesin' : 'buritan'; }
 function match149(o, area, deck) { const a = areaOf149(o); if (a !== area) return false; return area !== 'akom' || !deck || o.userData.deck === deck || o.userData.deck2 === deck; }
 function title149(area, deck) { if (area === 'akom') { const d = DECK149.find(q => q[0] === deck); return d ? 'Akomodasi · ' + d[1] : 'Akomodasi · semua lantai'; } return AREA149[area]; }
@@ -15037,7 +15036,7 @@ var LR183 = { y: 7.6, walk: false, tg: { x0: 2.1, x1: 5.0, z: -3.37 }, xr: 98.45
 (function () {
   const Q = LR183, Y = Q.y, C = { lan: 0x5E7268, din: 0xD8D3C0, rng: 0xB9B49F, plf: 0xC9C5B4, bul: 0xE3DDC8, kun: 0xE0A81C, hij: 0x9DBB6E, hijT: 0x7F9F55, krem: 0xE6D8AE, gel: 0x1b1f23, abu: 0x8d969c, put: 0xF3F2EC, mer: 0xB3261E, biru: 0x2C78B8 };
   function bangun() {
-    const T = V3.THREE, D = HULL.D, top = D - 0.12, I = V3.inner, G = new T.Group(), U = new T.Group(); G.name = 'lorong183'; U.name = 'atas183'; I.add(G); I.add(U); Q.G = G; Q.U = U; geo150(T);
+    const T = V3.THREE, D = HULL.D, top = D - 0.12, I = V3.inner, G = new T.Group(), U = new T.Group(); G.name = 'lorong183'; U.name = 'atas183'; I.add(G); I.add(U); Q.G = G; Q.U = U; geo150(T); VOID191.L.lorong = [];
     /* tiga bagian terpisah supaya bisa dipilih per area: lorong, kamar mesin (lantai 7600), ECR */
     const baru = () => ({ d: mg20(T), n: 0 }), P = { lorong: baru(), mesin: baru(), ecr: baru(), atas: baru() }, lamp = mg150(T), plaf = mg150(T), tiang = [mg150(T), mg150(T)], kaca = mg150(T); let k = P.lorong.d; const a = P.atas.d;
     const B = (x0, x1, y0, y1, z0, z1, c, m) => { if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return; (m || k).b([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], x1 - x0, y1 - y0, z1 - z0, c); };
@@ -15053,8 +15052,11 @@ var LR183 = { y: 7.6, walk: false, tg: { x0: 2.1, x1: 5.0, z: -3.37 }, xr: 98.45
       const A = 1.42, L = w - 0.06; k.b([x - w / 2 + L / 2 * Math.cos(A), y0 + 0.92, z + ke * (0.06 + L / 2 * Math.sin(A))], L, 1.68, 0.05, c, -ke * A); k.b([x - w / 2 + L * 0.85 * Math.cos(A) + 0.05, y0 + 0.95, z + ke * (0.06 + L * 0.85 * Math.sin(A))], 0.1, 0.03, 0.1, C.gel, -ke * A); };
     const label = (t, x, y, z, w, ar, dk) => { const l = lbl147(T, t, x, y, z, w); l.userData.area = ar; l.userData.deck = dk || null; l.userData.lb183 = 1; G.add(l); };
     const tangga = (x, z, y0, y1, m) => { /* tangga tegak */ for (const e of [-0.19, 0.19]) S([x, y0, z + e], [x, y1, z + e], 0.035, C.kun, m); for (let y = y0 + 0.25; y < y1; y += 0.3) S([x, y, z - 0.19], [x, y, z + 0.19], 0.025, C.kun, m); };
-    const manhole = (x, z, y) => { k.b([x, y + 0.03, z], 0.72, 0.06, 0.52, C.kun); k.b([x, y + 0.07, z], 0.6, 0.03, 0.42, C.gel); for (const e of [-1, 1]) { for (const f of [-1, 0, 1]) k.b([x + f * 0.24, y + 0.095, z + e * 0.17], 0.035, 0.03, 0.035, 0xC0C4C8); k.b([x + e * 0.17, y + 0.1, z], 0.02, 0.05, 0.12, 0xC0C4C8); } };
+    const neon = (x, y, z, bj) => { /* rumah lampu + tabung menyala (bahan terang, bukan sumber cahaya) */ B(x - (bj ? 0.62 : 0.1), x + (bj ? 0.62 : 0.1), y + 0.02, y + 0.06, z - (bj ? 0.1 : 0.62), z + (bj ? 0.1 : 0.62), C.put, a); for (const e of [-0.045, 0.045]) lamp.box(x + (bj ? 0 : e), y, z + (bj ? e : 0), bj ? 1.16 : 0.04, 0.04, bj ? 0.04 : 1.16); };
+    const manhole = (x, z, y) => VOID191.deksel(k, x, y, z);
 
+    /* v191 (Mas Eson): void & crossdeck berlantai hijau, dinding putih */
+    const C0 = Object.assign({}, C); Object.assign(C, { lan: 0x102C1A, din: 0xD2D4D0, rng: 0xB6B9B4, plf: 0xA8ABA7 });
     /* ---------- lorong void kiri & kanan: x 24,2 (sekat depan kamar mesin) s/d sekat Fr 143 ---------- */
     const zi = 9.17, xA = 24.2, xB = Q.xr, PT = [[38.2, 0.95], [67.9, 0.95], [97.2, 0.95]], CD = [[36.8, 41.27], [66.22, 69.97], [94.82, 99.57]];
     /* gading besar berlubang orang (letak dari gambar: Fr 42, 45, 48, 54, 60, 66 ...; digeser ke palka di model) */
@@ -15069,32 +15071,36 @@ var LR183 = { y: 7.6, walk: false, tg: { x0: 2.1, x1: 5.0, z: -3.37 }, xr: 98.45
       for (let x = xA + 0.7; x < xB; x += 0.7) { if (GB.some(g => Math.abs(g - x) < 0.3)) continue; const w = luar(x, 7.65); Z(x - 0.012, x + 0.012, Y, Y + 1.6, sd, w - 0.16, w, C.rng); Z(x - 0.012, x + 0.012, Y + 1.6, top, sd, w - 0.16, w, C.rng, a); Z(x - 0.012, x + 0.012, top - 0.14, top, sd, zi, w, C.rng, a); if (!PT.some(q => Math.abs(q[0] - x) < 0.6)) Z(x - 0.012, x + 0.012, Y, Y + 1.6, sd, zi, zi + 0.07, C.rng); }
       for (const x of GB) web(x, zi, luar(x, 7.65), Y, top, 9.68, 0.72, 1.85, sd);
       for (const [y, d, c] of [[top - 0.24, 0.09, 0x2E8B57], [top - 0.36, 0.06, C.mer]]) S([xA, y, sd * (zi + 0.09)], [xB, y, sd * (zi + 0.09)], d, c, a);
-      for (let x = 26.4; x < xB; x += 6) lamp.box(x, top - 0.17, sd * 9.72, 0.6, 0.05, 0.12);
+      for (let x = 25.8; x < xB; x += 3) { /* neon tiap 3 m, digeser sedikit bila kena gading */ let q = x; const g = GB.find(g => Math.abs(g - x) < 0.72); if (g) q = g + (x < g ? -0.72 : 0.72); neon(q, top - 0.2, sd * 9.68, 1); }
+      for (const v of VOID191.semua()) if (v.sd === sd) { /* pipa sounding (putih) & ventilasi (hijau tua) tangki, dari tank top menembus main deck */ const y0 = v.x > 101 ? top - 1.1 : Y; for (const [dx, d, c] of [[0, 0.075, C.put], [0.3, 0.14, 0x0E2F1A]]) { S([v.x + dx, y0, v.z], [v.x + dx, y0 + 1.0, v.z], d, c); S([v.x + dx, y0 + 1.0, v.z], [v.x + dx, D, v.z], d, c, a); S([v.x + dx, y0, v.z], [v.x + dx, y0 + 0.03, v.z], d + 0.1, 0x0B2013); } }
       /* ---------- sempit & naik bertahap di bawah kaki tangga Bay 03, lalu ruang merayap di atas tank top SWBT 14 & 15 ----------
          v187 (Mas Eson): GA 8500 Fr.BL hanya di ambang; tank top 14 & 15 naik lagi bertahap sampai jarak bersih ke bawah main deck 1,1 m (kisaran 1-1,2 m) */
-      const yR = 8.5, yT = top - 1.1, fl = x => yR + (yT - yR) * Math.max(0, Math.min(3, Math.round((x - 99.15) / 0.7))) / 3, xE = 110.4, z1 = 7.97, lr = x => hullSecHW(x, fl(x)) - 0.1; for (const [i, x] of [97.9, 98.12, 98.34].entries()) Z(x, x + 0.22, Y, Y + 0.3 * (i + 1), sd, zi, luar(x, 7.65), i % 2 ? C.lan : 0x6d8277);
+      const yR = 8.5, yT = top - 1.1, fl = x => yR + (yT - yR) * Math.max(0, Math.min(3, Math.round((x - 99.15) / 0.7))) / 3, xE = 110.4, z1 = 7.97, lr = x => hullSecHW(x, fl(x)) - 0.1; for (const [i, x] of [97.9, 98.12, 98.34].entries()) Z(x, x + 0.22, Y, Y + 0.3 * (i + 1), sd, zi, luar(x, 7.65), i % 2 ? C.lan : 0x0B2013);
       web(99.0, zi, luar(99, 8.5), yR, top, 9.68, 0.78, 1.05, sd); Z(98.45, 98.55, Y, yR, sd, zi, luar(98.5, 7.65), C.din);
       dindX(99.62, sd > 0 ? z1 : -zi, sd > 0 ? zi : -z1, yR, top, C.din); dindZ(sd * z1, 99.62, xE, yR, top, C.din);
       for (let x = 98.45; x < xE - 1e-6; x += 0.7) { const x1 = Math.min(xE, x + 0.7), i0 = x1 < 99.7 ? zi : z1, w = Math.max(lr(x), lr(x1)), wt = hullSecHW(x, 9.9) - 0.1, y = fl(x); Z(x, x1, Math.min(y, fl(x - 0.7)) - 0.08, y, sd, i0, w, C.lan); if (y > fl(x - 0.7) + 0.01) Z(x - 0.004, x + 0.05, y, y + 0.004, sd, i0, w, C.kun); Z(x, x1, top, top + 0.06, sd, i0, wt + 0.1, C.plf, a); miring(x, lr(x), x1, lr(x1), y, top, sd, C.din, a);
         Z(x + 0.33, x + 0.36, y, Math.min(y + 1.6, top - 0.16), sd, w - 0.14, w, C.rng); Z(x + 0.33, x + 0.36, top - 0.16, top, sd, i0, w, C.rng, a); }
       for (const x of [101.5, 105.0, 107.9]) web(x, z1, lr(x), yT, top, Math.min((z1 + lr(x)) / 2 + (x < 102 ? 0.35 : 0), lr(x) - 0.42), 0.72, 0.84, sd);
       dindX(xE, sd > 0 ? z1 : -lr(xE), sd > 0 ? lr(xE) : -z1, yR, top, C.din);
-      for (const x of [100.4, 103.4, 106.6]) lamp.box(x, top - 0.05, sd * ((z1 + lr(x)) / 2), 0.35, 0.05, 0.1);
+      for (const x of [100.6, 103.6, 106.6, 109.6]) neon(x, top - 0.05, sd * ((z1 + lr(x)) / 2), 1);
       /* v189: nama dari Mas Eson */ label('VOID ' + (sd > 0 ? 'KANAN' : 'KIRI'), 55, Y + 2.2, sd * 9.7, 6.5, 'lorong'); label('RUANG MERAYAP BAY 01-03', 104.5, yR + 1.9, sd * 8.9, 5, 'lorong'); }
 
     /* ---------- crossdeck: lorong melintang, pintu ke dua sisi, manhole / tangga palka / saluran kotak menurut gambar ---------- */
     const ISI = [ /* [jenis, bagian panjang 0-1, z] */
-      [['m', 0.22, -6.4], ['m', 0.22, 6.25], ['t', 0.09, -2.7], ['t', 0.55, 2.75]],
-      [['t', 0.27, -2.7], ['t', 0.68, 2.65], ['s', 0.66, -5.5], ['s', 0.28, 5.5]],
-      [['s', 0.38, -4.1], ['s', 0.88, 3.05], ['s', 0.2, 3.95], ['t', 0.17, -2.5], ['t', 0.88, 1.75], ['m', 0.86, -2.5], ['m', 0.2, 2.55]]], NM = ['CROSSDECK BAWAH CRANE 2 · BAY 25', 'CROSSDECK BAY 15', 'CROSSDECK BAWAH CRANE 1 · BAY 05'];
+      [['m', 0.22, -6.4, 33], ['m', 0.22, 6.25, 32], ['t', 0.09, -2.7], ['t', 0.55, 2.75]],
+      [['m', 0.2, -6.9, 31, 1], ['m', 0.8, 6.9, 30, 1], ['t', 0.27, -2.7], ['t', 0.68, 2.65], ['s', 0.66, -5.5], ['s', 0.28, 5.5]],
+      [['s', 0.38, -4.1], ['s', 0.88, 3.05], ['s', 0.2, 3.95], ['t', 0.17, -2.5], ['t', 0.88, 1.75], ['m', 0.86, -2.5, 27], ['m', 0.2, 2.55, 26]]], NM = ['CROSSDECK BAWAH CRANE 2 · BAY 25', 'CROSSDECK BAY 15', 'CROSSDECK BAWAH CRANE 1 · BAY 05'];
     CD.forEach(([x0, x1], i) => { B(x0, x1, Y - 0.08, Y, -zi, zi, C.lan); B(x0, x1, top, top + 0.06, -zi, zi, C.plf, a); for (const x of [x0 + 0.03, x1 - 0.03]) dindX(x, -zi, zi, Y, top, C.din);
       for (let z = -8.6; z < 8.7; z += 0.86) for (const [x, n] of [[x0 + 0.06, 1], [x1 - 0.06, -1]]) B(Math.min(x, x + n * 0.09), Math.max(x, x + n * 0.09), Y, Y + 1.6, z - 0.012, z + 0.012, C.rng); for (const x of [x0 + 1.4, x0 + 2.8]) B(x - 0.02, x + 0.02, top - 0.25, top, -zi, zi, C.rng, a);
       if (i !== 1) { const x = CR.cx[i === 0 ? 1 : 0], cyl = (m, y0, y1, d) => m.add(G150.cy, x, (y0 + y1) / 2, 0, d, y1 - y0, d); cyl(tiang[0], Y, Y + 1.6, 1.9); cyl(tiang[1], Y + 1.6, top, 1.9); cyl(tiang[0], Y, Y + 0.12, 2.1); }
-      for (const [j, u, z] of ISI[i]) { const x = x0 + (x1 - x0) * u; if (j === 'm') manhole(Math.max(x0 + 0.5, Math.min(x1 - 0.5, x)), z, Y);
+      for (const [j, u, z, no, kira] of ISI[i]) { const x = x0 + (x1 - x0) * u; if (j === 'm') { const q = Math.max(x0 + 0.5, Math.min(x1 - 0.5, x)); manhole(q, z, Y); VOID191.catat('lorong', no, q, Y, z, kira); }
         else if (j === 't') { /* lubang tangga ke palka: ambang, tutup, tangga tegak ke geladak */ const xx = Math.max(x0 + 0.5, Math.min(x1 - 0.5, x)), n = xx - x0 < x1 - xx ? -1 : 1; k.b([xx, Y + 0.11, z], 0.8, 0.22, 0.8, C.kun); k.b([xx, Y + 0.235, z], 0.7, 0.03, 0.7, C.gel); tangga(xx + n * 0.36, z, Y + 0.24, Y + 1.6); tangga(xx + n * 0.36, z, Y + 1.6, top, a); }
         else { const xx = Math.max(x0 + 0.56, Math.min(x1 - 0.56, x)); D2(xx - 0.5, xx + 0.5, z - 0.4, z + 0.4, Y, top, C.abu); for (const e of [-1, 1]) k.b([xx, Y + 0.85, z + e * 0.405], 1.2, 0.03, 0.012, C.gel, 0, e * 0.95); } }
-      for (const z of [-6.6, -2.2, 2.2, 6.6]) lamp.box((x0 + x1) / 2, top - 0.29, z, 0.9, 0.05, 0.14); label(NM[i], (x0 + x1) / 2, Y + 2.3, 0, 6, 'lorong'); });
+      for (const z of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) neon((x0 + x1) / 2, top - 0.29, z); label(NM[i], (x0 + x1) / 2, Y + 2.3, 0, 6, 'lorong'); });
 
+    for (const [no, x] of VOID191.V) for (const sd of [1, -1]) { const cr = x > 101, y = cr ? top - 1.1 : Y, z = sd * (cr ? (7.97 + hullSecHW(x, 9.2) - 0.1) / 2 : 9.66); manhole(x, z, y); VOID191.catat('lorong', sd > 0 ? no : no + 1, x, y, z, 1); }
+    { const o = VOID191.nomor(T, 'lorong'); G.add(o); }
+    Object.assign(C, C0);
     /* ---------- lantai 7600 kamar mesin: ECR -> belakang s/d sekat depan ruang kemudi (Fr 4), bukaan di atas mesin induk ---------- */
     k = P.mesin.d; const E = K20.box, ZE = E.z, xa = E.x0, xf = E.x1, x4 = 2.45, ho = x => x > 18.2 ? 5.0 : 2.55;
     for (const [x0, x1] of (() => { const o = [], t = [x4, 6.6, 18.2, xa, xf + 0.08, xA]; for (let i = 0; i < t.length - 1; i++) for (let x = t[i]; x < t[i + 1] - 1e-6; x += 0.7) o.push([x, Math.min(t[i + 1], x + 0.7)]); return o; })()) { const w = Math.max(Q.W(x0), Q.W(x1)) + 0.04, xm = (x0 + x1) / 2; if (xm > 6.6 && xm < xf + 0.08) for (const sd of [1, -1]) Z(x0, x1, Y - 0.08, Y, sd, xm > xa ? ZE + 0.04 : ho(xm), w, C.lan); else B(x0, x1, Y - 0.08, Y, -w, w, C.lan);
@@ -15163,6 +15169,51 @@ var LR183 = { y: 7.6, walk: false, tg: { x0: 2.1, x1: 5.0, z: -3.37 }, xr: 98.45
   Q.jalan = k => { const W = W174; if (W.on) W.exit(); const i = 9 + Q.spot.findIndex(s => s[5] === k); W.enter(i); const v = document.getElementById('v3d'); if (v) v.scrollIntoView({ block: 'center' }); };
   { const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); try { if (V3.inited) sync(); } catch (e) { console.warn('v186 lapisan', e); } }; }
   { const _b = bangun20; bangun20 = function () { _b.apply(this, arguments); if (Q.walk) sync(); }; }
+})();
+</script>
+<script>
+/* ====== v191 (Mas Eson, 3 foto deksel): deksel manhole tangki di void, crossdeck & dasar palka + label melayang, pipa sounding & ventilasi yang melewati void.
+   Sumber letak: Longitudinal Section 2/2 (tanda oval berbingkai) untuk DB WBT 4-13, MFO 32/33, CWBT 26/27. Yang tidak ada di gambar ditandai "letak perkiraan". Visual saja. ====== */
+var VOID191 = {
+  /* manhole di void: [nomor sisi kanan, x]; sisi kiri = nomor + 1 */
+  V: [[24, 25.6], [24, 35.4], [22, 43.0], [22, 52.2], [20, 54.6], [20, 65.2], [18, 71.4], [16, 84.0], [14, 103.3]],
+  /* manhole di dalam palka: [nomor kanan, x, z, perkiraan]; tinggi mengikuti lantai palka model di titik itu */
+  P: [[12, 25.35, 3.54], [12, 34.65, 5.45], [10, 43.0, 3.54], [10, 51.6, 7.8], [8, 55.65, 3.5], [8, 64.4, 7.8], [6, 71.8, 6.7], [6, 80.2, 3.58], [4, 83.7, 5.45], [4, 92.95, 2.94], [2, 101.4, 1.25, 1], [2, 104.2, 1.25, 1],
+    ['6S', 32.0, 7.6, 1], ['6S', 28.0, 7.6, 1], [18, 78.6, 7.6, 1], [16, 91.4, 5.1, 1], [14, 103.4, 3.7, 1]],
+  L: { lorong: [], palka: [] },
+  nama(no) { if (typeof no === 'string') return 'FO TANK No.6 ' + no[1]; const sd = no % 2 ? 'P' : 'S', g = Math.floor(no / 2); return (no < 14 ? 'DB WBT' : no < 26 ? 'SWBT' : no < 28 ? 'CWBT' : 'MFO TANK') + ' No.' + no + ' (' + (no < 14 ? g : no < 26 ? g - 6 : no < 28 ? 1 : g - 13) + sd + ')'; },
+  catat(ar, no, x, y, z, kira) { this.L[ar].push({ no, x, y, z, kira: !!kira }); },
+  /* tutup oval hijau, baut keliling, pegangan di tengah (foto); bulat di dasar palka */
+  deksel(k, x, y, z, bulat) { const c = bulat ? 0x2B302E : 0x0B2E15, L = bulat ? 0 : 0.14, r = bulat ? 0.31 : 0.25, cyl = (q, y0, y1, d, w) => k.l([q, y0, z], [q, y1, z], d, w);
+    for (const [y0, y1, e, w] of [[y, y + 0.025, 0.05, 0x07191D], [y + 0.02, y + 0.05, 0, c]]) { if (L) { for (const q of [-L, L]) cyl(x + q, y0, y1, 2 * (r + e), w); k.b([x, (y0 + y1) / 2, z], 2 * L, y1 - y0, 2 * (r + e), w); } else cyl(x, y0, y1, 2 * (r + e), w); }
+    const n = 18, R = r - 0.035, P = 2 * Math.PI * R + 4 * L; for (let i = 0; i < n; i++) { let u = P * i / n, px, pz; const h = Math.PI * R; if (u < 2 * L) { px = -L + u; pz = R; } else if ((u -= 2 * L) < h) { px = L + R * Math.sin(u / R); pz = R * Math.cos(u / R); } else if ((u -= h) < 2 * L) { px = L - u; pz = -R; } else { u -= 2 * L; px = -L - R * Math.sin(u / R); pz = -R * Math.cos(u / R); } k.b([x + px, y + 0.06, z + pz], 0.032, 0.025, 0.032, 0x2A211A, i); }
+    k.b([x - 0.1, y + 0.085, z], 0.02, 0.02, 0.18, 0x04120A); for (const e of [-0.08, 0.08]) k.b([x - 0.1, y + 0.065, z + e], 0.02, 0.04, 0.02, 0x04120A); },
+  /* nomor kuning di atas tutup: satu tekstur untuk semua nomor */
+  nomor(T, ar) { if (!this.tx) this.tx = canvasTex(T, 512, 512, c => { c.clearRect(0, 0, 512, 512); c.fillStyle = '#F3DC7A'; c.font = '900 46px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let n = 1; n < 64; n++) c.fillText(String(n), n % 8 * 64 + 32, Math.floor(n / 8) * 64 + 34); });
+    const p = [], u = [], ix = []; for (const m of this.L[ar]) { const n = typeof m.no === 'string' ? 6 : m.no, a = 0.16, i = p.length / 3, x = m.x + 0.08, y = m.y + 0.058, z = m.z, U = n % 8 / 8, W = 1 - Math.floor(n / 8) / 8; /* dibaca dari belakang ke arah haluan */ p.push(x + a, y, z - a, x + a, y, z + a, x - a, y, z + a, x - a, y, z - a); u.push(U, W, U + 0.125, W, U + 0.125, W - 0.125, U, W - 0.125); ix.push(i, i + 2, i + 1, i, i + 3, i + 2); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, new T.MeshBasicMaterial({ map: this.tx, transparent: true, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); o.userData.area = ar; return o; },
+  /* titik pipa sounding tiap tangki yang melewati void: dekat ujung belakang tangki, menempel ke sisi lambung */
+  pipa(nm) { const f = typeof TFR !== 'undefined' && TFR[nm]; if (!f || f[0] < 36 || f[0] > 143 || !/WBT|FO/.test(nm)) return null; const sd = /P\s*$/.test(nm) ? -1 : 1; let x = f[0] === 36 ? 30.4 : frX(f[0]); x += f[0] === 36 ? (/DB/.test(nm) ? 0 : /S WBT/.test(nm) ? 0.55 : 1.1) : (/DB/.test(nm) ? 0.5 : /S WBT/.test(nm) ? 1.8 : /TANK 6/.test(nm) ? 2.5 : 1.15);
+    if (f[0] >= 143) x = frX(f[0]) + (/DB/.test(nm) ? 3.6 : 5.0); else for (const g of [28.0, 41.35, 53.2, 70.05, 81.95, 94.75]) if (x > g - 0.45 && x < g + 0.15) x = g + 0.2; return { x, sd, z: sd * ((x > 98 ? hullSecHW(x, 9.2) : Math.min(LR183.W(x), hullSecHW(x, 7.65))) - 0.22) }; },
+  semua() { return Object.keys(TFR).map(n => this.pipa(n)).filter(Boolean); } };
+(function () {
+  const Q = VOID191; let M = null, S = null, on = '';
+  /* deksel di dalam palka: tampak bila ruang palka (InHold) atau Struktur dalam menyala */
+  function palka() { const T = V3.THREE, I = V3.inner; geo150(T); I.updateWorldMatrix(true, true); const k = mg20(T), rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0); rc.camera = V3.cam; Q.L.palka = [];
+    const lantai = (x, z) => { rc.set(I.localToWorld(new T.Vector3(x, 9.9, z)), dn); const h = rc.intersectObject(V3.hold122, true).find(q => q.object.isMesh && q.face && Math.abs(q.face.normal.y) > 0.9); return h ? I.worldToLocal(h.point.clone()).y : null; };
+    for (const [no, x, z, kira] of Q.P) for (const sd of [1, -1]) { const y = lantai(x, sd * z); if (y === null || y > 9) continue; Q.deksel(k, x, y, sd * z, true); Q.catat('palka', no === '6S' ? (sd > 0 ? '6S' : '6P') : sd > 0 ? no : no + 1, x, y, sd * z, kira); }
+    M = new T.Group(); M.name = 'mh191'; const o = k.mesh(); o.material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 }); o.userData.area = 'palka'; M.add(o); M.add(Q.nomor(T, 'palka')); for (const c of M.children) Object.assign(c.material, { stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }); /* laut tidak menutupi deksel */ I.add(M); Q.M = M; }
+  /* label melayang: dibuat saat pertama kali dekat, hanya yang dekat kamera yang tampak */
+  const papan = m => { const T = V3.THREE, tex = canvasTex(T, 384, 112, (c, W, H) => { c.fillStyle = 'rgba(8,40,24,.86)'; c.fillRect(0, 0, W, H); c.strokeStyle = '#F3DC7A'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, H - 4); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = 'bold 42px system-ui,sans-serif'; c.fillText(Q.nama(m.no), W / 2, 42, W - 20); c.fillStyle = '#F3DC7A'; c.font = '600 24px system-ui,sans-serif'; c.fillText(m.kira ? 'manhole · letak perkiraan' : 'manhole · sesuai gambar', W / 2, 86, W - 20); });
+    const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.renderOrder = 6; return s; };
+  function denyut() { if (!V3.inited || !V3.inner || !V3.cam || !V3.THREE || document.hidden) return; const T = V3.THREE, I = V3.inner, jl = LR183.walk, dl = V3.lay && V3.lay.dalam !== false, buka = !!(V3.hold122 && V3.hold122.visible);
+    const pk = !jl && (dl || buka); if (pk && V3.hold122 && (!M || M.parent !== I)) { try { palka(); } catch (e) { M = new T.Group(); I.add(M); console.warn('v191', e); } if (typeof B173 !== 'undefined') B173.dirty = true; } if (M) M.visible = pk;
+    if (!S || S.parent !== I) { S = new T.Group(); S.name = 'lbl191'; I.add(S); for (const ar in Q.L) for (const m of Q.L[ar]) m.s = null; }
+    const ar9 = typeof S149 !== 'undefined' && S149.on ? S149.on.area : null, c = I.worldToLocal(V3.cam.getWorldPosition(new T.Vector3())), hid = new Set();
+    for (const [ar, ok, R, w] of [['lorong', jl || (dl && LR183.G && LR183.G.visible && (!ar9 || ar9 === 'lorong')), jl ? 7 : 42, jl ? 0.8 : 2.4], ['palka', pk && (!dl || !ar9 || ar9 === 'palka'), 45, 2.2]]) for (const m of Q.L[ar]) {
+      const t = ok && Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z) < R; if (!t) continue; if (!m.s) { m.s = papan(m); S.add(m.s); } hid.add(m.s); const h = jl ? (m.x > 101 ? 0.4 : 0.75) : 1.1; m.s.position.set(m.x, m.y + h, m.z); m.s.scale.set(w, w * 112 / 384, 1); }
+    for (const s of S.children) s.visible = hid.has(s); }
+  Q.denyut = denyut; setInterval(denyut, 300);
 })();
 </script>
 <style>
