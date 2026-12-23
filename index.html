@@ -10653,7 +10653,9 @@ function hatch104(THREE, HC, g) {
     const D0 = P.k === '1' ? D + 2.5 : D, h = yb - D0, ym = D0 + h / 2; /* v203: coaming Palka 1 mulai dari geladak naik, di bawahnya dinding palka */
     for (const sd of [1, -1]) { cm.box((xF + xA) / 2, ym, sd * CZ, xF - xA, h, 0.16); /* v179: penguat & ceruk sisi luar di deck179 */
       const lb = yText104(THREE, 'PALKA ' + P.k, 3.4, 0.5); lb.position.set((xF + xA) / 2 - 2.4, yb - 0.27, sd * (ZK + 0.02)); lb.rotation.y = sd > 0 ? 0 : Math.PI; CO.add(lb); }
-    for (const x of [xF, xA]) { cm.box(x, ym, 0, 0.25, h, 2 * CZ + 0.16); cm.box(x, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); for (let z = -CZ + 0.9; z < CZ; z += 1.5) cm.box(x + (x === xF ? 0.2 : -0.2), ym, z, 0.35, h, 0.12); }
+    const mx = SEKAT206.ujung(P, by); /* v206: di tengah Palka 2 & 3 hanya satu balok setebal celah antar bay (dulu dua dinding yang menembus kontainer) */
+    if (mx && mx.buat) { cm.box(mx.c, ym, 0, 0.3, h, 2 * CZ + 0.16); cm.box(mx.c, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); }
+    for (const x of [xF, xA]) { if (mx && Math.abs(x - mx.c) < 1) continue; cm.box(x, ym, 0, 0.25, h, 2 * CZ + 0.16); cm.box(x, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); for (let z = -CZ + 0.9; z < CZ; z += 1.5) cm.box(x + (x === xF ? 0.2 : -0.2), ym, z, 0.35, h, 0.12); }
     /* v179: stantion kotak rata lambung di deck179; di sini hanya sepatu kuning Row 07/08 (diam, tidak ikut ponton) */
     for (const n of [P.a, P.b]) corners(n, (q, x, y, z) => { if (Math.abs(z) > HW + 0.2) sock(sy, sk, x, y, z); });
     /* --- ponton: 2 panel per palka, dipasang pada engsel agar bisa dilipat --- */
@@ -12463,7 +12465,7 @@ try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v) Object.assign(S121, v); 
 </script>
 <script>
 /* ===== v122: ruang palka 3D. Lubang palka dibuka pada pelat main deck, lalu di dalamnya dibuat dinding dalam dan lantai tank top ===== */
-const C122 = { wall: 0x9EA4A8, rib: 0x7D8489, top: 0x6B7176, guide: 0x3E4449 };
+const C122 = { wall: 0x9EA4A8, rib: 0x7D8489, top: 0x8D98A1 /* v206: cat lantai palka & puncak blok tangki abu-abu muda (foto) */, guide: 0x3E4449 };
 /* v125: sumur got & manhole (posisi dari permintaan Mas Eson, nomor row sesuai cell Bayplan) */
 /* v192 (Mas Eson): sumur got di ujung paling belakang palka, di dasar lantai. Letak menurut kotak "bilge well on holds" di gambar Bilge & Ballast System:
    Palka 4 Fr 36 (4,8 m dari garis tengah), Palka 3 Fr 60 & Palka 2 Fr 101 (7,86 m), Palka 1 Fr 145-147 (1,9 m). x = pusat sumur di model, z = jarak kiri/kanan. */
@@ -12491,12 +12493,44 @@ function manhole125(THREE, G, x, sx, y, z) { const w = 0.7, hh = Math.max(1.75, 
   const ring = shp(w + 0.16, hh + 0.16, r + 0.08); ring.holes.push(shp(w, hh, r)); const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: false, curveSegments: 12 }), new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })); fr.position.y = -0.08; M.add(fr); /* bingkai */
   const tl = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.13), new THREE.MeshBasicMaterial({ map: txt125('access [enter] manhole', 1.15, 0.13, { fg: '#0f1418', w: 700, fs: 0.7 }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   tl.position.set(0, hh + 0.2, 0.07); M.add(tl); }
+/* ===== v206 (Mas Eson, 3 foto palka; Longitudinal Section 2/2): sekat rangka cell guide di tengah Palka 2 (Bay 09-11) dan Palka 3 (Bay 19-21),
+   dan nama tangki pada blok bertingkat. Tangga lepas di foto = alat kerja dok, tidak digambar (Mas Eson: tangga akses ada di luar dinding palka). Blok bertingkatnya sendiri dibuat hold122 dari sel bayplan yang tidak ada (V3.pal203); tinggi 3950 & 6550 mm cocok dengan gambar.
+   Rangka berdiri di celah 41 cm antar kontainer: tiang di tiap batas row, balok tunggal di atas tier 02, balok berpasangan di tiap batas tier di atasnya.
+   Ukuran profil & jarak balok berpasangan = perkiraan dari foto. Visual saja. ===== */
+var SEKAT206 = {
+  PS: [['2-A', '2-B'], ['3-A', '3-B']], bh: 0.32, jr: 0.3, tb: 0.15,
+  tengah(holes) { for (const [a, b] of this.PS) { const A = holes.find(h => h.k === a), B = holes.find(h => h.k === b); if (!A || !B) continue; const c = (A.a + B.b) / 2;
+    Object.assign(A, { mid: 'a', c, ps: b, a: c + 0.17 }); Object.assign(B, { mid: 'b', c, ps: a, b: c - 0.17 }); } },
+  ujung(P, by) { for (const [a, b] of this.PS) { if (P.k !== a && P.k !== b) continue; const A = PALKA104.find(q => q.k === a), B = PALKA104.find(q => q.k === b), u = by[Math.max(A.a, A.b)], v = by[Math.min(B.a, B.b)]; if (u && v) return { c: (u.x + v.x) / 2, buat: P.k === a }; } return null; },
+  bangun(T, G, holes, at) { const Q = this, HW = 1.219, bn = s => parseInt(String(s.bay).replace(/\D/g, ''), 10), bl = boxMerge(T), tg = boxMerge(T); Q.info = [];
+    for (const [a, b] of Q.PS) { const A = holes.find(h => h.k === a), pa = V3.pal203 && V3.pal203[a], pb = V3.pal203 && V3.pal203[b]; if (!A || !pa || !pb) continue;
+      const p = pa[0], q = pb[pb.length - 1], c = A.c, sl = R.cargo.slots.filter(s => !s.deck && A.bays.includes(bn(s))), tc = [...new Set(sl.map(s => s.tcg))].sort((x, y) => x - y), yT = at(c).y - 0.04;
+      const lt = (o, z) => { z = Math.abs(z); for (const r of o.st) if (z < r.z1) return r.y; return o.y; }, y0 = Math.min(p.st[0].y, q.st[0].y), lv = [...new Set(sl.map(s => +(s.vcg - 1.295).toFixed(2)))].sort((x, y) => x - y).filter(y => y > y0 + 1);
+      const zs = tc.slice(0, -1).map((z, i) => (z + tc[i + 1]) / 2), zl = tc[tc.length - 1] + HW + 0.04, cz = [-zl + 0.09, ...zs, zl - 0.09]; Q.info.push({ k: a, c, zs: cz, lv });
+      /* tiang: badan kotak, sirip siku penuntun ke depan & belakang di celah 8 cm antar row */
+      cz.forEach((z, i) => { const s = Math.sign(z) || 1, luar = i === 0 || i === cz.length - 1, di = z - s * 0.4, lr = z + s * 0.4, d = Math.min(lt(p, di), lt(q, di)), l = luar ? d : Math.min(lt(p, lr), lt(q, lr)), y1 = l > d + 0.1 ? l - Q.bh - 0.02 : d;
+        for (const e of [-1, 1]) tg.box(c + e * 0.135, (y1 + yT) / 2, z, 0.03, yT - y1, 0.28); tg.box(c, (y1 + yT) / 2, z, 0.24, yT - y1, 0.12);
+        const zf = luar ? s * zl : z, g0 = Math.max(y1, lv[0] - 0.55); for (const e of [-1, 1]) { const o = e > 0 ? p : q, gy = Math.max(g0, Math.min(lt(o, di), lt(o, luar ? di : lr)) + 0.02); tg.box(c + e * 0.29, (gy + yT) / 2, zf, 0.3, yT - gy, 0.03); } });
+      /* balok melintang antar tiang; ruas yang tertanam di blok tangki dilewati */
+      lv.forEach((y, j) => { for (const yy of j ? [y - Q.jr, y + Q.jr] : [y - Q.bh / 2]) for (let i = 0; i < cz.length - 1; i++) { const za = cz[i] + 0.06, zb = cz[i + 1] - 0.06, zm = (za + zb) / 2; if (Math.max(lt(p, zm), lt(q, zm)) > yy - 0.05) continue;
+        bl.box(c, yy, zm, 0.2, Q.bh, zb - za); for (const e of [-1, 1]) bl.box(c, yy + e * (Q.bh / 2 - 0.0125), zm, 2 * Q.tb, 0.025, zb - za); } }); }
+    const me = (o, w, n) => { const m = o.mesh(new T.MeshStandardMaterial({ color: w, roughness: 0.75, flatShading: true })); m.name = n; G.add(m); return m; };
+    me(tg, 0x7D6B57, 'sekat206-tiang'); me(bl, 0xB3AB8E, 'sekat206-balok'); Q.nama(T, G); },
+  /* nama tangki di muka tegak blok, menurut letak gading: Palka 1 SWBT 14/15, Palka 2 SWBT 16/17 & 18/19, Palka 4 FO 6. Satu tekstur, satu mesh */
+  nama(T, G) { const NO = { '1': [14, 15], '2-A': [16, 17], '2-B': [18, 19], '4': ['6S', '6P'] }, L = [].concat(...Object.values(NO)), n = L.length, pos = [], uv = [], ix = [];
+    const tx = canvasTex(T, 512, 64 * n, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 44px Arial'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = '#101418'; c.fillStyle = '#FFFFFF'; L.forEach((k, i) => { const a = [VOID191.nama(k), W / 2, 64 * i + 33, W - 20]; c.strokeText(...a); c.fillText(...a); }); });
+    for (const k in NO) for (const p of (V3.pal203 && V3.pal203[k]) || []) p.st.forEach((r, j) => { if (j !== 1) return; for (const sd of [1, -1]) { const i = L.indexOf(NO[k][sd > 0 ? 0 : 1]), w = 3.2, h = 0.4, x = (p.xa + p.xf) / 2, y = r.y - 0.55, z = sd * (r.z0 - 0.012), m = pos.length / 3, v1 = 1 - i / n, v0 = 1 - (i + 1) / n; /* dibaca dari tengah palka */
+      pos.push(x - sd * w / 2, y - h / 2, z, x + sd * w / 2, y - h / 2, z, x + sd * w / 2, y + h / 2, z, x - sd * w / 2, y + h / 2, z); uv.push(1, v0, 0, v0, 0, v1, 1, v1); ix.push(m, m + 2, m + 1, m, m + 3, m + 2); } });
+    if (!ix.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tx, transparent: true, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'sekat206-nama'; G.add(m); }
+};
 function hold122() {
   const THREE = window.THREE, d = V3.deck112, P4 = V3.pal104;
   if (!THREE || !d || !P4 || !d.parent || d.userData.hole122) return;
   const holes = [];
   for (const k in P4) { const q = P4[k], x1 = q.xh, x2 = q.xh - q.s * 2 * q.L; holes.push({ k, cz: coam194(k).cz, a: Math.min(x1, x2) + 0.13, b: Math.max(x1, x2) - 0.13, bays: q.bays }); }
   if (!holes.length) return;
+  SEKAT206.tengah(holes); /* v206: Palka 2 & 3 satu ruang menerus; di tengahnya sekat rangka cell guide, bukan dinding */
   /* --- 1. pelat main deck dibangun ulang dengan lubang persegi di tiap palka --- */
   const p = d.geometry.attributes.position.array, st = [];
   for (let i = 0; i < p.length; i += 6) st.push({ x: p[i], y: p[i + 1], hb: Math.abs(p[i + 2]) });
@@ -12521,6 +12555,7 @@ function hold122() {
   const HWc = 1.219, HLc = 3.029; /* setengah lebar & setengah panjang kontainer 20' */
   V3.h128 = {};
   for (const h of holes) {
+    if (h.mid) h[h.mid] = h.c;
     const sl = R.cargo.slots.filter(s => !s.deck && h.bays.includes(bn(s))); if (!sl.length) continue;
     const yTop = at((h.a + h.b) / 2).y, yb = Math.min(...sl.map(s => s.vcg)) - 1.295;
     const CZ = h.cz, Wc = Math.max(...sl.map(s => Math.abs(s.tcg))) + HWc, W = CZ - Wc < 0.3 ? CZ : Wc + 0.32, rs = W === CZ ? -1 : 1, /* v194: dinding palka segaris coaming, penguat di sisi luar */ Hh = yTop - 0.04 - yb, xm = (h.a + h.b) / 2, Lx = h.b - h.a, ym = yb + Hh / 2;
@@ -12533,22 +12568,22 @@ function hold122() {
     for (const p of PR) { const L = p.xf - p.xa, cx = (p.xa + p.xf) / 2; for (const sd of [1, -1]) { p.st.forEach((r, j) => { tg.box(cx, r.y - 0.06, sd * (r.z0 + r.z1) / 2, L, 0.12, r.z1 - r.z0); if (j) dd.box(cx, (p.st[j - 1].y + r.y) / 2 - 0.05, sd * (r.z0 + 0.03), L, r.y - p.st[j - 1].y, 0.06); });
         const y0 = p.y, y1 = yTop - 0.04; dd.box(cx, (y0 + y1) / 2, sd * p.z, L, y1 - y0, 0.1); if (Math.abs(p.z - CZ) > 0.05) dd.box(cx, yTop - 0.1, sd * (CZ + p.z) / 2, L, 0.12, Math.abs(CZ - p.z)); for (let x = p.xa + 0.7; x < p.xf - 0.2; x += 1.4) rb.box(x, (y0 + y1) / 2, sd * (p.z - 0.1 * rs), 0.1, y1 - y0, 0.14); rb.box(cx, (y0 + y1) / 2, sd * (p.z - 0.12 * rs), L, 0.12, 0.16); } }
     { /* sekat ujung & sekat antar bay: hanya bagian di atas lantai bertingkat */ const pita = (x, A, C) => { const zs = [...new Set([0, ...A.st.flatMap(r => [r.z0, r.z1]), ...(C ? C.st.flatMap(r => [r.z0, r.z1]) : [])])].sort((a, b) => a - b); for (let i = 0; i < zs.length - 1; i++) { const m = (zs[i] + zs[i + 1]) / 2, y0 = C ? Math.min(yz(A, m), yz(C, m)) : yz(A, m), y1 = C ? Math.max(yz(A, m), yz(C, m)) - 0.1 : yTop - 0.04; if (y1 - y0 < 0.15) continue; for (const sd of [1, -1]) dd.box(x, (y0 + y1) / 2, sd * m, C ? 0.06 : 0.1, y1 - y0, zs[i + 1] - zs[i]); } };
-      if (PR.length) { pita(h.a, PR[0]); pita(h.b, PR[PR.length - 1]); for (let i = 1; i < PR.length; i++) pita(PR[i].xa, PR[i - 1], PR[i]); } G.add(tg.mesh(mT)); G.add(dd.mesh(mW)); (V3.pal203 = V3.pal203 || {})[h.k] = PR; }
+      if (PR.length) { if (h.mid !== 'a') pita(h.a, PR[0]); if (h.mid !== 'b') pita(h.b, PR[PR.length - 1]); else pita(h.b, PR[PR.length - 1], V3.pal203[h.ps][0]); for (let i = 1; i < PR.length; i++) pita(PR[i].xa, PR[i - 1], PR[i]); } G.add(tg.mesh(mT)); G.add(dd.mesh(mW)); (V3.pal203 = V3.pal203 || {})[h.k] = PR; }
     for (const sd of []) { plate(xm, ym, sd * W, Lx, Hh, 0.1, mW);
       if (Math.abs(W - CZ) > 0.05) plate(xm, yTop - 0.1, sd * (CZ + W) / 2, Lx, 0.12, Math.abs(W - CZ), mW); /* 4 cm di bawah pelat deck: tidak berimpit (tidak kelap-kelip) */
       for (let x = h.a + 0.7; x < h.b - 0.3; x += 1.4) rb.box(x, ym, sd * (W - 0.1 * rs), 0.1, Hh, 0.14);
       rb.box(xm, yb + Hh * 0.5, sd * (W - 0.12 * rs), Lx, 0.12, 0.16); }
-    for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1, p = PR[x === h.a ? 0 : PR.length - 1], y = yb + Hh * 0.5; let z = 0; for (const r of p.st) if (r.y < y - 0.1) z = r.z1; rb.box(x + sx * 0.1, y, 0, 0.16, 0.12, 2 * z); }
+    for (const x of [h.a, h.b]) { if (h.mid && x === h.c) continue; const sx = x === h.a ? 1 : -1, p = PR[x === h.a ? 0 : PR.length - 1], y = yb + Hh * 0.5; let z = 0; for (const r of p.st) if (r.y < y - 0.1) z = r.z1; rb.box(x + sx * 0.1, y, 0, 0.16, 0.12, 2 * z); }
     /* per row: dasar terendah, pedestal bila dasar row lebih tinggi dari tank top, cell guide di kedua sekat ujung, garis & label row */
     const rows = {}; for (const s of sl) { const r = rows[s.row] = rows[s.row] || { tcg: s.tcg, bot: 1e9, bays: {} }; r.bot = Math.min(r.bot, s.vcg - 1.295);
       const k = bn(s); const q = r.bays[k] = r.bays[k] || { x: s.lcg, y: 1e9 }; q.y = Math.min(q.y, s.vcg - 1.295); }
     for (const rw in rows) { const r = rows[rw], z = r.tcg;
       for (const k in r.bays) { const q = r.bays[k];
-        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const x = q.x + ex * 2.87, zz = z + ez * 1.1; sy.box(x, q.y - 0.035, zz, 0.34, 0.07, 0.24); sk.box(x, q.y - 0.03, zz, 0.2, 0.075, 0.07); }
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const x = q.x + ex * 2.87, zz = z + ez * 1.1; sy.box(x + ex * 0.01, q.y, z + ez * 1.115, 0.36, 0.024, 0.288); sk.box(x, q.y + 0.002, zz, 0.2, 0.026, 0.07); } /* v206: pelat dudukan kuning menyambung ke sel sebelahnya (foto) */
         /* v125: garis tepi row (abu-abu cerah tipis) mengikuti tepi cell, sejajar cell guide & sepatu kontainer */
         for (const ez of [-1, 1]) ln.box(q.x, q.y + 0.006, z + ez * (HWc + 0.02), 2 * HLc, 0.01, 0.035);
         for (const ex of [-1, 1]) ln.box(q.x + ex * HLc, q.y + 0.006, z, 0.035, 0.01, 2 * HWc + 0.04); }
-      for (const x of [h.a, h.b]) { const sx = x === h.a ? 1 : -1, gq = Object.values(r.bays).sort((a, b) => sx * (a.x - b.x))[0], gy0 = gq.y, gh = yTop - 0.15 - gy0; /* v203: mulai dari dasar row di bay ujung itu */ if (Math.abs(gq.x - x) > 5) continue;
+      for (const x of [h.a, h.b]) { if (h.mid && x === h.c) continue; const sx = x === h.a ? 1 : -1, gq = Object.values(r.bays).sort((a, b) => sx * (a.x - b.x))[0], gy0 = gq.y, gh = yTop - 0.15 - gy0; /* v203: mulai dari dasar row di bay ujung itu */ if (Math.abs(gq.x - x) > 5) continue;
         for (const ez of [-1, 1]) { const zc = z + ez * (HWc + 0.06), xc = x + sx * 0.14;
           cg.box(xc, gy0 + gh / 2, zc, 0.16, gh, 0.03); cg.box(x + sx * 0.07, gy0 + gh / 2, zc + ez * 0.07, 0.03, gh, 0.16); /* siku cell guide */
           cy.box(xc + sx * 0.06, yTop - 0.45, zc + ez * 0.06, 0.22, 0.5, 0.22); } /* entry guide atas */
@@ -12561,8 +12596,9 @@ function hold122() {
       for (const p of ps) { well125(THREE, G, p); (V3.h128[h.k] = V3.h128[h.k] || { w: [], m: [] }).w.push(p); } }
     for (const [bay, wall, rn] of (MH125[h.k] || [])) { const rk = rowN(rn), r = rk && rows[rk]; if (!r) continue; const q = r.bays[bay] || Object.values(r.bays)[0];
       manhole125(THREE, G, wall === 'aft' ? h.a + 0.06 : h.b - 0.06, wall === 'aft' ? 1 : -1, q.y, r.tcg); (V3.h128[h.k] = V3.h128[h.k] || { w: [], m: [] }).m.push({ x: wall === 'aft' ? h.a + 0.5 : h.b - 0.5, y: q.y, z: r.tcg, sx: wall === 'aft' ? 1 : -1 }); }
-    const t = yText104(THREE, 'PALKA ' + h.k + ' · INHOLD', 6.5, 1.0); t.position.set(h.b - 0.1, yb + Hh * 0.72, 0); t.rotation.y = -Math.PI / 2; G.add(t);
+    const t = yText104(THREE, 'PALKA ' + h.k + ' · INHOLD', 6.5, 1.0); t.position.set(h.mid === 'b' ? h.a + 0.1 : h.b - 0.1, yb + Hh * 0.72, 0); t.rotation.y = h.mid === 'b' ? Math.PI / 2 : -Math.PI / 2; G.add(t);
   }
+  try { SEKAT206.bangun(THREE, G, holes, at); } catch (e) { console.warn('v206 sekat', e); }
   G.add(rb.mesh(new THREE.MeshStandardMaterial({ color: C122.rib, roughness: 0.8 })));
   G.add(cg.mesh(new THREE.MeshStandardMaterial({ color: C122.guide, roughness: 0.6 })));
   G.add(cy.mesh(new THREE.MeshStandardMaterial({ color: 0xF2C200, roughness: 0.5 })));
@@ -15345,7 +15381,7 @@ var VOID191 = {
   V: [[24, 25.6], [24, 35.4], [22, 43.0], [22, 52.2], [20, 54.6], [20, 65.2], [18, 71.4], [16, 84.0], [14, 103.3]],
   /* manhole di dalam palka: [nomor kanan, x, z, perkiraan]; tinggi mengikuti lantai palka model di titik itu */
   P: [[12, 25.35, 3.54], [12, 34.65, 5.45], [10, 43.0, 3.54], [10, 51.6, 7.8], [8, 55.65, 3.5], [8, 64.4, 7.8], [6, 71.8, 6.7], [6, 80.2, 3.58], [4, 83.7, 5.45], [4, 92.95, 2.94], [2, 102.3, 1.25, 1], [2, 104.3, 1.25, 1],
-    ['6S', 32.0, 7.6, 1], ['6S', 28.0, 7.6, 1], [18, 78.6, 7.6, 1], [16, 91.4, 5.1, 1], [14, 103.4, 3.7, 1]],
+    ['6S', 32.0, 7.6, 1], ['6S', 28.0, 7.6, 1], [18, 81.2, 7.6, 1], [16, 91.4, 5.1, 1], [14, 103.4, 3.7, 1]],
   L: { lorong: [], palka: [] },
   nama(no) { if (typeof no === 'string') return 'FO TANK No.6 ' + no[1]; const sd = no % 2 ? 'P' : 'S', g = Math.floor(no / 2); return (no < 14 ? 'DB WBT' : no < 26 ? 'SWBT' : no < 28 ? 'CWBT' : 'MFO TANK') + ' No.' + no + ' (' + (no < 14 ? g : no < 26 ? g - 6 : no < 28 ? 1 : g - 13) + sd + ')'; },
   catat(ar, no, x, y, z, kira) { this.L[ar].push({ no, x, y, z, kira: !!kira }); },
