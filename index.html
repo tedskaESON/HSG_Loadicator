@@ -1414,11 +1414,11 @@ function hullBot(x) { // [setengah lebar dasar, tinggi dasar, tinggi bilga]
   const t = (x - 121.84) / 6.2; return [0.2, 0.2 + 5 * t, 8];
 }
 function buildHull(THREE) {
-  const D = HULL.D, xs = []; for (let x = -5; x <= 128.01; x += x > 120.9 ? 0.35 : x < 0 || x > 108 || x < 24 ? 1 : 4) xs.push(Math.min(x, 128)); /* v116c: haluan lebih rapat supaya lengkung stem halus */
+  const D = HULL.D, xs = []; for (let x = -5; x <= 128.01; x += x > 120.9 ? 0.35 : x < 0 || x > 90 || x < 24 ? 1 : x > 50 ? 2 : 4) xs.push(Math.min(x, 128)); if (typeof LN203 !== 'undefined') { while (xs[xs.length - 1] >= LN203.tip) xs.pop(); xs.push(LN203.tip); } /* v203: kulit berakhir di ujung geladak, di atasnya bulwark */ /* v116c: haluan lebih rapat supaya lengkung stem halus */
   const rise = x => typeof deckRise110 === 'function' ? deckRise110(x) : (x > 110 ? 2.6 : 0); if (typeof stepX110 === 'function') { const xs0 = stepX110(); xs.push(xs0 - 0.02, xs0); xs.sort((a, b) => a - b); } /* v110: geladak Bay 01-03 naik 1 kontainer */
-  const K = 9, pos = [], col = [], idx = [];
+  const L2 = typeof LN203 !== 'undefined', K = L2 ? 14 : 9, pos = [], col = [], idx = [];
   const cBelow = new THREE.Color('#8E2F22'), cAbove = new THREE.Color('#141B27'), cBoot = new THREE.Color('#d9dfdd');
-  const ring = x => { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]], yE = yb > D - 0.6 ? D + rise(x) : D; for (let k = 0; k <= K; k++) { const y = yb + (yE - yb) * k / K; /* v116c: stem cekung di atas main deck tetap tertutup */ const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb) + (typeof flareY116 === 'function' ? flareY116(x, y) : 0), y]); } pts.push([hullHB(x), D + rise(x)]); return pts; }; /* v116: lambung melebar ke atas (flare) di Bay 01-03 */
+  const ring = x => { const hb = typeof HB116 === 'function' ? HB116(x) : hullHB(x), [bw, yb, bh] = hullBot(x); const pts = [[0, yb]], yE = L2 ? D + rise(x) : yb > D - 0.6 ? D + rise(x) : D; for (let k = 0; k <= K; k++) { if (L2) { const u = k / K, y = yb + (yE - yb) * (0.45 * u * u + 0.55 * u); pts.push([LN203.kulit(x, y), y]); continue; } const y = yb + (yE - yb) * k / K; /* v116c: stem cekung di atas main deck tetap tertutup */ const t = Math.min(1, (y - yb) / Math.max(0.2, bh - yb)); const wv = bw + (hb - bw) * Math.sqrt(t); pts.push([Math.min(wv, hb) + (typeof flareY116 === 'function' ? flareY116(x, y) : 0), y]); } pts.push([hullHB(x), D + rise(x)]); return pts; }; /* v116: lambung melebar ke atas (flare) di Bay 01-03 */
   const rings = xs.map(ring); const n = rings[0].length;
   for (let i = 0; i < xs.length; i++) for (const side of [1, -1]) for (const [z, y] of rings[i]) { pos.push(xs[i], y, z * side); const c = y < 6.6 ? cBelow : cAbove; col.push(c.r, c.g, c.b); }
   const vi = (i, side, k) => (i * 2 + (side > 0 ? 0 : 1)) * n + k;
@@ -10630,7 +10630,7 @@ function yText104(THREE, t, w, h) {
 }
 /* v194 (Mas Eson): hatch coaming = kelanjutan ke atas dari dinding palka. Palka 2-4: cell terluar sampai 8,77 m dari garis tengah, jadi sisi dalam coaming di 8,84 m.
    Palka 1 lebih sempit (7,52 m), coamingnya tetap. cz = tengah pelat coaming, zk = muka penguat luar, hw = setengah lebar ponton. */
-function coam194(k) { return String(k) === '1' ? { cz: 8.35, zk: 8.8, hw: 8.5 } : { cz: 8.92, zk: 9.2, hw: 9.0 }; }
+function coam194(k) { return String(k) === '1' ? { cz: 8.35, zk: 8.55, hw: 8.5 } : { cz: 8.92, zk: 9.2, hw: 9.0 }; }
 function hatch104(THREE, HC, g) {
   const D = HULL.D, T = 0.8;
   /* coaming lama (kotak transparan) diganti coaming baru */
@@ -10799,16 +10799,17 @@ function bulw108(THREE, g) {
 }
 var CH194 = 112.2; /* v194: panama fore spring, antara stantion depan Bay 01 dan box lampu navigasi */
 function bow108(THREE, g) {
-  const D = HULL.D + 2.6, Hb = 1.2, x0 = bowMast108(), tip = 127.95, fl = 0.25, hw = x => Math.max(0.12, hullHB(x)); /* D = geladak forecastle */
+  const D = HULL.D + 2.6, Hb = 1.2, x0 = bowMast108(), tip = 127.95, fl = 0, tb = x => Math.max(0.05, LN203.atas(x, D + Hb)), hw = tb; /* D = geladak forecastle; v203: hw = garis atas bulwark (GA), dinding = lanjutan kulit lambung */
   const LB = new THREE.Group(); LB.userData.lay = 'lambung'; g.add(LB); const RL = new THREE.Group(); RL.userData.lay = 'rail'; g.add(RL);
   const pos = [], idx = [], quad = (a, b, c, d) => { const k = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
-  const xs = []; for (let x = x0; x < tip; x += 0.4) xs.push(x); xs.push(tip);
-  for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], P = (x, top) => [x, D + (top ? Hb : -0.02), sd * (hw(x) + (top ? fl : 0))];
-    if (sd > 0) quad(P(a, 0), P(b, 0), P(b, 1), P(a, 1)); else quad(P(b, 0), P(a, 0), P(a, 1), P(b, 1)); }
+  const xs = []; for (let x = x0; x < tip; x += x > 122 ? 0.2 : 0.4) xs.push(x); xs.push(tip);
+  { const N = 5; for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], P = (x, k) => { const y0 = Math.max(D - 0.02, LN203.yb(x)), y = y0 + (D + Hb - y0) * k / N; return [x, y, sd * (LN203.atas(x, y) + 0.012)]; };
+    for (let k = 0; k < N; k++) if (sd > 0) quad(P(a, k), P(b, k), P(b, k + 1), P(a, k + 1)); else quad(P(b, k), P(a, k), P(a, k + 1), P(b, k + 1)); } }
   { const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); gm.computeVertexNormals();
     LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6, side: THREE.FrontSide })));
     LB.add(new THREE.Mesh(gm, new THREE.MeshStandardMaterial({ color: 0x1F5C46, roughness: 0.7, side: THREE.BackSide }))); }
-  { const cp = boxMerge(THREE); for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; wall108(cp, a, sd * (hw(a) + fl), b, sd * (hw(b) + fl), D + Hb - 0.02, 0.06, 0.12); }
+  { const cp = boxMerge(THREE); for (const sd of [1, -1]) for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1]; wall108(cp, a, sd * hw(a), b, sd * hw(b), D + Hb - 0.02, 0.06, 0.12); }
+    /* v203: penguat tegak sisi dalam (GA: tiap 2 gading) */ for (const sd of [1, -1]) for (let x = x0 + 0.9; x < 125; x += 1.2) { if ([CH194, 119.7].some(q => Math.abs(q - x) < 0.5)) continue; const N = 3; for (let k = 0; k < N; k++) { const y = D + Hb * (k + 0.5) / N; cp.box(x, y, sd * (LN203.atas(x, y) - 0.13 + 0.03 * k), 0.03, Hb / N + 0.01, 0.24 - 0.05 * k); } }
     LB.add(cp.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.6 }))); }
   /* platform ujung haluan setinggi bulwark (1,2 m): bentuk bulan sabit, depan ±1 m, sisi dalam ±2 m */
   const xb = 125.3, yP = D + Hb, ed = x => hw(x) + fl - 0.06, outer = [], inner = [];
@@ -10827,8 +10828,8 @@ function bow108(THREE, g) {
   /* panama haluan: 1 di ujung (2 head line), 2 per sisi berjarak 2 m; yang belakang sejajar tiang depan Bay 01 */
   { const rim = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.4, metalness: 0.5 }), hole = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.DoubleSide });
     const ch = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, D + 0.6, z); q.rotation.y = ry; LB.add(q); const t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 22), rim); t.scale.set(1.45, 0.85, 1.6); q.add(t); const d = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), hole); d.scale.set(1.45, 0.85, 1); q.add(d); };
-    ch(tip - 0.25, 0, Math.PI / 2); const xm = bowMast108();
-    for (const sd of [1, -1]) for (const x of [CH194, 119.7]) { const k = hw(x + 0.5) - hw(x - 0.5); /* v146: panama samping GA Fr 161 & Fr 174 */ ch(x, sd * (hw(x) + (x < 113 ? off194(x, 0.6) + 0.06 : fl * 0.5) + 0.02), sd > 0 ? -Math.atan(k) : Math.atan(k)); } }
+    ch(LN203.ujung(D + 0.6) + 0.03, 0, Math.PI / 2); const xm = bowMast108();
+    for (const sd of [1, -1]) for (const x of [CH194, 119.7]) { const k = hw(x + 0.5) - hw(x - 0.5); /* v146: panama samping GA Fr 161 & Fr 174 */ ch(x, sd * (LN203.atas(x, D + 0.6) + (x < 113 ? 0.06 : 0) + 0.02), sd > 0 ? -Math.atan(k) : Math.atan(k)); } }
   /* tiang bola berlabuh 2 m dari platform */
   { const m = new THREE.MeshStandardMaterial({ color: 0xEDEDED, roughness: 0.5 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 10), m); c.position.set(127.15, yP + 1.0, 0); RL.add(c);
     const y = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), m); y.position.set(127.4, yP + 1.95, 0); RL.add(y);
@@ -10947,7 +10948,7 @@ function fig8Mesh109(THREE, mat, n) {
       if (q.k === 'hd' || q.k === 'st') { const w = moorW137(q.k, sd), w2 = moorW137(q.k, -sd); q.m = 'w'; q.w = q.k === 'hd' ? 'bowW' : 'stnW';
         q.d = new T.Vector3(w.x, w.y + 0.75, w.z); q.d2 = new T.Vector3(w2.x, w2.y + 0.75, w2.z); q.r = new T.Vector3(w.rx, w.y + 0.72, w.rz); q.r2 = new T.Vector3(w2.rx, w2.y + 0.72, w2.rz); q.psi = w.psi; q.psi2 = w2.psi; } /* v137 */
       if (q.k === 'st') { q.r = null; q.r2 = null; q.c = new T.Vector3(HULL.aft - 0.05, pp + 0.55, sd * 3.2); } /* v146: panama buritan GA (z ±3,2), tali dari winch sisi seberang menyilang */
-      if (q.k === 'fb') q.c = new T.Vector3(119.7, fc + 0.6, sd * (hullSecHW(119.7, HULL.D) + 0.05)); if (q.k === 'fs') q.c = new T.Vector3(CH194, fc + 0.6, sd * (hullHB(CH194) + off194(CH194, 0.6) + 0.05));
+      if (q.k === 'fb') q.c = new T.Vector3(119.7, fc + 0.6, sd * (LN203.atas(119.7, fc + 0.6) + 0.05)); if (q.k === 'fs') q.c = new T.Vector3(CH194, fc + 0.6, sd * (hullHB(CH194) + off194(CH194, 0.6) + 0.05));
       if (q.k === 'as') q.c = new T.Vector3(6.0, pp + 0.55, sd * (hullSecHW(6.0, HULL.D) + 0.05));
       else { const b = bB109().find(v => v[1] === q.k), c = MOOR109.bS.find(v => v[1] === q.k);
         if (b) { q.m = 'b'; q.d = new T.Vector3(b[0], fc + (q.k === 'fs' ? 0.78 : 0.5), sd * bollZ109(b[0])); q.ry = bollRy137(q.k, b[0], sd * bollZ109(b[0]), sd); }
@@ -12606,8 +12607,8 @@ function stays128() {
   const G1 = new THREE.Group(); G1.userData.lay = 'lambung'; V3.inner.add(G1); const G2 = new THREE.Group(); G2.userData.lay = 'akom'; V3.inner.add(G2); C128.G = [G1, G2];
   /* a) tiang haluan: pangkal wire tepat di bawah 3 lampu; 2 ke samping bawah sampai atas bulwark haluan (depan breakwater), 1 ke depan bawah ke ujung haluan */
   const xb = typeof bowMast108 === 'function' ? bowMast108() : V3.bw128.x, yA = D + 2.6 + MAST169.y - 0.15, top = V(xb, yA, 0);
-  for (const sd of [1, -1]) { const x = V3.bw128.x + 3.0, z = sd * (hullSecHW(x, F) - 0.12); wire128(THREE, G1, top.clone().setZ(sd * 0.12), V(x, F + 1.15, z)); }
-  { let xt = HULL.stem - 2.4; for (let k = 0; k < 30 && hullSecHW(xt, F) > 0.5; k++) xt += 0.2; wire128(THREE, G1, top.clone().setX(xb + 0.14), V(xt - 0.5, F + 0.3, 0)); }
+  for (const sd of [1, -1]) { const x = V3.bw128.x + 3.0, z = sd * (LN203.atas(x, F + 1.15) - 0.1); wire128(THREE, G1, top.clone().setZ(sd * 0.12), V(x, F + 1.15, z)); }
+  { let xt = HULL.stem - 4.4; for (let k = 0; k < 30 && hullSecHW(xt, F) > 0.5; k++) xt += 0.2; wire128(THREE, G1, top.clone().setX(xb + 0.14), V(xt - 0.5, F + 0.3, 0)); }
   const c = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 14), C128.wm); c.rotation.x = Math.PI / 2; c.position.copy(top); G1.add(c); /* kerah pangkal wire */
   /* b) tiang atas anjungan: 4 wire dari 1 m di bawah ujung ke 4 sudut atap anjungan */
   const M = V3.mast128, yT = M.top - 1, roof = M.base + 0.02, xA = GEO97.xa - 0.2, xF = GEO97.xf;
@@ -13263,9 +13264,10 @@ var NAV194 = { x: 113.85, y: 2.84 };
 var LIP200 = { x: 111.287, h: 2.56, H: 3.5 };
 function smo194(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 function top194(x) { const q = LIP200; return x < q.x ? 1.5 : q.h + (q.H - q.h) * Math.min(1, (x - q.x) / (bowMast108() - q.x)); }
-function off194(x, h) { const f = 0.42 * smo194((x - stepX110() - 0.9) / 4) * (1 - 0.3 * smo194((x - 112) / 2.5)); return f * Math.pow(Math.max(0, Math.min(1.1, h / 1.5)), 1.7); }
+/* v203: bulwark = lanjutan kulit lambung (satu lengkungan, tanpa patahan) sampai garis atas bulwark di GA forecastle deck */
+function off194(x, h) { return LN203.kulit(x, HULL.D + 2.6 + h) - LN203.kulit(x, HULL.D + 2.6); }
 /* garis tengah jalur orang di geladak Bay 01-03: menepi ke dalam di box lampu navigasi lalu lurus ke lubang akses dinding melintang */
-function lane194(x) { const K = [[111.9, 9.4], [112.7, 8.7], [113.5, 7.8], [114.2, 7.45]]; if (x <= K[0][0]) return K[0][1]; for (let i = 0; i < 3; i++) if (x < K[i + 1][0]) return K[i][1] + (K[i + 1][1] - K[i][1]) * (x - K[i][0]) / (K[i + 1][0] - K[i][0]); return K[3][1]; }
+function lane194(x) { const K = [[111.9, 8.78], [112.7, 8.3], [113.5, 7.75], [114.2, 7.45]]; /* v203: tepi geladak menyempit ke depan (GA) */ if (x <= K[0][0]) return Math.min(9.4, Math.max(8.78, hullSecHW(x, HULL.D + 2.6) - 0.5)); for (let i = 0; i < 3; i++) if (x < K[i + 1][0]) return K[i][1] + (K[i + 1][1] - K[i][1]) * (x - K[i][0]) / (K[i + 1][0] - K[i][0]); return K[3][1]; }
 /* garis tengah jalur orang di main deck (jarak dari garis tengah kapal): di bawah rangka Bay 31-33 lebih ke dalam karena ada spill box */
 function lane179(x) { const t = Math.max(0, Math.min(1, (x - 22.9) / 0.65)); return 8.95 + (MD179.zc - 8.95) * t * t * (3 - 2 * t); }
 function pad179(T, sd) {
@@ -13302,10 +13304,10 @@ function tulis179(T) { if (MD179.t) return MD179.t; const tx = canvasTex(T, 512,
 function bulw194(e, sd, B, L, konsol, b) {
   const GR = PON179, BK = 0x0B0F14, xm = bowMast108(), yk = e.top - 0.04, hz = x => hullSecHW(x, b) - 0.02, N = 9, X0 = stepX110() + 0.1; LIP200.x = e.f - 0.45; LIP200.h = yk - b;
   /* stantion: kolom pelat, sisi luar mengikuti lengkung bulwark lalu tegak sampai konsol segitiga ke coaming */
-  for (const x of [e.a + 0.2, e.j, e.f - 0.45]) { const zb = Math.min(hz(x - 0.4), hz(x + 0.4)), zt = zb + off194(x, 1.5); B.c(GR); konsol(x - 0.4, x + 0.4, yk, zt, 0.6, 0.3, 8.8);
-    const P = [[zb - 0.02, b - 0.02]]; for (let i = 1; i <= N; i++) P.push([zb - 0.02 + off194(x, 1.5 * i / N), b + 1.5 * i / N]); P.push([zt - 0.02, yk - 0.25], [9.55, yk - 0.4], [9.93, b + 1.75], [9.96, b + 0.4], [9.88, b - 0.02]);
-    for (const q of [-0.4, 0.34]) B.web(x + q, x + q + 0.06, P); B.box(x - 0.4, x + 0.4, b, yk - 0.4, 9.98, 10.02); B.box(x - 0.4, x + 0.4, b + 1.45, yk - 0.2, zt - 0.05, zt);
-    B.c(BK); B.quad([x - 0.4, b + 1.45, zt + 0.004], [x + 0.4, b + 1.45, zt + 0.004], [x + 0.4, yk, zt + 0.004], [x - 0.4, yk, zt + 0.004], [0, 0, 1]); }
+  for (const x of [e.a + 0.2, e.j, e.f - 0.45]) { const zb = Math.min(hz(x - 0.4), hz(x + 0.4)), zb1 = zb + off194(x, 1.5), zt = Math.max(zb1, 10.1); B.c(GR); /* v203: kepala stantion keluar sampai bawah kontainer Row 07/08 (z 10,03), GA */ konsol(x - 0.4, x + 0.4, yk, zt, 0.6, 0.3, 8.8);
+    const P = [[zb - 0.02, b - 0.02]]; for (let i = 1; i <= N; i++) P.push([zb - 0.02 + off194(x, 1.5 * i / N), b + 1.5 * i / N]); const zd = zb1 - 0.38, zf = zb - 0.34; P.push([zt - 0.02, yk - 0.3], [zt - 0.02, yk - 0.2], [zt - 0.55, yk - 0.4], [Math.min(zd, zt - 0.4), b + 1.75], [(zd + zf) / 2, b + 0.8], [zf, b - 0.02]);
+    for (const q of [-0.4, 0.34]) B.web(x + q, x + q + 0.06, P); B.quad([x - 0.4, b, zf + 0.12], [x + 0.4, b, zf + 0.12], [x + 0.4, b + 1.75, Math.min(zd, zt - 0.4) + 0.12], [x - 0.4, b + 1.75, Math.min(zd, zt - 0.4) + 0.12], [0, 0, -1]); B.box(x - 0.4, x + 0.4, yk - 0.3, yk - 0.05, zt - 0.05, zt);
+    B.c(BK); B.quad([x - 0.4, b + 1.4, zb1 + 0.034], [x + 0.4, b + 1.4, zb1 + 0.034], [x + 0.4, yk - 0.3, zt + 0.006], [x - 0.4, yk - 0.3, zt + 0.006], [0, 0, 1]); B.quad([x - 0.4, yk - 0.3, zt + 0.006], [x + 0.4, yk - 0.3, zt + 0.006], [x + 0.4, yk, zt + 0.006], [x - 0.4, yk, zt + 0.006], [0, 0, 1]); }
   /* bulwark: pelat luar hitam, sisi dalam hijau ponton, bibir atas */
   const X = []; for (let x = X0; x < xm - 0.2; x += x < 111.8 ? 0.6 : 0.25) X.push(x); X.push(xm, LIP200.x - 0.002, LIP200.x + 0.002); X.sort((u, v) => u - v);
   const p = (x, i, d) => { const h = top194(x) * i / N; return [x, b + h - (i ? 0 : 0.05), hz(x) + off194(x, h) + d]; };
@@ -16143,5 +16145,44 @@ TEMU.pra = now => { const W = W174, P = W.p, dt = Math.min(0.06, Math.max(0, (no
 /* ---- pilihan "Pindah ke" & gaya ---- */
 (function () { const s = document.querySelector('#w174 select'); if (s) { const g = document.createElement('optgroup'); g.label = 'Dalam akomodasi'; g.innerHTML = DECK149.map(q => `<option value="ak:${q[0]}">${q[1]}</option>`).join(''); s.appendChild(g); document.addEventListener('change', e => { if (e.target !== s) return; const v = s.value; if (v.startsWith('ak:')) TEMU.gelap(() => TEMU.masuk(v.slice(3), 3.3, 0.62, 0)); else if (v !== '' && TEMU.d) { TEMU.keluar(); if (!LR183.walk) try { W174.build(); } catch (x) {} } }, true); }
   const st = document.createElement('style'); st.textContent = '#w174 .gl194{position:absolute;inset:0;background:#0b1218;opacity:0;pointer-events:none;transition:opacity .18s}#w174 .ak194{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(92%,420px)}#w174 .ak194 button{border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:12px 16px;min-height:46px;font:700 15px/1.2 system-ui,sans-serif;color:#fff;background:rgba(28,127,71,.94);cursor:pointer}@media(max-width:600px){#w174 .ak194{bottom:150px}}'; document.head.appendChild(st); })();
+</script>
+<script>
+/* ====== v203 (Mas Eson, sketsa): lambung depan mengikuti gambar kapal: garis geladak cembung menerus tanpa lekukan S, dinding & bulwark melebar ke atas dalam satu lengkungan.
+   Sumber: GA (Forecastle Deck: garis geladak 13,0 m & garis atas bulwark; Main Deck 10,4 m), Longitudinal Section 2/2 (8500, 7600, 5600 Fr.BL), Bottom Screw Plan (base line, 1350, 2980 Fr.BL).
+   Tabel: x model -> setengah lebar per tinggi. x > 114,1 diregang 1,065 supaya panjang keseluruhan tetap 133 m. Di x 88-105 (Bay 05-09) garis 7600 & 8500 dilebarkan maks ±1,3 m dari gambar supaya void tetap bisa dilewati.
+   Fungsi umum tetap hullSecHW(x, y); LN203.atas(x, y) sama tetapi juga berlaku di bulwark. Hanya gambar: stabilitas, tangki, dan alarm tidak disentuh. ====== */
+var LN203 = (function () {
+  const X = [50, 56, 61.6, 65.1, 69.3, 72.1, 75.6, 79.1, 81.9, 84.7, 88.2, 90.3, 92.4, 94.5, 96.6, 98.7, 100.8, 102.9, 105, 107.1, 109.2, 111.3, 112.7, 114.1, 115.3, 116.5, 117.7, 118.9, 120.1, 121.3, 122.5, 123.7, 124.9, 125.6, 126.4, 127.05];
+  const Y = [0, 1.35, 2.98, 5.6, 7.6, 8.5, 10.4, 13.0, 14.35], q = 10.4;
+  const Z = [
+    [8.8, 8.45, 7.85, 7.48, 6.87, 6.45, 5.86, 5.18, 4.6, 4.04, 3.29, 2.86, 2.44, 2.01, 1.62, 1.25, 0.92, 0.65, 0.43, 0.28, 0.2, 0.2],
+    [10.3, 10.27, 10.2, 10.06, 9.72, 9.46, 9.05, 8.53, 8.05, 7.53, 6.8, 6.36, 5.88, 5.39, 4.87, 4.38, 3.85, 3.35, 2.9, 2.5, 2.1, 1.75, 1.5, 1.35, 1.3, 1.25, 1.2, 1.15, 1.0, 0.5],
+    [q, q, 10.39, 10.35, 10.24, 10.1, 9.85, 9.48, 9.12, 8.68, 8.02, 7.55, 7.02, 6.45, 5.82, 5.2, 4.62, 4.07, 3.58, 3.11, 2.66, 2.29, 2.0, 1.75, 1.62, 1.55, 1.5, 1.46, 1.35, 0.9],
+    [q, q, q, q, q, 10.38, 10.35, 10.28, 10.18, 10.02, 9.67, 9.36, 8.95, 8.4, 7.78, 7.08, 6.38, 5.72, 5.07, 4.37, 3.6, 2.88, 2.38, 1.94, 1.77, 1.64, 1.55, 1.49, 1.3, 0.7],
+    [q, q, q, q, q, q, q, q, q, q, 10.38, 10.33, 10.22, 10.02, 9.68, 9.2, 8.6, 7.9, 7.1, 6.2, 5.25, 4.4, 3.9, 3.45, 3.02, 2.56, 2.1, 1.62, 1.05, 0.35],
+    [q, q, q, q, q, q, q, q, q, q, q, 10.38, 10.31, 10.16, 9.9, 9.5, 8.97, 8.3, 7.52, 6.68, 5.96, 5.27, 4.78, 4.31, 3.85, 3.33, 2.75, 2.1, 1.35, 0.5],
+    [q, q, q, q, q, q, q, q, q, q, q, q, 10.37, 10.28, 10.12, 9.88, 9.56, 9.2, 8.83, 8.38, 7.83, 7.17, 6.62, 6.06, 5.53, 4.92, 4.32, 3.64, 2.85, 1.93, 0.7],
+    [q, q, q, q, q, q, q, q, q, q, q, q, q, q, q, 10.4, 10.33, 10.2, 10.02, 9.78, 9.48, 9.12, 8.76, 8.34, 7.93, 7.45, 6.89, 6.31, 5.64, 4.86, 3.92, 2.83, 1.49, 0.12],
+    [q, q, q, q, q, q, q, q, q, q, q, q, q, q, q, 10.42, 10.4, 10.32, 10.2, 10.05, 9.86, 9.66, 9.42, 9.1, 8.74, 8.32, 7.86, 7.35, 6.75, 6.06, 5.24, 4.27, 3.12, 2.3, 1.2, 0.1]];
+  const XM = X.map(x => x <= 114.1 ? x : 114.1 + (x - 114.1) * 1.0687), tipA = XM[XM.length - 1];
+  /* linggi: x -> tinggi dasar kulit (GA profil: cekung dari pangkal bulb ke ujung geladak lalu bibir bulwark) */
+  const sx = x => 114.1 + (x - 114.1) * 1.0687, LG = [[sx(120.0), 0.2], [sx(121.0), 4.2], [sx(121.5), 7.4], [sx(121.8), 8.5], [sx(122.8), 10.4], [sx(124.1), 11.8], [sx(125.6), 13.0], [tipA + 0.02, 14.35]];
+  function mono(xs, ys) { /* kurva mulus tanpa gelombang (monoton) */ const n = xs.length, h = [], d = [], m = new Array(n); for (let i = 0; i < n - 1; i++) { h.push(xs[i + 1] - xs[i]); d.push((ys[i + 1] - ys[i]) / h[i]); }
+    m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) { if (d[i - 1] * d[i] <= 0) m[i] = 0; else { const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1]; m[i] = (a + b) / (a / d[i - 1] + b / d[i]); } }
+    return x => { if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1]; let i = 0, j = n - 1; while (j - i > 1) { const k = (i + j) >> 1; if (xs[k] <= x) i = k; else j = k; } const t = (x - xs[i]) / h[i], t2 = t * t, t3 = t2 * t; return ys[i] * (2 * t3 - 3 * t2 + 1) + m[i] * h[i] * (t3 - 2 * t2 + t) + ys[i + 1] * (3 * t2 - 2 * t3) + m[i + 1] * h[i] * (t3 - t2); }; }
+  const F = Z.map(z => { const xs = XM.slice(0, z.length), f = mono(xs, z), e = xs[xs.length - 1]; return x => x > e ? -1 : f(x); }), G = mono(LG.map(p => p[0]), LG.map(p => p[1]));
+  const yb = x => x <= LG[0][0] ? 0 : G(x), C = new Map();
+  function tampang(x) { const k = Math.round(x * 200); let f = C.get(k); if (f) return f; const xx = k / 200, b = yb(xx), ys = [], zs = []; if (b > 0.01) { ys.push(b); zs.push(0.1); }
+    for (let j = 0; j < Y.length; j++) { const w = F[j](xx); if (w < 0 || (b > 0.01 && Y[j] < b + 0.3)) continue; ys.push(Y[j]); zs.push(Math.max(0.1, w, zs.length ? zs[zs.length - 1] : 0)); }
+    if (ys.length < 2) { ys.push(ys.length ? ys[0] + 0.5 : 14.35); zs.push(zs.length ? zs[0] : 0.1); } const g = mono(ys, zs), n = ys.length, e = ys[n - 1], s = Math.max(0, (g(e) - g(e - 0.3)) / 0.3); f = y => y > e ? zs[n - 1] + s * 0.55 * (y - e) : g(y); if (C.size > 20000) C.clear(); C.set(k, f); return f; }
+  const lama = hullSecHW, dasar = hullBot;
+  function atas(x, y) { if (x <= X[0]) return lama(x, y); const w = y < yb(x) - 0.02 ? 0 : tampang(x)(y); if (x < 58) { const t = (x - X[0]) / 8, s = t * t * (3 - 2 * t); return lama(x, Math.min(y, HULL.D)) * (1 - s) + w * s; } return w; }
+  const O = { X: XM, Y, yb, atas, tip: sx(125.6), kulit: (x, y) => x > O.tip ? 0.05 : x > X[0] ? atas(x, y) : lama(x, y), ujung(y) { let a = 120, b = 128; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (yb(m) < y) a = m; else b = m; } return a; } };
+  hullBot = function (x) { const r = dasar(x); if (x <= X[0]) return r; const b = yb(x), t = Math.min(1, (x - X[0]) / 8); return [atas(x, b), b > 0.01 ? b : 0, r[2] * (1 - t) + (b + 1.6) * t]; };
+  const bul = (x, y) => typeof bulbHW === 'function' ? bulbHW(x, y) : 0;
+  hullSecHW = function (x, y) { if (x <= X[0]) return lama(x, y); const w = x > O.tip ? 0 : y < yb(x) - 0.02 ? 0 : atas(x, y); return Math.max(bul(x, y), w); };
+  const hb = hullHB; hullHB = x => x <= X[0] ? hb(x) : x > O.tip ? 0.05 : atas(x, HULL.D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0));
+  return O;
+})();
 </script>
 </body></html>
