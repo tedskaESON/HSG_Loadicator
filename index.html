@@ -10991,7 +10991,7 @@ function stairs110(THREE, g) {
   const xs = stepX110();
   for (const sd of [1, -1]) {
     /* dari main deck Bay 07 / cross deck Bay 05 naik ke depan menuju geladak Bay 01-03 */
-    flight(xs - 1.6, D, xs - 0.05, D + 2.6, sd * 9.55, null, 0.33); /* v179 (foto): curam & sempit, mepet bulwark */
+    /* v202: tangga ini dibuat STORE201.tangga (separuh masuk ceruk) */
     /* dari main deck Bay 33 naik ke belakang menuju poop deck */
     const t = TG160; flight(t.xb, D, t.x0 + 0.05, D + 2.8, sd * (t.z0 + t.z1) / 2); /* v160: tangga di dalam ceruk CO2 Room (kiri) & kabin (kanan) */
   }
@@ -11091,8 +11091,8 @@ function walk112(THREE, g) {
     const o = new THREE.Object3D(); o.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(zb - za, b - a); G.add(m); } };
   const D = HULL.D, xs = typeof stepX110 === 'function' ? stepX110() : 99.2, xm = typeof bowMast108 === 'function' ? bowMast108() : 114.5;
   for (const sd of [1, -1]) {
-    strip(GEO97.xq + 1.3, xs - 1.8, D + 0.02, x => sd * lane179(x), 0.64); /* main deck */
-    for (const [a, b] of [[xs + 0.4, 111.9], [111.9, 112.7], [112.7, 113.5], [113.5, xm - 0.15]]) strip(a, b, D + 2.62, x => sd * lane194(x), 0.7); /* geladak Bay 01-03 */
+    strip(GEO97.xq + 1.3, xs - 1.0, D + 0.02, x => sd * lane179(x), 0.64); /* main deck */
+    for (const [a, b] of [[xs + 0.95, 111.9], [111.9, 112.7], [112.7, 113.5], [113.5, xm - 0.15]]) strip(a, b, D + 2.62, x => sd * lane194(x), 0.7); /* geladak Bay 01-03 */
     { const X = [xm + 0.15, xm + 0.65, xm + 1.2, xm + 1.9, xm + 3]; for (let i = 0; i < 4; i++) strip(X[i], X[i + 1], D + 2.62, x => sd * fc194(x), 0.7); strip(xm + 3, 124.2, D + 2.62, x => sd * fc194(x)); } /* v116: forecastle mengikuti bulwark; v194: memutar di sisi dalam bolder */
     strip(-1.2, TG160.x0 - 0.1, D + 2.82, x => sd * (hullSecHW(x, D + 2.8) - 0.55)); /* deck buritan (poop) */
   }
@@ -13353,7 +13353,7 @@ function deck179(T, g) {
   /* konsol gantung dari coaming (tanpa kaki): di sambungan ponton & pertemuan dua palka */
   const pr = (p, q) => [Math.min(E[p].f, E[q].a) - 0.4, Math.max(E[p].f, E[q].a) + 0.4];
   const KS = [[E['3-B'].j - 0.45, E['3-B'].j + 0.45], pr('3-B', '3-A'), [E['3-A'].j - 0.45, E['3-A'].j + 0.45], [E['2-B'].j - 0.45, E['2-B'].j + 0.45], pr('2-B', '2-A'), [E['2-A'].j - 0.45, E['2-A'].j + 0.45]];
-  MD179.TM = TM; MD179.KS = KS; MD179.stair = { x0: 97.6 - 99.205 + xs, x1: xs - 0.05, z: 9.55 };
+  MD179.TM = TM; MD179.KS = KS; MD179.stair = { x0: xs - 0.82, x1: xs + 0.73, z: 9.54 };
   const sides = (x) => hullSecHW(x, D) - 0.05;
   for (const sd of [1, -1]) {
     const B = pad179(T, sd), L = pad179(T, sd), F = pad179(T, sd); coam.push(B); lamb.push(L); rail.push(F);
@@ -15296,32 +15296,64 @@ var VOID191 = {
 <script>
 /* ====== v201 (Mas Eson): store/locker kiri & kanan tepat di bawah geladak Bay 03, di atas main deck 10,4 m. GA main deck: ruang samping Palka 1 mulai sekat Fr 143, pintu di sebelah dalam tangga naik.
    Ruang merayap di atas tank top SWBT 14/15 berada satu tingkat di bawahnya (di bawah 10,4 m), jadi keduanya ada. Batas depan (Fr 152, ujung Bay 03), ukuran pintu, warna, dan isi = perkiraan. ====== */
-var STORE201 = { z0: 8.6, z1: 9.24, zi: 8.57, a: 0.15, h: 2.05, x1: 105.4 };
+var STORE201 = { z0: 8.56, z1: 9.1, zi: 8.54, a: 0.2, h: 1.92, r: 0.14, x1: 105.4, ra: 9.18, rb: 9.9, rx: 0.78, zt: 9.54 };
+/* v202 (Mas Eson, foto): separuh tangga masuk ceruk (ra..rb, sedalam rx) yang terbuka ke atas; pintu store = pintu kedap bersudut bulat. Ukuran = perkiraan dari foto.
+   Pintu tertutup; di mode jalan membuka sendiri saat orang mendekat. */
 /* sekat geladak naik (x = stepX110) diberi lubang pintu kiri & kanan */
 STORE201.lubang = function (g) { const Q = this, xs = stepX110(), D = HULL.D, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, P = Array.from(p.array), I = []; let hb = 0, kena = 0;
   for (let i = 0; i + 2 < n; i += 3) { const t = [0, 1, 2].map(k => ix ? ix.getX(i + k) : i + k), y = t.map(k => p.getY(k)); if (t.every(k => Math.abs(p.getX(k) - xs) < 0.06) && Math.max(...y) - Math.min(...y) > 1) { kena++; for (const k of t) hb = Math.max(hb, Math.abs(p.getZ(k))); } else I.push(...t); }
-  if (!kena) return g; const q = (z0, z1, y0, y1) => { const m = P.length / 3, X = y => xs - 0.02 + 0.02 * (y - D) / 2.6; P.push(X(y0), y0, z0, X(y0), y0, z1, X(y1), y1, z1, X(y1), y1, z0); I.push(m, m + 1, m + 2, m, m + 2, m + 3); }, T = D + 2.6;
-  q(-Q.z0, Q.z0, D, T); for (const s of [1, -1]) { const k = (a, b, y0, y1) => q(Math.min(s * a, s * b), Math.max(s * a, s * b), y0, y1); k(Q.z1, hb, D, T); k(Q.z0, Q.z1, D, D + Q.a); k(Q.z0, Q.z1, D + Q.h, T); }
-  const o = new V3.THREE.BufferGeometry(); o.setAttribute('position', new V3.THREE.Float32BufferAttribute(P, 3)); o.setIndex(I); o.computeVertexNormals(); return o; };
+  if (!kena) return g; const X = y => xs - 0.02 + 0.02 * (y - D) / 2.6, T = D + 2.6, q = (z0, z1, y0, y1) => { const m = P.length / 3; P.push(X(y0), y0, z0, X(y0), y0, z1, X(y1), y1, z1, X(y1), y1, z0); I.push(m, m + 1, m + 2, m, m + 2, m + 3); };
+  q(-Q.z0, Q.z0, D, T); for (const s of [1, -1]) { const k = (a, b, y0, y1) => q(Math.min(s * a, s * b), Math.max(s * a, s * b), y0, y1); k(Q.z1, Q.ra, D, T); for (let j = 0; j < 6; j++) { const u = D + 2.6 * j / 6, v = D + 2.6 * (j + 1) / 6, m = P.length / 3, z = y => s * Math.min(hb, hullSecHW(xs, y)); P.push(X(u), u, s * Q.rb, X(u), u, z(u), X(v), v, z(v), X(v), v, s * Q.rb); I.push(m, m + 1, m + 2, m, m + 2, m + 3); } k(Q.z0, Q.z1, D, D + Q.a); k(Q.z0, Q.z1, D + Q.h, T);
+    for (const [z, e] of [[Q.z0, 1], [Q.z1, -1]]) for (const [y, f] of [[D + Q.a, 1], [D + Q.h, -1]]) for (let i = 0; i < 5; i++) { const m = P.length / 3, t = v => { const a = v / 5 * Math.PI / 2, yy = y + f * Q.r * (1 - Math.sin(a)); return [X(yy), yy, s * (z + e * Q.r * (1 - Math.cos(a)))]; }; P.push(X(y), y, s * z, ...t(i), ...t(i + 1)); I.push(m, m + 1, m + 2); } }
+  /* pelat geladak di atas ceruk dipotong */
+  const J = []; for (let i = 0; i < I.length; i += 3) { let pol = [0, 1, 2].map(k => { const v = I[i + k] * 3; return [P[v], P[v + 1], P[v + 2]]; }); if (pol.some(v => v[1] < T - 0.1) || Math.max(...pol.map(v => v[0])) < xs + 1e-4 || Math.min(...pol.map(v => v[0])) > xs + Q.rx) { J.push(I[i], I[i + 1], I[i + 2]); continue; }
+    const kel = a => { if (a.length < 3) return; const m = P.length / 3; for (const v of a) P.push(...v); for (let k = 1; k < a.length - 1; k++) J.push(m, m + k, m + k + 1); }, belah = (a, f) => { const A = [], B = []; a.forEach((v, k) => { const w = a[(k + 1) % a.length], d = f(v), e = f(w); (d >= 0 ? A : B).push(v); if (d * e < 0) { const t = d / (d - e), c = v.map((u, n) => u + (w[n] - u) * t); A.push(c); B.push(c); } }); return [A, B]; };
+    let a, b; [a, pol] = belah(pol, v => v[0] - xs - Q.rx); kel(a); for (const s of [1, -1]) { let z = pol, luar; [luar, z] = belah(z, v => Q.ra - s * v[2]); if (s === 1) { pol = luar; [a, z] = belah(z, v => s * v[2] - Q.rb); kel(a); } else { kel(luar); [a, z] = belah(z, v => s * v[2] - Q.rb); kel(a); } } }
+  I.length = 0; for (const v of J) I.push(v); const o = new V3.THREE.BufferGeometry(); o.setAttribute('position', new V3.THREE.Float32BufferAttribute(P, 3)); o.setIndex(I); o.computeVertexNormals(); return o; };
+/* tangga (foto): induk tangga pipih, anak tangga pelat kembang berbibir, pegangan pipa dua sisi yang melewati bibir geladak lalu turun ke geladak. Anak tangga hijau dengan ujung kuning, sama dengan tangga luar akomodasi (Mas Eson) */
+STORE201.tangga = function (B, S, k, s) { const D = HULL.D, xs = stepX110(), x0 = xs - 0.82, x1 = xs + this.rx - 0.05, H = 2.6, W = 0.29, zt = this.zt, G1 = 0x1E7A24, G2 = 0x2C9A2E, HJ = 0x2E5B3C, KN = 0xE3B23C, at = t => [x0 + (x1 - x0) * t, D + H * t], n = 11, L = Math.hypot(x1 - x0, H), a = Math.atan2(H, x1 - x0);
+  for (const e of [-1, 1]) { const z = zt + e * W; k.b([(x0 + x1) / 2, D + H / 2 - 0.01, s * z], L, 0.11, 0.025, G1, 0, a); /* induk */
+    const P = [at(0.2), at(0.6), at(1)], zr = z + e * 0.025, hr = 0.86; for (const p of P.slice(0, 2)) S([p[0], p[1], zr], [p[0] - 0.1, p[1] + hr, zr], 0.035, G1);
+    const q0 = [P[0][0] - 0.16, P[0][1] + hr - 0.1, zr], q1 = [x1 - 0.1, D + H + hr, zr], q2 = [x1 + 0.06, D + H + 1.06, zr]; S(q0, q1, 0.05, G2); S(q1, q2, 0.05, G2); S(q2, [x1 + 0.1, D + H, zr], 0.05, G2); }
+  for (let i = 1; i < n; i++) { const [x, y] = at(i / n); for (const [a, b, c] of [[-W, -W + 0.09, KN], [-W + 0.09, W - 0.09, HJ], [W - 0.09, W, KN]]) { B(x - 0.1, x + 0.1, y - 0.012, y, zt + a, zt + b, c); B(x - 0.105, x - 0.09, y - 0.05, y, zt + a, zt + b, c); } /* bunga pelat kembang */ for (let j = 0; j < 5; j++) k.b([x - 0.045 + (j % 2) * 0.08, y + 0.003, s * (zt - 0.14 + j * 0.07)], 0.07, 0.006, 0.012, 0x3F7A52, j % 2 ? 0.7 : -0.7); } };
+/* pintu kedap: gawang & daun bersudut bulat, engsel di sisi dalam, tuas pengunci dengan tanda S (shut) & O (open), pelat pelindung miring di atasnya */
+STORE201.pintu = function (T, G, s) { const Q = this, D = HULL.D, xs = stepX110(), k = mg20(T), HJ = 0x17442A, BJ = 0x5d6468, rr = (z0, z1, y0, y1, r, C) => { const p = new C(); p.moveTo(z0 + r, y0); p.lineTo(z1 - r, y0); p.absarc(z1 - r, y0 + r, r, -Math.PI / 2, 0); p.lineTo(z1, y1 - r); p.absarc(z1 - r, y1 - r, r, 0, Math.PI / 2); p.lineTo(z0 + r, y1); p.absarc(z0 + r, y1 - r, r, Math.PI / 2, Math.PI); p.lineTo(z0, y0 + r); p.absarc(z0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI); return p; },
+    /* bentuk (z, y) -> tebal d ke arah belakang kapal dari x */ ex = (sh, d, x, m) => { const g = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0); const o = new T.Mesh(g, m); return o; };
+  if (!Q.m) Q.m = [new T.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: 0x2E5B3C, roughness: 0.6, side: T.DoubleSide })];
+  const y0 = D + Q.a, y1 = D + Q.h, sg = (a, b) => s > 0 ? [a, b] : [-b, -a], f = 0.045, F = rr(...sg(Q.z0 - f, Q.z1 + f), y0 - f, y1 + f, Q.r + f, T.Shape); F.holes.push(rr(...sg(Q.z0, Q.z1), y0, y1, Q.r, T.Path)); G.add(ex(F, 0.13, xs + 0.05, Q.m[0]));
+  /* pelat pelindung: dua bidang miring bertemu di tengah */
+  { const zc = (Q.z0 + Q.z1) / 2 - 0.02, h = mg20(T), w = 0.36, a = 0.42; for (const e of [-1, 1]) { const o = new T.Mesh(new T.BoxGeometry(0.34, 0.025, w / Math.cos(a) + 0.02), Q.m[0]); o.position.set(xs - 0.17, y1 + 0.3 - w * Math.tan(a) / 2, s * (zc + e * w / 2)); o.rotation.x = s * e * a; G.add(o); } }
+  /* daun: titik putar di engsel sisi dalam */
+  const P = new T.Group(), zh = Q.z0 - 0.1, xh = xs - 0.1, l = z => s * (z - zh); P.position.set(xh, 0, s * zh); P.userData.lay = 'pintu201'; const z0 = Q.z0 - 0.055, z1 = Q.z1 + 0.055, Z = s > 0 ? [l(z0), l(z1)] : [l(z1), l(z0)]; P.add(ex(rr(...Z, y0 - 0.055, y1 + 0.055, Q.r + 0.055, T.Shape), 0.035, 0.01, Q.m[1]));
+  for (const y of [y0 + 0.42, y1 - 0.42]) { k.b([-0.035, y, l(Q.z0 + 0.03)], 0.025, 0.05, 0.24, BJ); k.l([-0.03, y - 0.06, 0], [-0.03, y + 0.06, 0], 0.045, BJ); }
+  const tu = (y, z, dy, dz) => { k.l([-0.03, y, l(z)], [-0.09, y, l(z)], 0.05, HJ); k.l([-0.085, y, l(z)], [-0.105, y + dy, l(z + dz)], 0.026, BJ); }; const zt = Q.z1 - 0.06, zm = (Q.z0 + Q.z1) / 2; tu(y1 - 0.08, zm + 0.02, 0.03, -0.22); tu(y1 - 0.42, zt, 0.22, 0.01); tu(y0 + 0.42, zt, 0.22, 0.01); tu(y0 + 0.08, zm + 0.02, -0.02, -0.22);
+  const d = k.mesh(); d.material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 }); P.add(d);
+  /* tanda merah S, O, dan panah lengkung */
+  const lw = z1 - z0, lh = y1 - y0 + 0.11, tx = canvasTex(T, 256, 720, c => { c.clearRect(0, 0, 256, 720); const px = z => { const u = (z - z0) / lw; return (s > 0 ? u : 1 - u) * 256; }, py = y => (y1 + 0.055 - y) / lh * 720; c.fillStyle = c.strokeStyle = '#D0202A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 40px Georgia,serif'; c.lineWidth = 11;
+    const t = (q, z, y) => c.fillText(q, px(z), py(y)), b = (z, y, r, a0, a1) => { c.beginPath(); c.arc(px(z), py(y), r, a0, a1); c.stroke(); }; t('O', zm - 0.17, y1 - 0.17); t('S', zm + 0.13, y1 - 0.17); b(zm - 0.02, y1 - 0.1, 42, 0.9, 2.24); for (const y of [y1 - 0.42, y0 + 0.42]) { t('O', zt - 0.09, y + 0.15); t('S', zt - 0.09, y - 0.17); const m = px(zt) < 128 ? 0 : Math.PI; b(zt, y, 48, m - 0.6, m + 0.6); } });
+  const pl = new T.Mesh(new T.PlaneGeometry(lw, lh), new T.MeshBasicMaterial({ map: tx, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); pl.rotation.y = -Math.PI / 2; pl.position.set(-0.028, (y0 + y1) / 2, l((z0 + z1) / 2)); P.add(pl);
+  G.add(P); (Q.daun = Q.daun || {})[s] = P; };
+/* pintu membuka saat orang (mode jalan) dalam 2,2 m */
+STORE201.gerak = function (p, dt) { if (!this.daun) return; const xs = stepX110(), D = HULL.D; for (const s of [1, -1]) { const P = this.daun[s], a = p && Math.abs(p.y - D) < 1 && Math.hypot(p.x - xs, p.z - s * 8.83) < 2.2 ? 2.85 : 0, b = P.userData.a || 0; if (Math.abs(a - b) < 0.002) continue; const c = dt ? b + Math.max(-dt * 3.2, Math.min(dt * 3.2, a - b)) : a; P.userData.a = c; P.rotation.y = -s * c; } };
 STORE201.bangun = function () { const T = V3.THREE, Q = this, D = HULL.D, xs = stepX110(), x1 = Q.x1, top = D + 2.5, zi = Q.zi, lama = V3.inner.getObjectByName('store201'); if (lama) V3.inner.remove(lama); geo150(T);
   const G = new T.Group(); G.name = 'store201'; const k = mg20(T), lamp = mg150(T), HJ = 0x102C1A, PT = 0xD2D4D0, RG = 0xB6B9B4, KN = 0xE0A81C, GL = 0x1b1f23, AB = 0x4a5257, KD = 0x17442A;
-  const w = (x, y) => hullSecHW(x, y || D + 0.05) - 0.12;
+  const w = (x, y) => hullSecHW(x, y || D + 0.05) - 0.12, NL = 6, yl = j => D + (top - D) * j / NL, LP = [], LC = [], cw = new T.Color(), lk = (a, b, c, d, h) => { cw.setHex(h); for (const v of [a, b, c, a, c, d]) { LP.push(...v); LC.push(cw.r, cw.g, cw.b); } };
   for (const s of [1, -1]) { const B = (a, b, y0, y1, z0, z1, c) => k.b([(a + b) / 2, (y0 + y1) / 2, s * (z0 + z1) / 2], b - a, y1 - y0, z1 - z0, c), S = (p, q, d, c) => k.l([p[0], p[1], s * p[2]], [q[0], q[1], s * q[2]], d, c);
-    for (let x = xs + 0.02; x < x1 - 1e-6; x += 0.7) { const b = Math.min(x1, x + 0.7), u = w(x), v = w(b); B(x, b, D - 0.05, D + 0.01, zi, Math.max(u, v), HJ); k.b([(x + b) / 2, (D + top) / 2, s * (u + v) / 2], Math.hypot(b - x, v - u) + 0.03, top - D, 0.04, PT, -Math.atan2(s * (v - u), b - x)); k.b([(x + b) / 2, (D + top) / 2, s * ((u + v) / 2 + 0.035)], Math.hypot(b - x, v - u) + 0.03, top - D, 0.02, 0x07090A, -Math.atan2(s * (v - u), b - x)); /* sisi luar gelap: kulit lambung tembus pandang */
-      B(x + 0.33, x + 0.36, D, top, Math.min(u, v) - 0.13, Math.min(u, v), RG); B(x + 0.33, x + 0.36, top - 0.14, top, zi, Math.min(u, v), RG); }
-    B(xs + 0.02, x1, D, top, zi - 0.04, zi, PT); B(xs + 0.02, x1, top, top + 0.04, zi, w(xs), PT); /* dinding sisi palka, langit-langit */
-    B(x1, x1 + 0.05, D, top, zi, w(x1) + 0.05, PT); /* sekat depan */
-    B(xs + 0.02, xs + 0.05, D, top, Q.z1, w(xs), PT); B(xs + 0.02, xs + 0.05, D + Q.h, top, zi, Q.z1, PT);
-    /* gawang & daun pintu kedap: terbuka penuh ke sisi dalam, menempel sekat; enam engkol pengunci */
-    const y0 = D + Q.a, y1 = D + Q.h, zc = (Q.z0 + Q.z1) / 2; for (const z of [Q.z0, Q.z1]) B(xs - 0.09, xs + 0.06, y0 - 0.04, y1 + 0.04, z - 0.03, z + 0.03, KN); for (const y of [y0, y1]) B(xs - 0.09, xs + 0.06, y - 0.04, y, Q.z0, Q.z1, KN);
-    const L = 0.68, za = Q.z0 - 0.05 - L; B(xs - 0.12, xs - 0.07, y0 - 0.02, y1 + 0.02, za, za + L, KD); B(xs - 0.135, xs - 0.12, y0 + 0.06, y1 - 0.06, za + 0.07, za + L - 0.07, 0x1C5233); for (const y of [y0 + 0.3, (y0 + y1) / 2, y1 - 0.3]) { for (const z of [za + 0.05, za + L - 0.05]) { S([xs - 0.17, y, z], [xs - 0.12, y, z], 0.04, GL); S([xs - 0.17, y, z], [xs - 0.17, y + 0.14, z], 0.028, KN); } } for (const y of [y0 + 0.2, y1 - 0.2]) S([xs - 0.08, y - 0.07, Q.z0 - 0.03], [xs - 0.08, y + 0.07, Q.z0 - 0.03], 0.04, GL);
+    for (let x = xs + 0.02; x < x1 - 1e-6; x += 0.7) { const b = Math.min(x1, x + 0.7), u = w(x), v = w(b); B(x, b, D - 0.05, D + 0.01, zi, Math.max(u, v), HJ);
+      for (let j = 0; j < NL; j++) { const a0 = yl(j), a1 = yl(j + 1), h = (X, Y, e) => [X, Y, s * (w(X, Y) + e)]; lk(h(x, a0, 0), h(b, a0, 0), h(b, a1, 0), h(x, a1, 0), PT); { const a2 = j === NL - 1 ? a1 + 0.05 : a1; lk(h(x, a0, 0.04), h(b, a0, 0.04), h(b, a2, 0.04), h(x, a2, 0.04), 0x07090A); } /* sisi luar gelap: kulit lambung tembus pandang */
+        const g0 = x + 0.33, g1 = x + 0.36; if (g1 < b) { lk(h(g0, a0, -0.13), h(g1, a0, -0.13), h(g1, a1, -0.13), h(g0, a1, -0.13), RG); for (const g of [g0, g1]) lk(h(g, a0, -0.13), h(g, a0, 0), h(g, a1, 0), h(g, a1, -0.13), RG); } } /* v202: dinding & gading mengikuti lengkung kulit lambung (hullSecHW), tidak tegak */
+      if (x + 0.33 < xs + Q.rx) { B(x + 0.33, x + 0.36, top - 0.14, top, zi, Q.ra - 0.06, RG); B(x + 0.33, x + 0.36, top - 0.14, top, Q.rb + 0.04, w(x, top), RG); } else B(x + 0.33, x + 0.36, top - 0.14, top, zi, w(x, top), RG); }
+    B(xs + 0.02, x1, D, top, zi - 0.04, zi, PT); { const e = xs + Q.rx; B(e + 0.04, x1, top, top + 0.04, zi, w(xs, top), PT); B(xs + 0.03, e + 0.04, top, top + 0.04, zi, Q.ra - 0.04, PT); B(xs + 0.03, e + 0.04, top, top + 0.04, Q.rb + 0.04, w(xs, top), PT); /* ceruk tangga: hijau di luar, putih di sisi store */ const H = 0x0E2A19; for (const [a, b, c] of [[Q.ra - 0.03, Q.ra, H], [Q.ra - 0.05, Q.ra - 0.03, PT], [Q.rb, Q.rb + 0.03, H], [Q.rb + 0.03, Q.rb + 0.05, PT]]) B(xs, e, D, D + 2.59, a, b, c); B(e, e + 0.03, D, D + 2.59, Q.ra - 0.03, Q.rb + 0.03, H); B(e + 0.03, e + 0.05, D, top, Q.ra - 0.05, Q.rb + 0.05, PT); } /* dinding sisi palka, langit-langit */
+    for (let j = 0; j < NL; j++) { const a0 = yl(j), a1 = yl(j + 1); for (const [e, c] of [[0, PT], [0.05, 0x0E2A19]]) lk([x1 + e, a0, s * zi], [x1 + e, a0, s * (w(x1, a0) + 0.04)], [x1 + e, a1, s * (w(x1, a1) + 0.04)], [x1 + e, a1, s * zi], c); } /* sekat depan */
+    B(xs + 0.02, xs + 0.05, D, top, Q.rb + 0.04, w(xs, top), PT); B(xs + 0.02, xs + 0.05, D + Q.h + 0.05, top, zi, Q.ra - 0.04, PT); Q.tangga(B, S, k, s);
+    Q.pintu(T, G, s);
     /* isi sederhana (perkiraan): rak, peti, gulungan tali, drum kecil */
     { const a = x1 - 2.6, b = x1 - 0.25, zo = w(x1) - 0.16, zd = zo - 0.42; for (const x of [a, (a + b) / 2, b]) for (const z of [zd, zo]) B(x - 0.02, x + 0.02, D, D + 1.8, z - 0.02, z + 0.02, AB); for (const y of [0.45, 1.05, 1.65]) B(a, b, D + y, D + y + 0.03, zd, zo, AB);
       [[0.1, 0.48, 0.5, 0.28, 0x6B4A22], [0.75, 0.48, 0.4, 0.22, 0x274C66], [1.45, 0.48, 0.55, 0.3, 0x6B4A22], [0.2, 1.08, 0.45, 0.24, 0x7A2E2E], [0.95, 1.08, 0.5, 0.3, 0x3a3f45], [1.7, 1.08, 0.4, 0.2, 0xC8A045]].forEach(([u, y, l, h, c]) => B(a + u, a + u + l, D + y, D + y + h, zd + 0.05, zo - 0.05, c));
       for (let i = 0; i < 4; i++) S([a - 0.55, D + 0.02 + i * 0.07, zo - 0.3], [a - 0.55, D + 0.08 + i * 0.07, zo - 0.3], 0.62 - i * 0.03, 0xB49B62); for (const x of [a - 1.3, a - 1.75]) { S([x, D, zo - 0.22], [x, D + 0.55, zo - 0.22], 0.38, 0x274C66); S([x, D + 0.4, zo - 0.22], [x, D + 0.43, zo - 0.22], 0.4, GL); } }
     for (const x of [xs + 1.4, xs + 4.4]) { B(x - 0.62, x + 0.62, top - 0.03, top, 9.25, 9.45, PT); for (const e of [-0.045, 0.045]) lamp.box(x, top - 0.05, s * (9.35 + e), 1.16, 0.04, 0.04); } }
-  const o = k.mesh(); o.material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75, emissive: 0x1f1e1a, side: T.DoubleSide }); G.add(o); G.add(lamp.mesh(new T.MeshBasicMaterial({ color: 0xFFFBEA })));
-  for (const s of [1, -1]) { const l = lbl147(T, 'STORE BAY 03 ' + (s > 0 ? 'KANAN' : 'KIRI'), xs - 0.35, D + 2.3, s * 8.3, 1.3); l.name = 'lbl201'; G.add(l); }
+  const o = k.mesh(); o.material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75, emissive: 0x1f1e1a, side: T.DoubleSide }); G.add(o); { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(LP, 3)); g.setAttribute('color', new T.Float32BufferAttribute(LC, 3)); g.computeVertexNormals(); G.add(new T.Mesh(g, o.material)); } G.add(lamp.mesh(new T.MeshBasicMaterial({ color: 0xFFFBEA })));
+  for (const s of [1, -1]) { const l = lbl147(T, 'STORE BAY 03 ' + (s > 0 ? 'KANAN' : 'KIRI'), xs - 0.5, D + 2.42, s * 8.6, 1.0); l.name = 'lbl201'; G.add(l); }
   V3.inner.add(G); Q.G = G; if (typeof B173 !== 'undefined') B173.dirty = true; };
 </script>
 <style>
@@ -15349,7 +15381,7 @@ STORE201.bangun = function () { const T = V3.THREE, Q = this, D = HULL.D, xs = s
 const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0, bob: 0, run: false, keys: {}, joy: [0, 0] };
 (function () {
   const W = W174, C = 0.15, H = 0.1, NW = 12, EYE = 1.62, STEP = 0.48, HEAD = 1.72; let X0 = -7, Z0 = -13.2, Y0 = 0, NX = 0, NZ = 0, M = null;
-  const SKIP = new Set(['dline', 'draft', 'dmark', 'plim', 'nama', 'lashing', 'anode', 'baling']);
+  const SKIP = new Set(['dline', 'draft', 'dmark', 'plim', 'nama', 'lashing', 'anode', 'baling', 'pintu201']);
   let lim = 99; /* braket samping ponton & coaming menjorok ke jalur main deck: tidak menghalangi orang lewat */
   const bit = (x, y, z) => { if (z > lim || z < -lim) return; const i = Math.floor((x - X0) / C), k = Math.floor((z - Z0) / C), l = Math.floor((y - Y0) / H); if (i < 0 || k < 0 || l < 0 || i >= NX || k >= NZ || l >= NW * 32) return; M[(i * NZ + k) * NW + (l >> 5)] |= 1 << (l & 31); };
   function tri(a, b, c) { /* permukaan segitiga -> titik-titik rapat; alas = sisi terpendek supaya segitiga panjang tipis tetap murah */
@@ -15380,7 +15412,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
   /* turun lebih dari 0,75 m ditolak: tidak bisa jatuh ke laut atau ke palka */
   /* tangga curam & tempat sempit: bidang miring sederhana (sepanjang sumbu x atau z), tanpa memeriksa kotak */
   function ramps() { const D = HULL.D, P = D + POOP105, xs = stepX110(), t = TG160, L = W.R = []; const add = (x0, x1, z0, z1, ax, a, ya, b, yb) => L.push({ x0, x1, z0, z1, ax, a, ya, b, yb });
-    for (const sd of [1, -1]) { const zf = sd * 9.55, zp = sd * (t.z0 + t.z1) / 2; add(xs - 1.9, xs + 0.3, zf - 0.3, zf + 0.3, 'x', xs - 1.6, D, xs - 0.05, D + 2.6);
+    for (const sd of [1, -1]) { const zf = sd * 9.54, zp = sd * (t.z0 + t.z1) / 2; add(xs - 1.1, xs + 1.0, zf - 0.3, zf + 0.3, 'x', xs - 0.82, D, xs + 0.73, D + 2.6); { const Q = STORE201, z = (Q.z0 + Q.z1) / 2; add(xs - 0.6, xs + Q.rx + 0.45, sd * z - 0.17, sd * z + 0.17, 'x', xs, D, xs + 1, D); } /* v202: ambang pintu store */
       add(Math.min(t.xb, t.x0) - 0.3, Math.max(t.xb, t.x0) + 0.4, zp - 0.33, zp + 0.33, 'x', t.xb, D, t.x0 + 0.05, P); }
     if (LR183.walk) { const t = LR183.tg; add(t.x0 - 0.15, t.x1 + 0.35, t.z - 0.3, t.z + 0.3, 'x', t.x0, D, t.x1, LR183.y + 0.02); } /* v186: tangga lantai 7600 -> koridor Deck 1 */
     const s = V3.st140; if (s) for (let i = 0; i < 5; i++) add(s.x - 0.33, s.x + 0.33, s.z1 - 0.3, s.z0 + 0.45, 'z', s.z0 + 0.1, P + i * 2.8, s.z1 - 0.05, P + (i + 1) * 2.8);
@@ -15397,7 +15429,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
   W.prof = (x, z) => { const [i, k] = cell(x, z), o = []; for (let l = 0; l < NW * 32; l++) if (has(i, k, l)) o.push(Y0 + l * H); return o; };
   const SPOT = () => { const D = HULL.D, P = D + POOP105, B = P + 5 * 2.8; return [['Main deck kanan', 45, D, 9.6, 0], ['Main deck kiri', 45, D, -9.6, 0], ['Lorong rest boom kanan', 63, D, 9.6, 0], ['Tangga crossdeck Crane 1 (kiri)', 92.6, D, -9.45, 0], ['Rangka Bay 31-33 & SOPEP (kiri)', 23.2, D, -9.3, Math.PI], ['Buritan (poop deck)', -1.5, P, 5.5, Math.PI], ['Haluan (forecastle)', 116, D + 2.6, 2.5, 0], ['Sayap anjungan kanan', 8.3, B, 9.3, 0], ['Sayap anjungan kiri', 8.3, B, -9.3, 0], ...LR183.spot, ['Store Bay 03 kanan (bawah geladak)', 101.2, D, 9.3, 0], ['Store Bay 03 kiri (bawah geladak)', 101.2, D, -9.3, 0]]; };
   /* yaw 0 = menghadap haluan (+x) */
-  W.tick = now => { const dt = Math.min(0.05, Math.max(0, (now - (W.t0 || now)) / 1000)); W.t0 = now; if (!W.p) return; const T = V3.THREE, K = W.keys;
+  W.tick = now => { const dt = Math.min(0.05, Math.max(0, (now - (W.t0 || now)) / 1000)); W.t0 = now; if (!W.p) return; STORE201.gerak(W.p, dt); const T = V3.THREE, K = W.keys;
     let f = -W.joy[1] + (K.w ? 1 : 0) - (K.s ? 1 : 0), s = W.joy[0] + (K.d ? 1 : 0) - (K.a ? 1 : 0); const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
     const sp = (W.run || K.shift) ? 6.5 : 3.2, c = Math.cos(W.yaw), n = Math.sin(W.yaw), k = Math.min(1, dt * 9), tx = (f * c - s * n) * sp, tz = (f * n + s * c) * sp; W.vx += (tx - W.vx) * k; W.vz += (tz - W.vz) * k;
     const x0 = W.p.x, z0 = W.p.z; if (Math.hypot(W.vx, W.vz) > 0.02) W.move(W.vx * dt, W.vz * dt); const go = Math.hypot(W.p.x - x0, W.p.z - z0), v = dt ? go / dt : 0;
@@ -15413,7 +15445,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
     W.on = true; B173.nodes = []; W.t0 = 0; W.run = false; W.joy = [0, 0]; W.keys = {}; if (V3.ctl) V3.ctl.enabled = false; cam.near = 0.12; el.classList.add('jalan174'); fov(); ui(); B173.quality(); const h = el.querySelector('#w174 .hint'); h.style.opacity = 1; clearTimeout(W.th); W.th = setTimeout(() => { h.style.opacity = 0; }, 7000);
     if (hp173()) { W.fs = !el.classList.contains('fs173'); if (W.fs) await B173.full(true); } };
   W.back = () => { const cam = V3.cam, s = W.sv; if (!s) return; cam.up.set(0, 1, 0); cam.fov = s.fov; cam.near = s.near; cam.position.copy(s.p); if (V3.ctl) { V3.ctl.enabled = true; V3.ctl.target.copy(s.t); } cam.lookAt(s.t); cam.updateProjectionMatrix(); if (s.cut) btn('tgCut', true); if (s.tank) btn('tgTank', true); V3.ctl && V3.ctl.update(); W.sv = null; };
-  W.exit = () => { if (!W.on) return; W.on = false; B173.nodes = []; W.keys = {}; W.joy = [0, 0]; V3.el.classList.remove('jalan174'); LR183.mode(false); W.back(); M = null; ui(); B173.quality(); if (W.fs) { W.fs = false; B173.full(false); } };
+  W.exit = () => { if (!W.on) return; W.on = false; STORE201.gerak(null, 0); B173.nodes = []; W.keys = {}; W.joy = [0, 0]; V3.el.classList.remove('jalan174'); LR183.mode(false); W.back(); M = null; ui(); B173.quality(); if (W.fs) { W.fs = false; B173.full(false); } };
   function note174(t) { const o = document.getElementById('nf173'); if (o) o.textContent = t; }
   /* sudut pandang mengikuti bentuk layar: potrait lebih tinggi, landscape lebih lebar */
   function fov() { if (!W.on) return; const a = V3.cam.aspect; V3.cam.fov = a >= 1 ? 62 : 76; V3.cam.updateProjectionMatrix(); }
