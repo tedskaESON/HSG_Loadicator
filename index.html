@@ -776,7 +776,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
     const rhoK = 1.025 / (+S.rho > 0 ? +S.rho : 1.025), dH = disp * rhoK; // BJ air laut: displacement ekuivalen pada 1,025
     const H = hydroByDisp(DATA, dH);
     const GMs = H.KM - KG, GM = GMs - GGv;
-    const BM = S.boom || {}; let bNet = 0, bTan = 0, bPart = [0, 0], bAz = [0, 0], bE = 0;
+    const BM = S.boom || {}; let bNet = 0, bTan = 0, bPart = [0, 0], bAz = [0, 0], bK = [1, 1], bE = 0;
     { const P0 = Math.atan2(9.6, 29.3) / D2R, cv = BM.conv === 'ccw', nm = a => ((a % 360) + 360) % 360;
       const azE = i => { let m = (BM.m || [])[i]; if (!m) { const p = (BM.pos || ['PORT', 'STBD'])[i]; if (p === 'CENTER') return i ? 0 : 180; m = p === 'STBD' ? 'PARK_STBD' : 'PARK_PORT'; }
         if (m === 'MANUAL') { const a = parseFloat((BM.az || [])[i]); const v = isFinite(a) ? a : (i ? 0 : 180); return nm(cv ? 360 - v : v); }
@@ -784,7 +784,9 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
       bAz = [azE(0), azE(1)];
       if (BM.on) { const md = BM.method === 'moment', a0 = BM.e0 == null ? 1.0 : +BM.e0, a1 = BM.e1 == null ? 2.0 : +BM.e1, Mc = BM.mom == null ? 175 : +BM.mom, g = Math.max(GM, 0.05);
         bE = md ? Math.atan(Mc / (dH * g)) / D2R : g >= 0.7 ? a0 * 0.7 / g : g >= 0.5 ? a1 : a1 * 0.5 / g; bE = Math.min(bE, 20);
-        bPart = bAz.map(a => Math.sin(a * D2R) * bE); bNet = bAz.reduce((q, a) => q + Math.sin(a * D2R), 0); bTan = bPart.reduce((q, e) => q + Math.tan(e * D2R), 0); } }
+        /* v166: sudut boom diukur dari garis tegak: 90 = mendatar (batas turun), 5 = hampir tegak (batas naik). Acuan Mas Eson (23 Des 2026): 1 crane 90 = 1,2 derajat, 5 = 0,3 derajat. Pengali k = p + (1 - p) (sin t - sin 5) / (1 - sin 5), p = r5 / r90, mengikuti jangkauan mendatar boom. Parkir = 1 */
+        const q9 = +BM.r90 > 0 ? +BM.r90 : 1.2, q5 = BM.r5 == null || !isFinite(+BM.r5) ? 0.3 : +BM.r5, pr = Math.min(1, Math.max(0, q5 / q9)), s5 = Math.sin(5 * D2R), kEl = i => { if ((BM.m || [])[i] !== 'MANUAL') return 1; const e = parseFloat((BM.el || [])[i]); return pr + (1 - pr) * (Math.sin((isFinite(e) ? Math.min(90, Math.max(5, e)) : 90) * D2R) - s5) / (1 - s5); };
+        bK = [kEl(0), kEl(1)]; bPart = bAz.map((a, i) => Math.sin(a * D2R) * bE * bK[i]); bNet = bAz.reduce((q, a, i) => q + Math.sin(a * D2R) * bK[i], 0); bTan = bPart.reduce((q, e) => q + Math.tan(e * D2R), 0); } }
     const TCG = TCG0 + bTan * GM;
     const trim = dH * (H.LCB - LCG) / (100 * H.MTC); // + = by stern
     const dA = H.draft + trim * H.LCF / LBP;
@@ -825,7 +827,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
     // propeller & freeboard
     const ID = (dA - P.propTip) / P.propD * 100;
     return {
-      TCG0, boom: { on: !!BM.on, net: bNet, deg: bE, E: bE, parts: bPart, az: bAz, shift: bTan * GM },
+      TCG0, boom: { on: !!BM.on, net: bNet, deg: bE, E: bE, parts: bPart, az: bAz, k: bK, shift: bTan * GM },
       cargo, tanks, items, dwt, ls, disp, KG, LCG, TCG, FSM, GG: GGv, KGf, H, GMs, GM, trim, dA, dF, dM, listDeg,
       gz, gz0, gzMax, angMax, gz30, avs, eq, gm5, A030, A040, A3040, thf, crit, knClamp: KNr.clamp,
       ID, idOk: ID >= P.idMin, freeboard: P.depth - dM,
@@ -5484,29 +5486,45 @@ function holdRaise(k, t) {
 
 /* ====== v37: ship crane sesuai GA (pedestal di center, boom parkir diagonal di rest boom), tiang lampu haluan, kamera Plan ====== */
 CR.Zs = 9.6;
+/* v166: ukuran crane diukur dari GA CV 750-R-011 (skala tier 8'6" = 2,591 m): engsel boom D+17,3 dan 0,43 m di depan sumbu putar, meja putar D+13,9, ujung bawah boom 0,56 m di atas sumbu engsel */
+Object.assign(CR, { yH: 17.3, xH: 0.43, yR: 13.9, tip: 0.7, sh: 1.05, sad: 0.56 });
+function crLen() { return Math.hypot(CR.Lx, CR.Zs) - CR.xH; } /* engsel -> titik tumpu di rest boom */
 const CR_MAT = {};
 function crMats(THREE) {
   if (CR_MAT.w) return CR_MAT;
   const M = (c, r = 0.55, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  Object.assign(CR_MAT, { w: M(0xF1F2EE, 0.5), g: M(0xBFC5C6, 0.6), d: M(0x1B1F26, 0.6), k: M(0x0E1013, 0.7), y: M(0xE3B23C, 0.5), glass: M(0x1b2a35, 0.2, 0.2), steel: M(0x6F7A80, 0.5, 0.3), wire: M(0x20262B, 0.6), ln: new THREE.LineBasicMaterial({ color: 0x2A3238 }) });
+  Object.assign(CR_MAT, { w: M(0xF1F2EE, 0.5), g: M(0xBFC5C6, 0.6), d: M(0x1B1F26, 0.6), k: M(0x0E1013, 0.7), y: M(0xE3B23C, 0.5), glass: M(0x1b2a35, 0.2, 0.2), steel: M(0x6F7A80, 0.5, 0.3), wire: M(0x20262B, 0.6), ln: new THREE.LineBasicMaterial({ color: 0x2A3238 }),
+    cr: M(0xE8DBB6, 0.55), red: M(0x9A3B2C, 0.6), or: M(0xD98324, 0.6), hs: M(0xffffff, 0.6), lc: new THREE.LineBasicMaterial({ color: 0x9C917A }) });
+  /* v166: rumah crane krem dengan lelehan kotor tegak seperti foto */
+  try { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#E0D1A9'; x.fillRect(0, 0, 256, 128); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 46; i++) { const h = 40 + r() * 88, gx = x.createLinearGradient(0, 0, 0, h); gx.addColorStop(0, `rgba(104,82,48,${0.12 + r() * 0.26})`); gx.addColorStop(1, 'rgba(104,82,48,0)'); x.fillStyle = gx; x.fillRect(r() * 256, 0, 2 + r() * 9, h); }
+    const t = new THREE.CanvasTexture(c); CR_MAT.hs.map = t; CR_MAT.hs.flatShading = true; } catch (e) { CR_MAT.hs.color.setHex(0xE0D1A9); }
   return CR_MAT;
 }
-function mkBoom(THREE, len) { /* v151: boom kotak (box girder) sesuai GA: pangkal meninggi ke "lutut", batang utama, kepala puli di ujung, blok kait */
+function mkBoom(THREE, len) { /* v166 (foto + GA): boom kotak krem; dari engsel meninggi ke 'lutut' 4,8 m, lalu sisi atas lurus dan sisi bawah menanjak ke ujung; gelang pagar di atas, puli hitam di ujung. len = engsel -> titik tumpu rest boom */
   const C = crMats(THREE), g = new THREE.Group(); g.userData.len = len;
-  const prism = (x0, x1, b0, t0, b1, t1, w0, w1) => { const v = [[x0, b0, -w0 / 2], [x1, b1, -w1 / 2], [x1, t1, -w1 / 2], [x0, t0, -w0 / 2], [x0, b0, w0 / 2], [x1, b1, w1 / 2], [x1, t1, w1 / 2], [x0, t0, w0 / 2]], pos = [];
+  const prism = (x0, x1, b0, t0, b1, t1, w0, w1, mt) => { const v = [[x0, b0, -w0 / 2], [x1, b1, -w1 / 2], [x1, t1, -w1 / 2], [x0, t0, -w0 / 2], [x0, b0, w0 / 2], [x1, b1, w1 / 2], [x1, t1, w1 / 2], [x0, t0, w0 / 2]], pos = [];
     for (const f of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...v[f[k]]);
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, C.w); g.add(m);
-    try { g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), C.ln)); } catch (e) {} };
-  const xk = Math.min(5.5, len * 0.25), xh = len - 1.0;
-  prism(0, xk, -0.45, 0.4, -0.9, 1.4, 1.5, 1.1); prism(xk, xh, -0.9, 1.4, -0.85, 0.85, 1.1, 0.8); prism(xh, len + 0.6, -0.85, 0.85, -0.6, 0.7, 0.8, 0.95);
-  for (let k = 1; k <= 6; k++) { const x = xk + (xh - xk) * k / 7, t = (x - xk) / (xh - xk), top = 1.4 + (0.85 - 1.4) * t, w = 1.1 + (0.8 - 1.1) * t; const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, top + 0.9 + 0.06, w + 0.06), C.d); b.position.set(x, (top - 0.9) / 2, 0); g.add(b); }
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.9, 14), C.steel); pin.rotation.x = Math.PI / 2; g.add(pin);
-  for (const z of [-0.2, 0.2]) { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 16), C.steel); sv.rotation.x = Math.PI / 2; sv.position.set(len + 0.3, 0.25, z); g.add(sv); }
-  const lug = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 1.1), C.g); lug.position.set(6.4, -0.95, 0); g.add(lug);
-  const hk = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.0, 0.7), C.y); hk.position.set(len + 0.3, -2.6, 0); g.add(hk);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 8, 14, Math.PI * 1.4), C.d); hook.position.set(len + 0.3, -3.35, 0); g.add(hook);
-  for (const z of [-0.18, 0.18]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), C.wire); w.position.set(len + 0.3, -1.1, z); g.add(w); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, mt || C.cr));
+    try { g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), C.lc)); } catch (e) {} };
+  const cyl = (r, w, mt, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20), mt); m.rotation.x = Math.PI / 2; m.position.set(x, y, z || 0); g.add(m); };
+  const box = (w, h, d, mt, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); m.position.set(x, y, z || 0); g.add(m); };
+  const S = CR.sad, xt = len + CR.tip;
+  prism(0, 4.8, -0.31, 0.37, -0.47, 1.34, 2.0, 1.75); prism(4.8, 5.6, -0.47, 1.34, -0.47, 1.34, 1.75, 1.65); prism(5.6, len + 0.15, -0.47, 1.34, S, 1.34, 1.65, 0.85); prism(len + 0.15, xt, S + 0.1, 1.3, S + 0.2, 1.2, 0.3, 0.3, C.k);
+  cyl(0.37, 2.06, C.cr, 0, 0); cyl(0.17, 2.2, C.steel, 0, 0); /* engsel */
+  for (const z of [-0.24, 0.24]) cyl(0.45, 0.16, C.k, xt, CR.sh, z); cyl(0.14, 0.8, C.red, xt, CR.sh); /* puli ujung */
+  cyl(0.17, 2.6, C.cr, 5.06, -0.66); for (const z of [-0.95, 0.95]) box(0.6, 0.55, 0.16, C.cr, 5.06, -0.5, z); /* dudukan atas silinder hidrolik */
+  box(0.9, 0.24, 1.95, C.or, 1.7, 0.22); /* pelat jingga dekat engsel */
+  try { const b = boxMerge(THREE); for (let k = 0; k < 7; k++) { const x = 5.2 + k * (len - 7.2) / 6, w = 0.4, y = 1.34; for (const z of [-w, w]) b.box(x, y + 0.33, z, 0.05, 0.66, 0.05); b.seg(x, y + 0.66, -w, x, y + 0.82, 0, 0.05); b.seg(x, y + 0.82, 0, x, y + 0.66, w, 0.05); } g.add(b.mesh(C.steel)); } catch (e) { console.warn('v166 gelang boom', e); }
   return g;
+}
+/* wire cargo (hoisting) + blok kait kuning berstrip hitam; selalu tergantung tegak dari puli ujung boom. Naik-turun boom (luffing) oleh silinder hidrolik, panjang boom tetap */
+function mkHook166(THREE) {
+  const C = crMats(THREE), g = new THREE.Group(), b = new THREE.Group(), w = [-0.18, 0.18].map(z => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), C.wire); m.position.z = z; g.add(m); return m; });
+  const a = (geo, mt, y) => { const m = new THREE.Mesh(geo, mt); m.position.y = y; b.add(m); return m; };
+  a(new THREE.BoxGeometry(0.34, 0.75, 0.7), C.y, -0.37); a(new THREE.BoxGeometry(0.36, 0.14, 0.72), C.k, -0.37); a(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10), C.red, -0.87);
+  a(new THREE.TorusGeometry(0.2, 0.065, 8, 16, Math.PI * 1.45), C.d, -1.2).rotation.z = Math.PI * 0.85; g.add(b);
+  g.userData.len = L => { for (const m of w) { m.scale.y = L; m.position.y = -L / 2; } b.position.y = -L; }; g.userData.len(2.5); return g;
 }
 function crLink(THREE, m, a, b) { const d = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z), L = d.length(); m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
 function crLabel(THREE, txt, col) {
@@ -5518,7 +5536,7 @@ function crLabel(THREE, txt, col) {
 function crLabelSet(sp, txt, col) {
   if (!sp || !sp.userData || sp.userData.txt === txt) return; const u = sp.userData; u.txt = txt; const x = u.x; x.clearRect(0, 0, 512, 128);
   x.fillStyle = 'rgba(14,26,34,.82)'; x.fillRect(6, 22, 500, 84); x.strokeStyle = col; x.lineWidth = 6; x.strokeRect(6, 22, 500, 84);
-  x.fillStyle = '#fff'; x.font = 'bold 44px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 66); if (u.tx) u.tx.needsUpdate = true;
+  x.fillStyle = '#fff'; x.font = 'bold 44px Arial'; { const w = x.measureText(txt).width; if (w > 476) x.font = `bold ${Math.floor(44 * 476 / w)}px Arial`; } x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 66); if (u.tx) u.tx.needsUpdate = true;
 }
 function addBow(THREE, g) {
   const C = crMats(THREE), D = HULL.D, add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
@@ -5544,26 +5562,26 @@ function addBow(THREE, g) {
 function buildCranes(THREE, g, cm) {
   const C = crMats(THREE); V3.cr = [];
   for (let i = 0; i < 2; i++) { const cx = CR.cx[i], dx = CR.dx[i], D = HULL.D, o = { i, cx, dx };
-    /* v151: pedestal sesuai GA: tiang silinder Ø2,0 m, bagian atas mengerucut melebar Ø3,0 m, slewing ring */
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 10.5, 24), C.d); col.position.set(cx, D + 5.25, 0); g.add(col);
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.0, 2.1, 24), C.d); cone.position.set(cx, D + 11.55, 0); g.add(cone);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.4, 24), C.steel); ring.position.set(cx, D + 12.8, 0); g.add(ring);
-    const hg = new THREE.Group(); hg.position.set(cx, D + 12.9, 0); g.add(hg); o.hg = hg;
+    /* v166: diukur dari GA, warna dari foto: pedestal hitam Ø1,95 m melebar ke Ø2,7 m, meja putar hitam */
+    const cyl = (r1, r0, y0, y1, mt, n) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, n || 28), mt); m.position.set(cx, D + (y0 + y1) / 2, 0); g.add(m); return m; };
+    cyl(0.98, 0.98, 0, 11.26, C.d); cyl(1.35, 0.98, 11.26, 13.6, C.d); cyl(1.43, 1.43, 13.6, CR.yR, C.k);
+    { const b = boxMerge(THREE), y = D + 12.9; b.box(cx, y, -1.75, 1.1, 0.08, 1.1); b.seg(cx, y, -2.2, cx, y - 0.9, -1.1, 0.08); /* pelataran kecil di sisi pedestal (foto) */
+      for (const [dx, z] of [[-0.52, -2.27], [0.52, -2.27], [-0.52, -1.5], [0.52, -1.5]]) b.box(cx + dx, y + 0.5, z, 0.05, 1, 0.05); b.box(cx, y + 1, -2.27, 1.1, 0.05, 0.05); for (const dx of [-0.52, 0.52]) b.box(cx + dx, y + 1, -1.88, 0.05, 0.05, 0.8); g.add(b.mesh(C.d)); }
+    const hg = new THREE.Group(); hg.position.set(cx, D + CR.yR, 0); g.add(hg); o.hg = hg;
     const hb = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); hg.add(m); return m; };
-    /* v151: rumah crane bentuk menara (GA): meja putar, menara mesin, winch di atas, kabin operator di depan-samping, dudukan boom & silinder hidrolik */
-    { const tt = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.45, 24), C.steel); tt.position.y = 0.22; hg.add(tt); }
-    hb(1.7, 4.6, 2.0, C.w, -0.55, 2.7, 0); hb(2.2, 0.12, 2.4, C.g, -0.55, 5.06, 0); hb(0.5, 0.5, 2.1, C.g, -1.55, 1.2, 0);
-    { const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.7, 18), C.steel); dr.rotation.x = Math.PI / 2; dr.position.set(-1.05, 5.62, 0); hg.add(dr); hb(0.25, 1.1, 1.9, C.g, -1.05, 5.62, 0); }
-    hb(0.6, 0.55, 0.6, C.w, 0.05, 5.4, 0); { const sv = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16), C.steel); sv.rotation.x = Math.PI / 2; sv.position.set(0.15, 5.75, 0); hg.add(sv); }
-    for (const [x, z] of [[-1.6, -1.15], [-1.6, 1.15], [0.5, -1.15], [0.5, 1.15]]) hb(0.05, 1.0, 0.05, C.y, x, 5.6, z); for (const z of [-1.15, 1.15]) hb(2.1, 0.05, 0.05, C.y, -0.55, 6.1, z); for (const x of [-1.6, 0.5]) hb(0.05, 0.05, 2.3, C.y, x, 6.1, 0);
-    for (const z of [-0.85, 0.85]) hb(0.9, 1.6, 0.12, C.w, 0.25, 3.3, z); /* dudukan engsel boom (D+16,3) */
-    for (const z of [-0.45, 0.45]) hb(0.5, 0.45, 0.3, C.g, 1.3, 0.62, z); /* dudukan silinder hidrolik */
-    hb(1.35, 1.85, 1.1, C.w, 1.25, 1.5, 1.5); hb(0.04, 1.0, 0.95, C.glass, 1.93, 1.7, 1.5); hb(1.2, 1.0, 0.04, C.glass, 1.25, 1.7, 2.06); hb(1.45, 0.08, 1.2, C.g, 1.25, 2.45, 1.5); /* kabin operator */
-    o.pv = new THREE.Group(); g.add(o.pv); o.bk = null;
-    o.s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), C.wire); g.add(o.s1); o.s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), C.wire); g.add(o.s2);
-    o.sp = new THREE.Group(); g.add(o.sp);
-    const post = z => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1, 0.5), C.d); m.position.z = z; o.sp.add(m); return m; };
-    o.p1 = post(-1.0); o.p2 = post(1.0); o.sad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 3.0), C.k); o.sp.add(o.sad); o.base = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.25, 3.4), C.steel); o.sp.add(o.base);
+    /* rumah crane krem bersegi delapan, tinggi 3,1 m */
+    { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3.1, 8), C.hs); m.position.y = 1.55; m.rotation.y = Math.PI / 8; hg.add(m); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.43, 1.43, 0.08, 8), C.d); t.position.y = 3.12; t.rotation.y = Math.PI / 8; hg.add(t); }
+    hb(0.6, 0.62, 1.5, C.cr, 0.38, 3.3, 0); hb(0.95, 0.85, 1.7, C.cr, 0.95, 0.43, 0); /* dudukan engsel boom, dudukan bawah */
+    for (const z of [-1.0, 1.0]) hb(0.6, 0.62, 0.14, C.cr, 1.0, 0.45, z); { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.7, 14), C.cr); p.rotation.x = Math.PI / 2; p.position.set(1.03, 0.45, 0); hg.add(p); }
+    /* winch hitam di puncak + kotak merah bata di belakangnya */
+    hb(1.0, 0.75, 1.5, C.k, -0.5, 3.5, 0); for (const z of [-0.72, 0.72]) hb(0.8, 1.2, 0.08, C.k, -0.58, 4.1, z);
+    for (const [r, w, z] of [[0.44, 1.3, 0], [0.62, 0.07, -0.6], [0.62, 0.07, 0], [0.62, 0.07, 0.6]]) { const dr = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20), C.d); dr.rotation.x = Math.PI / 2; dr.position.set(-0.58, 4.4, z); hg.add(dr); }
+    hb(0.75, 1.3, 1.1, C.red, -1.36, 3.72, 0.4);
+    for (const z of [-1.25, 1.25]) { for (const x of [-1.2, -0.5, 0.15]) hb(0.05, 1.05, 0.05, C.d, x, 3.65, z); hb(1.4, 0.05, 0.05, C.d, -0.52, 4.17, z); hb(1.4, 0.04, 0.04, C.d, -0.52, 3.7, z); }
+    /* kabin operator di depan-tengah, di bawah boom, di antara kedua silinder (GA) */
+    hb(0.5, 0.5, 0.9, C.cr, 1.35, 1.15, 0); hb(0.92, 0.75, 1.2, C.cr, 1.82, 1.28, 0); hb(0.86, 1.2, 1.12, C.glass, 1.82, 2.2, 0); hb(0.98, 0.1, 1.28, C.cr, 1.82, 2.85, 0); for (const x of [1.39, 2.25]) for (const z of [-0.57, 0.57]) hb(0.07, 1.2, 0.07, C.cr, x, 2.2, z);
+    o.pv = new THREE.Group(); g.add(o.pv); o.bk = mkBoom(THREE, crLen()); o.pv.add(o.bk); o.hk = mkHook166(THREE); g.add(o.hk);
+    o.s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), C.wire); g.add(o.s1); o.s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), C.wire); g.add(o.s2);
     o.lb = crLabel(THREE); if (o.lb) g.add(o.lb);
     V3.cr.push(o); }
   addBow(THREE, g);
@@ -5588,15 +5606,22 @@ function applyBooms() {
 
 /* ====== v39: sudut arah boom ship crane (0-360° searah jarum jam, 0° = haluan), parkir boom, pengaruh list bergantung GoM ====== */
 function bmPk() { return Math.atan2(CR.Zs, CR.Lx) * 180 / Math.PI; }           /* sudut parkir diagonal dari garis tengah (≈18°) */
-function bmDef2() { return { on: true, deg: 1.2, pos: ['PORT', 'STBD'], m: ['PARK_PORT', 'PARK_STBD'], az: [180, 0], conv: 'cw', method: 'tabel', e0: 1.0, e1: 2.0, mom: 175 }; }
+function bmDef2() { return { on: true, deg: 1.2, pos: ['PORT', 'STBD'], m: ['PARK_PORT', 'PARK_STBD'], az: [180, 0], conv: 'cw', method: 'tabel', e0: 1.0, e1: 2.0, mom: 175, el: [90, 90], r90: 1.2, r5: 0.3 }; }
 function bmCfg() {
   const o = S.boom || {}, mig = !Array.isArray(o.m) || o.m.length < 2;
   const b = S.boom = Object.assign({}, bmDef2(), o);
   if (mig) { const ps = Array.isArray(o.pos) && o.pos.length > 1 ? o.pos : ['PORT', 'STBD']; b.m = [0, 1].map(i => ps[i] === 'CENTER' ? 'MANUAL' : ps[i] === 'STBD' ? 'PARK_STBD' : 'PARK_PORT'); b.az = [180, 0]; }
   if (!Array.isArray(b.az) || b.az.length < 2) b.az = [180, 0];
   if (!Array.isArray(b.pos) || b.pos.length < 2) b.pos = ['PORT', 'STBD'];
+  if (!Array.isArray(b.el) || b.el.length < 2) b.el = [90, 90];
   return b;
 }
+/* v166: sudut naik-turun boom menurut Mas Eson, diukur dari garis tegak: 90 = mendatar/batas turun (parkir di rest boom, GA), 5 = batas naik. bmPh = sudut angkat dari mendatar (rad) untuk gambar 3D */
+function bmElv(v) { const e = parseFloat(v); return isFinite(e) ? Math.min(90, Math.max(5, e)) : 90; }
+function bmEl(i) { return bmParked(i) ? 90 : bmElv(bmCfg().el[i]); }
+function bmPh(i) { return (90 - bmEl(i)) * Math.PI / 180; }
+function bmK(i) { const B = bmCfg(); return B.m[i] !== 'MANUAL' ? 1 : bmKf(bmElv(B.el[i])); }
+function bmKf(el) { const B = bmCfg(), p = Math.min(1, Math.max(0, (+B.r5 || 0) / (+B.r90 > 0 ? +B.r90 : 1.2))), s = a => Math.sin(a * Math.PI / 180); return p + (1 - p) * (s(el) - s(5)) / (1 - s(5)); } /* sama dengan rumus di LC.compute */
 function bmNorm(a) { return ((a % 360) + 360) % 360; }
 function bmAzE(i) {   /* sudut efektif (searah jarum jam dari haluan, 0-360) */
   const B = bmCfg(), m = B.m[i];
@@ -5605,73 +5630,85 @@ function bmAzE(i) {   /* sudut efektif (searah jarum jam dari haluan, 0-360) */
 }
 function bmDisp(a) { const B = bmCfg(); return bmNorm(B.conv === 'ccw' ? 360 - a : a); }
 function bmJam(a) { let h = Math.round(bmNorm(a) / 30 * 10) / 10; if (h < 1) h += 12; if (h >= 12.95) h = 12; return 'jam ' + String(h).replace('.', ','); }
-function bmParked(i) { const a = bmAzE(i), tg = i === 0 ? [180 + bmPk(), 180 - bmPk()] : [bmPk(), 360 - bmPk()]; return tg.some(t => Math.abs(((a - t + 540) % 360) - 180) < 2); }
-function bmTxt(i) { const a = bmAzE(i), d = bmDisp(a); return `${f(d, 0)}° (${bmJam(d)})${bmParked(i) ? ' parkir' : ''}`; }
+function bmParked(i) { const B = bmCfg(); if (B.m[i] === 'MANUAL' && bmElv(B.el[i]) < 90) return false; const a = bmAzE(i), tg = i === 0 ? [180 + bmPk(), 180 - bmPk()] : [bmPk(), 360 - bmPk()]; return tg.some(t => Math.abs(((a - t + 540) % 360) - 180) < 2); }
+function bmTxt(i) { const a = bmAzE(i), d = bmDisp(a); return `${f(d, 0)}° (${bmJam(d)})${bmParked(i) ? ' parkir' : `, sudut boom ${f(bmEl(i), 0)}°`}`; }
 function bmEff(gm, disp) { const B = bmCfg(), g = Math.max(gm, 0.05); let e = B.method === 'moment' ? Math.atan((+B.mom || 0) / (disp * g)) / D2Rr : g >= 0.7 ? B.e0 * 0.7 / g : g >= 0.5 ? B.e1 : B.e1 * 0.5 / g; return Math.min(e, 20); }
 
 /* ---- 3D: boom mengikuti sudut ---- */
+/* v166: pasang boom pada arah az (rad, dari haluan searah jarum jam) dan sudut naik ph (rad), lalu silinder, kawat, dan kait */
+function crPose166(c, az, ph) { const u = CR.xH; c.pv.position.set(c.cx + u * Math.cos(az), HULL.D + CR.yH, u * Math.sin(az)); c.pv.rotation.order = 'YZX'; c.pv.rotation.set(0, -az, ph); c.hg.rotation.y = -az; }
+/* jarak datar kait dari sumbu putar crane, dan tinggi puli ujung */
+function crTip166(ph) { const L = crLen() + CR.tip, cs = Math.cos(ph), sn = Math.sin(ph); let r = CR.xH + L * cs - CR.sh * sn + 0.45; if (sn > 0.2) r = Math.max(r, CR.xH + (L - 4 / sn) * cs - 0.45 * sn + 0.45); /* boom hampir tegak: kait tetap di depan boom */ return { r, y: HULL.D + CR.yH + L * sn + CR.sh * cs }; }
 applyBooms = function () {
-  if (!V3.cr || !V3.THREE) return; const THREE = V3.THREE, D = HULL.D, yP = D + 16.3, Lh = Math.hypot(CR.Lx, CR.Zs); /* v151: engsel boom D+16,3 (GA) */
-  V3.cr.forEach(c => { const az = bmAzE(c.i) * Math.PI / 180, park = bmParked(c.i), yT = park ? D + 13.4 : D + 18.4;
-    const ux = Math.cos(az), uz = Math.sin(az), tx = c.cx + Lh * ux, tz = Lh * uz, dx = tx - c.cx, dy = yT - yP, dz = tz, len = Math.sqrt(dx * dx + dy * dy + dz * dz), key = len.toFixed(1);
-    if (c.key !== key) { if (c.bk) c.pv.remove(c.bk); c.bk = mkBoom(THREE, len); c.pv.add(c.bk); c.key = key; }
-    c.pv.position.set(c.cx, yP, 0); c.pv.rotation.order = 'YZX'; c.pv.rotation.set(0, Math.atan2(-dz, dx), Math.asin(dy / len)); c.hg.rotation.y = Math.atan2(-dz, dx);
-    for (const [m, k] of [[c.s1, 0.55], [c.s2, 0.8]]) crLink(THREE, m, { x: c.cx + ux * 2.2, y: D + 20.1, z: uz * 2.2 }, { x: c.cx + dx * k, y: yP + dy * k + 0.3, z: dz * k });
-    const ps = c.sp; ps.visible = park; if (park) { const h = (yT - 0.95) - (D + 0.2); ps.position.set(tx, D + 0.2, tz); for (const m of [c.p1, c.p2]) { m.scale.set(1, h, 1); m.position.y = h / 2; } c.sad.position.set(0, h + 0.2, 0); c.base.position.set(0, 0.12, 0); c.sad.rotation.y = Math.atan2(-dz, dx); }
-    if (c.lb) { crLabelSet(c.lb, `CRANE ${c.i + 1} · ${f(bmDisp(bmAzE(c.i)), 0)}°${park ? ' PARKIR' : ''}`, c.i ? '#F59E0B' : '#38BDF8'); c.lb.position.set(c.cx, D + 27, 0); } });
+  if (!V3.cr || !V3.THREE) return;
+  V3.cr.forEach(c => { const park = bmParked(c.i), el = bmEl(c.i); c.ph = bmPh(c.i); crPose166(c, bmAzE(c.i) * Math.PI / 180, c.ph); if (c.hk) c.hk.visible = true;
+    if (c.lb) { crLabelSet(c.lb, `CRANE ${c.i + 1} · ${f(bmDisp(bmAzE(c.i)), 0)}°${park ? ' PARKIR' : ` · boom ${f(el, 0)}°`}`, c.i ? '#F59E0B' : '#38BDF8'); c.lb.position.set(c.cx, HULL.D + 27, 0); } });
 };
 
 /* ---- UI Setelan ---- */
 function bmCol() { return ['#38BDF8', '#F59E0B']; }
 function bmDial() {
-  const ring = (cx, cy, i) => { const a = bmAzE(i) * Math.PI / 180, L = 64, ex = cx + L * Math.sin(a), ey = cy - L * Math.cos(a), col = bmCol()[i], hd = 7;
+  const ring = (cx, cy, i) => { const a = bmAzE(i) * Math.PI / 180, L = Math.max(10, 64 * Math.cos(bmPh(i))), ex = cx + L * Math.sin(a), ey = cy - L * Math.cos(a), col = bmCol()[i], hd = 7;
     const t = [[0, 12], [90, 3], [180, 6], [270, 9]].map(([d, n]) => { const r = 44, x = cx + r * Math.sin(d * Math.PI / 180), y = cy - r * Math.cos(d * Math.PI / 180); return `<text x="${x}" y="${y + 3.5}" font-size="10" text-anchor="middle" fill="#7a8a94">${bmCfg().conv === 'ccw' ? ({ 12: 12, 3: 9, 6: 6, 9: 3 })[n] : n}</text>`; }).join('');
     return `<circle cx="${cx}" cy="${cy}" r="36" fill="none" stroke="#9fb0b8" stroke-dasharray="2 3"/>${t}<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="5" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="${hd - 2}" fill="${col}"/><circle cx="${cx}" cy="${cy}" r="6" fill="#15181F" stroke="#fff"/><text x="${cx + (i ? 46 : -46)}" y="${cy + (i ? 44 : -34)}" font-size="11" font-weight="700" text-anchor="middle" fill="${col}">C${i + 1}</text>`; };
   return `<svg id="bmDial" viewBox="0 0 280 340" width="100%" style="max-width:300px;background:var(--surface,transparent);border:1px solid var(--line,#d6dde2);border-radius:10px"><path d="M140 12 C176 52 196 100 196 150 L196 300 Q196 326 140 326 Q84 326 84 300 L84 150 C84 100 104 52 140 12 Z" fill="#E7EEF0" stroke="#6F7A80" stroke-width="2"/><text x="140" y="30" font-size="10" text-anchor="middle" fill="#6F7A80">HALUAN</text><text x="140" y="338" font-size="10" text-anchor="middle" fill="#6F7A80">BURITAN</text>${ring(140, 100, 0)}${ring(140, 238, 1)}</svg>`;
 }
 function bmBuild() {
   const bf = $('#bmForm'); if (!bf || bf.dataset.b2) return; bf.dataset.b2 = '1'; const B = bmCfg();
+  { const st = document.createElement('style'); st.textContent = '@media(max-width:640px){#bmForm .alg{grid-template-columns:minmax(0,1fr)}#bmForm .alr{display:flex;flex-wrap:wrap;gap:4px 8px}#bmForm .alr select{max-width:100%}#bmRes2{overflow-x:auto}}'; document.head.appendChild(st); }
   const mo = [['PARK_PORT', 'Parkir di rest boom sisi port'], ['PARK_STBD', 'Parkir di rest boom sisi stbd'], ['MANUAL', 'Atur sudut sendiri']].map(v => `<option value="${v[0]}">${v[1]}</option>`).join('');
   const cr = i => `<div class="bmc" style="border:1px solid var(--line,#d6dde2);border-left:5px solid ${bmCol()[i]};border-radius:8px;padding:10px;flex:1 1 250px"><b>Ship Crane ${i + 1}</b> <span class="muted">(${i ? 'buritan, bay 25' : 'haluan, bay 05'})</span>
     <div style="margin-top:6px"><select class="cell" id="bmM${i}">${mo}</select></div>
     <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="cell" id="bmA${i}" type="number" min="0" max="360" step="1" inputmode="decimal" style="width:84px"> <span>°</span><span id="bmJ${i}" class="muted"></span></div>
     <input type="range" id="bmR${i}" min="0" max="359" step="1" style="width:100%;margin-top:6px">
     <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${[[0, 'jam 12 (haluan)'], [90, 'jam 3'], [180, 'jam 6 (buritan)'], [270, 'jam 9']].map(q => `<button class="btn" data-bq="${i},${q[0]}" style="padding:3px 8px;font-size:12px">${q[1]}</button>`).join('')}</div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#d6dde2)"><b style="font-size:13px">Naik-turun boom</b> <span class="muted" style="font-size:12px">(90° mendatar = batas turun, 5° hampir tegak = batas naik)</span>
+    <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="cell" id="bmL${i}" type="number" min="5" max="90" step="1" inputmode="decimal" aria-label="Sudut naik-turun boom crane ${i + 1}" style="width:84px"> <span>°</span><span id="bmLt${i}" class="muted"></span></div>
+    <input type="range" id="bmLr${i}" min="5" max="90" step="1" aria-label="Geser sudut naik-turun boom crane ${i + 1}" style="width:100%;margin-top:6px">
+    <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${[90, 75, 60, 45, 30, 5].map(q => `<button class="btn" data-be="${i},${q}" style="padding:3px 8px;font-size:12px">${q}°${q === 90 ? ' (turun)' : q === 5 ? ' (naik)' : ''}</button>`).join('')}</div></div>
     <div id="bmE${i}" style="margin-top:6px;font-size:13px"></div></div>`;
   bf.innerHTML = `<label class="alc"><input type="checkbox" id="bmOn"> Sertakan pengaruh posisi boom crane pada kemiringan (clinometer / tangen)</label>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px"><div style="display:flex;gap:10px;flex-wrap:wrap;flex:2 1 520px">${cr(0)}${cr(1)}</div><div style="flex:1 1 240px;text-align:center" id="bmDw"></div></div>
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="btn" data-bp="PARK_PORT,PARK_STBD">Parkir sesuai GA (C1 port, C2 stbd)</button><button class="btn" data-bp="PARK_STBD,PARK_PORT">Parkir tukar sisi (C1 stbd, C2 port)</button><button class="btn" data-bq2="90,90">Keduanya jam 3</button><button class="btn" data-bq2="270,270">Keduanya jam 9</button><button class="btn" data-bq2="0,0">Keduanya ke haluan</button><button class="btn" data-bq2="180,180">Keduanya ke buritan</button></div>
     <div class="alg" style="margin-top:12px"><div class="alr"><span class="alc">Arah sudut</span><select class="cell" id="bmCv"><option value="cw">Searah jarum jam (0° = jam 12 haluan, 90° = jam 3 stbd, 270° = jam 9 port)</option><option value="ccw">Berlawanan jarum jam (90° = jam 9, 270° = jam 3)</option></select><span></span></div>
     <div class="alr"><span class="alc">Metode pengaruh list</span><select class="cell" id="bmMd"><option value="tabel">Aturan kapal (bertingkat menurut GoM)</option><option value="moment">Momen fisik (momen boom ÷ displacement × GoM)</option></select><span></span></div>
-    <div class="alr" data-bm="tabel"><span class="alc">GoM ≥ 0,7 m: pengaruh 1 crane pada 90° (di GoM 0,7), turun sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmE0" inputmode="decimal"> °</span><span></span></div>
-    <div class="alr" data-bm="tabel"><span class="alc">GoM 0,5 sampai 0,7 m: pengaruh 1 crane pada 90°, di bawah 0,5 m naik sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmE1" inputmode="decimal"> °</span><span></span></div>
+    <div class="alr" data-bm="tabel"><span class="alc">GoM ≥ 0,7 m: pengaruh 1 crane pada 90° (di GoM 0,7), turun sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmG0" inputmode="decimal"> °</span><span></span></div>
+    <div class="alr" data-bm="tabel"><span class="alc">GoM 0,5 sampai 0,7 m: pengaruh 1 crane pada 90°, di bawah 0,5 m naik sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmG1" inputmode="decimal"> °</span><span></span></div>
+    <div class="alr"><span class="alc">Acuan list 1 crane, boom turun 90° (mendatar)</span><span class="alv"><input class="cell" id="bmR90" inputmode="decimal"> °</span><span></span></div>
+    <div class="alr"><span class="alc">Acuan list 1 crane, boom naik 5° (hampir tegak)<small class="muted" id="bmRk" style="display:block"></small></span><span class="alv"><input class="cell" id="bmR5" inputmode="decimal"> °</span><span></span></div>
     <div class="alr" data-bm="moment"><span class="alc">Momen melintang 1 crane pada 90° (boom + crane house + hook)</span><span class="alv"><input class="cell" id="bmMo" inputmode="decimal"> t·m</span><span></span></div></div>
     <div id="bmRes2" style="margin-top:12px;font-size:13px"></div>
-    <p class="muted" style="font-size:12px;margin-top:8px">Pengaruh satu crane = sin(sudut) × pengaruh pada 90°. Boom ke haluan atau buritan (0° atau 180°) tidak menggeser list. Boom ke jam 3 menggeser list ke stbd (+), jam 9 ke port (−). Dua crane sama arah menjumlahkan pengaruhnya. Boom parkir diagonal (≈${f(bmPk(), 1)}° dari garis tengah) menyumbang ≈ ${f(Math.sin(bmPk() * Math.PI / 180), 2)} × pengaruh pada 90°, dan berlawanan sisi saling meniadakan.</p>`;
+    <p class="muted" style="font-size:12px;margin-top:8px">Pengaruh satu crane = sin(sudut) × pengaruh pada 90° × sisa pengaruh karena boom naik. Sudut boom 90° = mendatar (batas turun, juga posisi parkir), 5° = hampir tegak (batas naik). Sisa pengaruh 100% pada 90°, lalu mengecil mengikuti jangkauan mendatar boom sampai perbandingan kedua acuan (0,3 ÷ 1,2 = 25%) pada 5°. Dari kedua acuan itu hanya perbandingannya yang dipakai; besar list pada 90° tetap dari metode dan GoM di atas. Boom ke haluan atau buritan (0° atau 180°) tidak menggeser list. Boom ke jam 3 menggeser list ke stbd (+), jam 9 ke port (−). Dua crane sama arah menjumlahkan pengaruhnya. Boom parkir diagonal (≈${f(bmPk(), 1)}° dari garis tengah) menyumbang ≈ ${f(Math.sin(bmPk() * Math.PI / 180), 2)} × pengaruh pada 90°, dan berlawanan sisi saling meniadakan.</p>`;
   const ch = () => { save(); schedule(); bmRefresh(); };
   $('#bmOn').addEventListener('input', e => { bmCfg().on = e.target.checked; ch(); });
   $('#bmCv').addEventListener('input', e => { bmCfg().conv = e.target.value; ch(); });
   $('#bmMd').addEventListener('input', e => { bmCfg().method = e.target.value; ch(); });
-  for (const [id, k] of [['bmE0', 'e0'], ['bmE1', 'e1'], ['bmMo', 'mom']]) $('#' + id).addEventListener('input', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v) && v >= 0) { bmCfg()[k] = v; ch(); } });
+  for (const [id, k] of [['bmG0', 'e0'], ['bmG1', 'e1'], ['bmMo', 'mom'], ['bmR90', 'r90'], ['bmR5', 'r5']]) $('#' + id).addEventListener('input', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v) && v >= 0) { bmCfg()[k] = v; ch(); } });
   const setManual = (i, v) => { const b = bmCfg(); b.m[i] = 'MANUAL'; b.az[i] = Math.round(((+v % 360) + 360) % 360); };
+  const setEl = (i, v) => { const b = bmCfg(); if (b.m[i] !== 'MANUAL') { b.az[i] = Math.round(bmDisp(bmAzE(i)) * 100) / 100; b.m[i] = 'MANUAL'; } b.el[i] = bmElv(v); };
   for (const i of [0, 1]) {
     $('#bmM' + i).addEventListener('input', e => { const b = bmCfg(); if (e.target.value === 'MANUAL' && b.m[i] !== 'MANUAL') b.az[i] = Math.round(bmDisp(bmAzE(i))); b.m[i] = e.target.value; ch(); });
     $('#bmA' + i).addEventListener('input', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v)) { setManual(i, v); ch(); } });
     $('#bmR' + i).addEventListener('input', e => { setManual(i, e.target.value); ch(); });
+    $('#bmL' + i).addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (isFinite(v)) { setEl(i, v); ch(); } });
+    $('#bmLr' + i).addEventListener('input', e => { setEl(i, e.target.value); ch(); });
   }
-  bf.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-bq]'), p = e.target.closest && e.target.closest('[data-bp]'), q2 = e.target.closest && e.target.closest('[data-bq2]');
+  bf.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-bq]'), p = e.target.closest && e.target.closest('[data-bp]'), q2 = e.target.closest && e.target.closest('[data-bq2]'), be = e.target.closest && e.target.closest('[data-be]');
+    if (be) { const [i, v] = be.dataset.be.split(',').map(Number); setEl(i, v); ch(); return; }
     if (q) { const [i, a] = q.dataset.bq.split(',').map(Number); setManual(i, a); ch(); }
     else if (q2) { const [a, b2] = q2.dataset.bq2.split(',').map(Number); setManual(0, a); setManual(1, b2); ch(); }
     else if (p) { bmCfg().m = p.dataset.bp.split(','); ch(); } });
 }
 function bmRefresh() {
   const bf = $('#bmForm'); if (!bf || !bf.dataset.b2) return; const B = bmCfg(), focus = document.activeElement && document.activeElement.id;
-  $('#bmOn').checked = !!B.on; $('#bmCv').value = B.conv; $('#bmMd').value = B.method; if (focus !== 'bmE0') $('#bmE0').value = B.e0; if (focus !== 'bmE1') $('#bmE1').value = B.e1; if (focus !== 'bmMo') $('#bmMo').value = B.mom;
+  $('#bmOn').checked = !!B.on; $('#bmCv').value = B.conv; $('#bmMd').value = B.method; if (focus !== 'bmG0') $('#bmG0').value = B.e0; if (focus !== 'bmG1') $('#bmG1').value = B.e1; if (focus !== 'bmMo') $('#bmMo').value = B.mom; if (focus !== 'bmR90') $('#bmR90').value = B.r90; if (focus !== 'bmR5') $('#bmR5').value = B.r5; $('#bmRk').textContent = 'Sisa pengaruh: ' + [90, 60, 45, 30, 5].map(a => `${a}° = ${f(bmKf(a) * 100, 0)}%`).join(' · ');
   $$('[data-bm]').forEach(r => r.style.display = r.dataset.bm === B.method ? '' : 'none');
   const gm = R.GM, E = R.boom ? R.boom.E == null ? R.boom.deg : R.boom.E : 0;
   for (const i of [0, 1]) { const d = bmDisp(bmAzE(i)), sn = Math.sin(bmAzE(i) * Math.PI / 180);
     $('#bmM' + i).value = B.m[i]; if (focus !== 'bmA' + i) $('#bmA' + i).value = Math.round(d); $('#bmR' + i).value = Math.round(d) % 360; $('#bmJ' + i).textContent = `${bmJam(d)}${bmParked(i) ? ' · parkir' : ''}`;
-    const e = B.on ? sn * E : 0; $('#bmE' + i).innerHTML = `sin ${f(sn, 2)} → pengaruh <b>${e >= 0 ? '+' : ''}${f(e, 2)}°</b> <span class="muted">${Math.abs(sn) < 0.05 ? '(tidak menggeser)' : e > 0 ? '(ke stbd)' : '(ke port)'}</span>`; }
+    const pk = bmParked(i), el = bmElv(B.el[i]), k = bmK(i); if (focus !== 'bmL' + i) $('#bmL' + i).value = pk ? 90 : Math.round(el); $('#bmLr' + i).value = pk ? 90 : el;
+    $('#bmLt' + i).textContent = pk ? 'parkir, bertumpu di rest boom' : `sisa pengaruh ${f(k * 100, 0)}%`;
+    const e = B.on ? sn * E * k : 0; $('#bmE' + i).innerHTML = `sin ${f(sn, 2)}${k < 1 ? ' × ' + f(k * 100, 0) + '%' : ''} → pengaruh <b>${e >= 0 ? '+' : ''}${f(e, 2)}°</b> <span class="muted">${Math.abs(sn) < 0.05 || Math.abs(e) < 0.005 ? '(tidak menggeser)' : e > 0 ? '(ke stbd)' : '(ke port)'}</span>`; }
   $('#bmDw').innerHTML = bmDial();
   const t0 = gm > 0 ? Math.atan(R.TCG0 / gm) / D2Rr : null, rows = [0.3, 0.5, 0.6, 0.7, 1, 1.5, 2, 3].map(g => `<td>${f(bmEff(g, R.disp * 1), 2)}</td>`.replace(/^/, '')), gs = [0.3, 0.5, 0.6, 0.7, 1, 1.5, 2, 3];
   const tot = R.boom && B.on ? R.boom.net * E : 0;
@@ -11033,26 +11070,25 @@ function walk112(THREE, g) {
 /* ====== v113: rest boom ship crane di cross deck (antara Palka 2 & 3), tombol "Lihat 3D" di Bayplan, tombol pintas di Visual 3D + kembali ke posisi sebelumnya ====== */
 function restBoom113(THREE, g) {
   const D = HULL.D, lc = n => { const a = R.cargo.slots.filter(s => s.deck && parseInt(String(s.bay).replace(/\D/g, ''), 10) === n).map(s => s.lcg); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
-  const x13 = lc(13), x17 = lc(17); if (x13 == null || x17 == null) return; const xa = x17 + 3.05, xb = x13 - 3.05, xc = (xa + xb) / 2, Lf = xb - xa, yR = D + 13.4 - 0.95;
-  const G = new THREE.Group(); G.userData.lay = 'restb'; g.add(G); const blk = new THREE.MeshStandardMaterial({ color: 0x15181f, roughness: 0.6 }), wh = new THREE.MeshStandardMaterial({ color: 0xF2F2F0, roughness: 0.5 });
-  const bm = boxMerge(THREE), wm = boxMerge(THREE);
+  const x13 = lc(13), x17 = lc(17); if (x13 == null || x17 == null) return; const xa = x17 + 3.05, xb = x13 - 3.05, xc = (xa + xb) / 2, Lf = xb - xa, yR = D + CR.yH + CR.sad;
+  const G = new THREE.Group(); G.userData.lay = 'restb'; g.add(G); const blk = new THREE.MeshStandardMaterial({ color: 0x15181f, roughness: 0.6, flatShading: true }), wh = new THREE.MeshStandardMaterial({ color: 0xE0A21A, roughness: 0.55, flatShading: true });
+  const bm = boxMerge(THREE), wm = boxMerge(THREE), rl = boxMerge(THREE);
   for (const sd of [1, -1]) { const z = sd * CR.Zs, hw = hullSecHW(xc, D), zo = sd * (hw - 0.25), zi = sd * 8.5, yF = D + 2.25;
     /* pondasi selebar cross deck, menyatu dengan stanchion ujung Palka 2 & 3 di sisi luar */
     bm.box(xc, D + yF / 2 - D / 2 + 0.0, (zo + zi) / 2, Lf, yF - D, Math.abs(zo - zi));
     bm.box(xc, yF + 0.06, (zo + zi) / 2, Lf + 0.3, 0.12, Math.abs(zo - zi) + 0.2);
-    /* tiang rest boom, mengecil ke atas */
-    const h = yR - yF, nS = 6; for (let k = 0; k < nS; k++) { const t0 = k / nS, t1 = (k + 1) / nS, w0 = 1.3 - 0.5 * t0, w1 = 1.3 - 0.5 * t1, y0 = yF + h * t0, y1 = yF + h * t1; const tgt = y1 > yR - 1.0 ? wm : bm;
-      if (y1 > yR - 1.0 && y0 < yR - 1.0) { bm.box(xc, (y0 + yR - 1.0) / 2, z, (w0 + w1) / 2, yR - 1.0 - y0, (w0 + w1) / 2); wm.box(xc, (yR - 1.0 + y1) / 2, z, (w0 + w1) / 2, y1 - (yR - 1.0), (w0 + w1) / 2); }
-      else tgt.box(xc, (y0 + y1) / 2, z, (w0 + w1) / 2, y1 - y0, (w0 + w1) / 2); }
-    /* sadel (dudukan boom) putih di puncak */
-    wm.box(xc, yR + 0.08, z, 1.1, 0.16, 1.1); for (const dz of [-0.48, 0.48]) wm.box(xc, yR + 0.45, z + dz, 0.9, 0.6, 0.12);
+    /* v166 (foto + GA): tiang hitam di sisi luar + kepala hitam menjorok ke dalam, tiang kuning di atasnya, sadel tempat boom bertumpu, pagar dan tangga */
+    const yB = D + 14.75, yK = D + 15.95, zc = sd * (CR.Zs + 0.35), zy = sd * (CR.Zs - 0.12);
+    bm.box(xc, (yF + yB) / 2, zc, 1.2, yB - yF, 0.8); bm.box(xc, (yB + yK) / 2, sd * (CR.Zs + 0.12), 1.5, yK - yB, 1.26);
+    wm.box(xc, (yK + yR - 0.14) / 2, zy, 0.95, yR - 0.14 - yK, 0.5); bm.box(xc, yR - 0.07, z, 1.5, 0.14, 1.05); for (const dz of [-0.55, 0.55]) bm.box(xc, yR + 0.12, z + dz, 1.3, 0.4, 0.08);
+    { const zr = sd * (CR.Zs + 0.7); for (const dx of [-0.7, 0, 0.7]) rl.box(xc + dx, yK + 0.5, zr, 0.05, 1, 0.05); for (const h of [0.5, 1]) { rl.box(xc, yK + h, zr, 1.45, 0.04, 0.04); for (const dx of [-0.7, 0.7]) rl.box(xc + dx, yK + h, sd * (CR.Zs + 0.42), 0.04, 0.04, 0.56); } }
+    { const xl = xc - 0.72; for (const dz of [-0.2, 0.2]) rl.box(xl, (yF + yB) / 2, zc + dz, 0.05, yB - yF, 0.05); for (let y = yF + 0.3; y < yB; y += 0.35) rl.box(xl, y, zc, 0.04, 0.04, 0.4); }
     /* penguat miring ke pondasi */
     for (const dx of [-1, 1]) bm.seg(xc + dx * 0.4, yF + 0.1, z, xc + dx * (Lf / 2 - 0.2), yF + 0.1, z, 0.18); }
-  G.add(bm.mesh(blk)); G.add(wm.mesh(wh));
+  G.add(bm.mesh(blk)); G.add(wm.mesh(wh)); G.add(rl.mesh(new THREE.MeshStandardMaterial({ color: 0x5b646a, roughness: 0.6 })));
 }
 { const _bc113 = buildCranes; buildCranes = function (THREE, g) { _bc113.apply(this, arguments); try { restBoom113(THREE, g); } catch (e) { console.warn('v113 rest', e); } }; }
 /* sembunyikan tiang rest lama (hanya muncul saat parkir) bila rest boom permanen ditampilkan */
-{ const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); try { if (V3.cr) for (const c of V3.cr) if (c.sp) c.sp.visible = false; } catch (e) {} }; }
 function ui113() {
   const tg = document.querySelector('[data-lay="crane"]'); if (tg && !document.querySelector('[data-lay="restb"]')) { tg.insertAdjacentHTML('afterend', '<button class="btn" data-lay="restb" aria-pressed="true">Rest boom crane</button>');
     document.querySelector('[data-lay="restb"]').addEventListener('click', () => { V3.lay = V3.lay || {}; V3.lay.restb = V3.lay.restb === false; lay3Apply(); setTimeout(uiCapture, 0); }); }
@@ -11145,7 +11181,7 @@ function build114() {
   const h2 = h.querySelector('h2'); (h2 || h.firstChild).insertAdjacentHTML(h2 ? 'afterend' : 'beforebegin', html);
   /* tombol bantu */
   const crBox = h.querySelector('[data-g114="kons.crane"] .b114');
-  crBox.insertAdjacentHTML('beforeend', '<button class="btn" id="bm114" title="Buka Setelan boom crane">Atur arah boom ›</button>');
+  crBox.insertAdjacentHTML('beforeend', '<button class="btn" id="bm114" title="Buka Setelan boom crane">Atur arah & naik-turun boom ›</button>');
   document.getElementById('bm114').addEventListener('click', () => { const r = document.getElementById('bmForm'); const c = r && r.closest('.card'); if (c && !c.id) c.id = 'bmCard114'; go113('setelan', c ? '#' + c.id : null); });
   h.querySelector('[data-g114="alat.cepat"] .b114').insertAdjacentHTML('beforeend', '<span id="all114"><button class="btn" data-x114="on">Tampilkan semua</button><button class="btn" data-x114="off">Sembunyikan semua</button><button class="btn" data-x114="def">Kembalikan bawaan</button></span>');
   h.addEventListener('click', e => {
@@ -11664,7 +11700,7 @@ function rute118Tick(t, dt) {
 }
 /* ---------- sudut boom crane (busur di atas rumah crane + garis acuan parkir) ---------- */
 function ang118() {
-  const THREE = V3.THREE; if (!THREE || !V3.cr) return; const D = HULL.D, y = D + 16.6;
+  const THREE = V3.THREE; if (!THREE || !V3.cr) return; const D = HULL.D, y = D + CR.yH + 0.1;
   for (const c of V3.cr) {
     if (!c.a118) { c.a118 = new THREE.Group(); c.a118.userData.lay = 'crane'; V3.inner.add(c.a118); }
     const G = c.a118; while (G.children.length) { const o = G.children.pop(); o.geometry && o.geometry.dispose(); }
@@ -11678,7 +11714,8 @@ function ang118() {
     const tick = (deg, len, cc, op) => { const a = deg * D2R, g = new THREE.PlaneGeometry(len, 0.22); g.rotateX(-Math.PI / 2); g.translate(len / 2, 0, 0); const t = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cc, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); t.rotation.y = -a; G.add(t); return t; };
     tick(0, R0 + 1.2, 0xffffff, 0.8); tick(az, R0 + 1.6, col, 1);
     for (const p of (c.i === 0 ? [180 + pk, 180 - pk] : [pk, 360 - pk])) tick(p, R0 + 0.9, 0xF2C200, 0.75);
-    const s = spr118([`C${c.i + 1} ${f(bmDisp(az), 0)}°${bmParked(c.i) ? ' PARKIR' : ''}`, `parkir ${f(c.i === 0 ? 180 + pk : pk, 0)}° / ${f(c.i === 0 ? 180 - pk : 360 - pk, 0)}°`], c.i ? '#F59E0B' : '#38BDF8', 11); s.position.set(0, 2.6, 0); G.add(s);
+    const s = spr118([`C${c.i + 1} ${f(bmDisp(az), 0)}°${bmParked(c.i) ? ' PARKIR' : ` · boom ${f(bmEl(c.i), 0)}°`}`, `parkir ${f(c.i === 0 ? 180 + pk : pk, 0)}° / ${f(c.i === 0 ? 180 - pk : 360 - pk, 0)}°`], c.i ? '#F59E0B' : '#38BDF8', 11); s.position.set(0, 2.6, 0); G.add(s);
+    if (!bmParked(c.i)) { const e = new THREE.Mesh(new THREE.RingGeometry(R0 + 1.6, R0 + 2.3, 40, 1, bmPh(c.i), Math.PI / 2 - bmPh(c.i)), new THREE.MeshBasicMaterial({ color: 0x35D07F, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); e.rotation.y = -az; G.add(e); } /* v166: busur hijau = sudut boom dari garis tegak */
   }
 }
 /* ---------- lampu (COLREG) ---------- */
@@ -11876,7 +11913,7 @@ function bm119Build() {
     const K = { i, bm, sd: sdQ, lane: sdQ * (QZ98 + lanes[i]), ph: 'wait', moves: [], placed: [], idx: 0, spr: mkSpr(), ropes: [] };
     if (bm === 'cc') { Object.assign(K, ccBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); for (let k = 0; k < 4; k++) K.ropes.push(cyl119(0.05, mat, B119.G)); }
     else if (bm === 'hmc') { Object.assign(K, hmcBuild119(THREE, sdQ, xs + x0)); B119.G.add(K.g); K.ropes.push(cyl119(0.06, mat, B119.G), cyl119(0.06, mat, B119.G)); }
-    else { K.c = V3.cr[i]; K.Lb = Math.hypot(Math.hypot(CR.Lx, CR.Zs), 3.0); K.yP = HULL.D + 16.3; K.ropes.push(cyl119(0.05, mat, B119.G), cyl119(0.05, mat, B119.G)); }
+    else { K.c = V3.cr[i]; K.Lb = Math.hypot(Math.hypot(CR.Lx, CR.Zs), 3.0); K.ropes.push(cyl119(0.05, mat, B119.G), cyl119(0.05, mat, B119.G)); }
     /* slot sasaran crane ini */
     const reach = s => { if (bm === 'cc') return i === 0 ? s.x >= 62 : s.x < 62 && s.x > 14;
       const W = l2w98(s.x, s.y, s.z); if (bm === 'hmc') { const d = Math.hypot(W.x - K.g.position.x, W.z - K.g.position.z); return d > 14 && d < 45 && Math.abs(s.x - xs) <= Math.abs(s.x - [44, 88][i]) + 0.01; }
@@ -11903,13 +11940,11 @@ function pose119(K) { /* gerakkan crane mengikuti posisi kait K.P (dunia) */
     const tip = K.pv.localToWorld(new THREE.Vector3(K.Lb, 0, 0)), mid = K.pv.localToWorld(new THREE.Vector3(K.Lb * 0.62, 0.9, 0)), top = K.up.localToWorld(K.top.clone());
     link119(K.st, top, mid); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0, 0, 0.3)), new THREE.Vector3(P.x, P.y + 1.1, P.z + 0.3)); return; }
   /* ship crane */
-  const c = K.c, L = V3.inner.worldToLocal(P.clone()), dx = L.x - c.cx, dz = L.z, r = Math.hypot(dx, dz), az = Math.atan2(dz, dx), Lb = K.Lb, ph = Math.acos(Math.max(0.2, Math.min(0.97, r / Lb)));
-  const key = Lb.toFixed(1); if (c.key !== key) { if (c.bk) c.pv.remove(c.bk); c.bk = mkBoom(THREE, Lb); c.pv.add(c.bk); c.key = key; }
-  c.pv.position.set(c.cx, K.yP, 0); c.pv.rotation.order = 'YZX'; c.pv.rotation.set(0, -az, ph); c.hg.rotation.y = -az; if (c.sp) c.sp.visible = false;
-  const ux = Math.cos(az), uz = Math.sin(az), tx = Lb * Math.cos(ph) * ux, tz = Lb * Math.cos(ph) * uz, ty = Lb * Math.sin(ph);
-  for (const [m, k] of [[c.s1, 0.55], [c.s2, 0.8]]) crLink(THREE, m, { x: c.cx + ux * 2.2, y: HULL.D + 20.1, z: uz * 2.2 }, { x: c.cx + tx * k, y: K.yP + ty * k + 0.3, z: tz * k });
+  const c = K.c, L = V3.inner.worldToLocal(P.clone()), dx = L.x - c.cx, dz = L.z, r = Math.hypot(dx, dz), az = Math.atan2(dz, dx), Lt = crLen() + CR.tip;
+  const ph = Math.max(0, Math.min(85 * D2R, Math.acos(Math.max(0.02, Math.min(1, (r - CR.xH - 0.45) / Math.hypot(Lt, CR.sh)))) - Math.atan2(CR.sh, Lt))), tp = crTip166(ph);
+  crPose166(c, az, ph); c.ph = ph; if (c.hk) c.hk.visible = false;
   if (c.lb) crLabelSet(c.lb, `CRANE ${c.i + 1} · B/M ${f(bmDisp((az / D2R + 360) % 360), 0)}°`, c.i ? '#F59E0B' : '#38BDF8');
-  const tip = l2w98(c.cx + tx, K.yP + ty, tz); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0.3, 0, 0)), new THREE.Vector3(P.x + 0.3, P.y + 1.1, P.z));
+  const tip = l2w98(c.cx + tp.r * Math.cos(az), tp.y, tp.r * Math.sin(az)); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0.3, 0, 0)), new THREE.Vector3(P.x + 0.3, P.y + 1.1, P.z));
 }
 function safeY119() { let m = 0; for (const s of R.cargo.slots) if (s.deck && s.w > 0) m = Math.max(m, s.vcg); return Math.max(QT98 + 9, l2w98(60, Math.max(m, HULL.D + 8) + 4.6, 0).y); }
 function plan119(K, T) { /* susun gerakan satu siklus */
@@ -14208,11 +14243,13 @@ function pin150() { const nv = document.getElementById('nv113'); if (!nv || docu
 <script>
 /* ====== v151: ship crane sesuai GA — silinder hidrolik (luffing) dari rumah crane ke bawah boom, kawat hoist dari puli puncak menara ke kepala boom ====== */
 function rig151(c) { const T = V3.THREE; if (!T || !c || !c.hg || !c.pv || !c.bk) return; const P = c.hg.parent; if (!P) return;
-  if (!c.cy151) { const C = crMats(T); c.cy151 = []; for (let k = 0; k < 2; k++) { const b = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 1, 14), C.w), r = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1, 10), C.steel); b.userData.lay = r.userData.lay = 'crane'; P.add(b); P.add(r); c.cy151.push([b, r]); } }
+  if (!c.cy151) { const C = crMats(T); c.cy151 = []; for (let k = 0; k < 2; k++) { const b = new T.Mesh(new T.CylinderGeometry(0.19, 0.19, 1, 14), C.cr), r = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1, 10), C.steel); b.userData.lay = r.userData.lay = 'crane'; P.add(b); P.add(r); c.cy151.push([b, r]); } }
   c.hg.updateMatrix(); c.pv.updateMatrix(); const L = c.bk.userData.len || 25, H = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(c.hg.matrix), B = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(c.pv.matrix);
-  [-0.45, 0.45].forEach((z, k) => { const a = H(1.3, 0.75, z), e = B(6.4, -0.9, z), d = e.clone().sub(a), Ld = d.length(), bl = Math.min(4.3, Ld * 0.6), m = a.clone().addScaledVector(d.normalize(), bl);
+  /* v166: dua silinder di sisi luar kabin (GA & foto), dari dasar rumah crane ke bawah 'lutut' boom */
+  [-1.2, 1.2].forEach((z, k) => { const a = H(1.03, 0.45, z), e = B(5.06, -0.66, z), d = e.clone().sub(a).normalize(), m = a.clone().addScaledVector(d, 4.0);
     crLink(T, c.cy151[k][0], a, m); crLink(T, c.cy151[k][1], m.clone().addScaledVector(d, -0.3), e); c.cy151[k][0].visible = c.cy151[k][1].visible = c.hg.visible !== false; });
-  [[c.s1, -0.15], [c.s2, 0.15]].forEach(([m, z]) => { if (m) { crLink(T, m, H(0.15, 6.1, z), B(L + 0.3, 0.72, z)); m.visible = true; } }); }
+  [[c.s1, -0.24], [c.s2, 0.24]].forEach(([m, z]) => { if (m) { crLink(T, m, H(-0.58, 4.86, z), B(L + CR.tip, CR.sh + 0.45, z)); m.visible = true; } });
+  if (c.hk) { const az = -c.hg.rotation.y, t = crTip166(c.ph || 0); c.hk.position.set(c.cx + t.r * Math.cos(az), t.y, t.r * Math.sin(az)); c.hk.rotation.y = -az; c.hk.userData.len(Math.max(2.5, t.y - HULL.D - 21)); /* boom naik: kait tetap di sekitar D+20, wire mendekati kabin operator */ } }
 function rigAll151() { try { if (V3.cr) for (const c of V3.cr) rig151(c); } catch (e) { console.warn('v151 rig', e); } }
 { const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); rigAll151(); }; }
 if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) { const r = _p.apply(this, arguments); try { if (K && K.c) rig151(K.c); } catch (e) {} return r; }; }
