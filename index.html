@@ -6655,7 +6655,7 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'lbMo
    (Fr 16 pada sumbu model = 44 cm di belakang Bay 33, sesuai celah 40-60 cm; di GA dinding ini di Fr 15 dan Bay 33 ikut 0,6 m lebih ke belakang), xq = xf - 1 (acuan tepi depan poop deck) */
 const GEO97 = { D: () => HULL.D, h: 2.8, xa: 1.8, xe: -0.7, xf: 9.8, xq: 8.8 };
 /* ====== v165: deck luar belakang sesuai video Mas Eson (gambar diam) & GA Officer's deck II ======
-   sekoci freefall bersudut (GA profil), dewi-dewi krem, lantai akses sekoci di antara deck Officer I & II, provision crane, tangga tegak, tempat sampah, incinerator.
+   sekoci freefall bersudut (GA profil), dewi-dewi krem, lantai akses sekoci di antara deck Officer I & II, provision crane, tangga tegak, tempat sampah, dua incinerator.
    D = lantai poop deck di grup ini (seluruh grup dinaikkan POOP105 kemudian). */
 var SK165 = { x: -3.7, y: 6.7, z: -4.6, th: 0.6, py: 7.5 }; /* pusat sekoci & tinggi lantai akses dari poop deck */
 function buritan165(THREE, o) {
@@ -6721,9 +6721,15 @@ function buritan165(THREE, o) {
   /* --- tempat sampah berjajar di railing belakang boat deck (video): hitam, merah, kuning, hijau --- */
   [[0x23272b, -2.25], [0xB8392A, -1.6], [0xE0AE1E, -0.95], [0x1F3A2A, -0.3]].forEach(([c, z]) => { const m = M(c, 0.5), g = new THREE.BoxGeometry(0.56, 0.86, 0.5), p = g.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) < 0) { p.setX(k, p.getX(k) * 0.78); p.setZ(k, p.getZ(k) * 0.8); } g.computeVertexNormals();
     const b = new THREE.Mesh(g, m); b.position.set(-2.48, yB + 0.5, z); A.add(b); const l = box(A, 0.64, 0.07, 0.56, -2.48, yB + 0.96, z, m); l.rotation.z = 0.08; box(A, 0.4, 0.04, 0.36, -2.48, yB + 1.01, z, m).rotation.z = 0.08; rod(A, V(-2.8, yB + 0.95, z - 0.24), V(-2.8, yB + 0.95, z + 0.24), 0.02, m); for (const e of [-0.2, 0.2]) cyl(A, 0.1, 0.1, 0.05, -2.7, yB + 0.1, z + e, dark, 'z'); });
-  /* --- incinerator portable (kotak putih berlabel merah) & kotak putih kembarnya dekat transom poop deck --- */
-  for (const [z, inc] of [[1.75, 1], [-1.75, 0]]) { const x = -4.35; box(A, 0.62, 1.0, 0.62, x, D + 0.56, z, white); box(A, 0.7, 0.06, 0.7, x, D + 1.09, z, white); box(A, 0.3, 0.2, 0.3, x - 0.05, D + 1.2, z, M(0xC9CED0)); cyl(A, 0.05, 0.05, 0.3, x - 0.05, D + 1.4, z, M(0x9aa1a6)); box(A, 0.55, 0.03, 0.12, x - 0.05, D + 1.56, z, white); box(A, 0.03, 0.5, 0.42, x + 0.32, D + 0.45, z, M(0xDDE1E0)); box(A, 0.03, 0.05, 0.16, x + 0.345, D + 0.5, z + 0.1, dark);
-    if (inc) { const tp = textPlane(THREE, [['INCINERATOR', 0.75]], 0.56, 0.16, '#ffffff'); box(A, 0.012, 0.18, 0.58, x + 0.32, D + 0.86, z, red); tp.position.set(x + 0.332, D + 0.86, z); tp.rotation.y = Math.PI / 2; A.add(tp); } }
+  /* --- v170: dua incinerator portable (tempat pembakaran sampah) cat aluminium di dinding buritan, kiri & kanan (Mas Eson): badan kotak berkaki, pintu bakar atas, pintu abu bawah, cerobong pendek bertopi pelat --- */
+  { const al = M(0xA3ABB0, 0.32, { metalness: 0.3 }), al2 = M(0x868F95, 0.36, { metalness: 0.3 }), so = M(0x3b3f42, 0.8), tpl = textPlane(THREE, [['INCINERATOR', 0.75]], 0.46, 0.12, '#B3261E');
+    for (const z of [1.75, -1.75]) { const x = -4.45, f = x + 0.31; for (const dx of [-0.25, 0.25]) for (const dz of [-0.25, 0.25]) box(A, 0.05, 0.12, 0.05, x + dx, D + 0.06, z + dz, al2);
+      box(A, 0.6, 0.96, 0.6, x, D + 0.6, z, al); box(A, 0.66, 0.05, 0.66, x, D + 1.1, z, al2); box(A, 0.63, 0.03, 0.63, x, D + 0.56, z, al2); /* rangka tutup & lis tengah */
+      box(A, 0.025, 0.4, 0.46, f, D + 0.83, z, al2); box(A, 0.025, 0.26, 0.46, f, D + 0.35, z, al2); /* pintu bakar & pintu abu */
+      for (const [yy, hh] of [[0.83, 0.13], [0.35, 0.08]]) { for (const e of [-1, 1]) cyl(A, 0.018, 0.018, 0.07, f + 0.015, D + yy + e * hh, z - 0.24, so); box(A, 0.04, 0.03, 0.14, f + 0.03, D + yy, z + 0.14, so); }
+      for (let k = 0; k < 4; k++) box(A, 0.006, 0.014, 0.24, f + 0.014, D + 0.28 + k * 0.035, z, so); /* kisi udara */
+      cyl(A, 0.1, 0.1, 0.42, x - 0.08, D + 1.32, z, al2); cyl(A, 0.103, 0.103, 0.06, x - 0.08, D + 1.5, z, so); for (const e of [-0.07, 0.07]) rod(A, V(x - 0.08, D + 1.5, z + e), V(x - 0.08, D + 1.62, z + e), 0.01, al2); box(A, 0.34, 0.02, 0.34, x - 0.08, D + 1.63, z, al);
+      const t = tpl.clone(); t.position.set(f + 0.016, D + 0.95, z); t.rotation.y = Math.PI / 2; A.add(t); } }
 }
 /* penggabung kotak menjadi satu geometri (pagar, tangga: ringan untuk HP) */
 function boxMerge(THREE) {
