@@ -12373,7 +12373,9 @@ try { const v = S.ui && S.ui.v3 && S.ui.v3.s121; if (v) Object.assign(S121, v); 
 /* ===== v122: ruang palka 3D. Lubang palka dibuka pada pelat main deck, lalu di dalamnya dibuat dinding dalam dan lantai tank top ===== */
 const C122 = { wall: 0x9EA4A8, rib: 0x7D8489, top: 0x6B7176, guide: 0x3E4449 };
 /* v125: sumur got & manhole (posisi dari permintaan Mas Eson, nomor row sesuai cell Bayplan) */
-const WELL125 = { '1': { bay: 3, r: [[2, 'L'], [3, 'R']], mir: 1 }, '2-B': { bay: 13, r: [[3, 'R'], [4, 'L']] }, '3-B': { bay: 23, r: [[3, 'R'], [4, 'L']] }, '4': { bay: 27, r: [[3, 'R'], [4, 'L']] } };
+/* v192 (Mas Eson): sumur got di ujung paling belakang palka, di dasar lantai. Letak menurut kotak "bilge well on holds" di gambar Bilge & Ballast System:
+   Palka 4 Fr 36 (4,8 m dari garis tengah), Palka 3 Fr 60 & Palka 2 Fr 101 (7,86 m), Palka 1 Fr 145-147 (1,9 m). x = pusat sumur di model, z = jarak kiri/kanan. */
+const WELL125 = { '1': { bay: 3, x: 100.66, z: 1.9 }, '2-B': { bay: 13, x: 70.49, z: 7.86 }, '3-B': { bay: 23, x: 41.79, z: 7.86 }, '4': { bay: 29, x: 25.2, z: 4.8 } };
 const MH125 = { '1': [[3, 'aft', 1]], '2-B': [[13, 'aft', 1]], '2-A': [[7, 'fwd', 2]], '3-B': [[23, 'aft', 1]], '3-A': [[17, 'fwd', 2]], '4': [[27, 'fwd', 2]] };
 function txt125(t, w, h, o) { o = o || {}; const c = document.createElement('canvas'); c.width = Math.round(512 * w / h) > 1024 ? 1024 : Math.round(512 * w / h); c.height = Math.round(c.width * h / w); const g = c.getContext('2d');
   if (o.bg) { g.fillStyle = o.bg; const r = c.height * 0.3; g.beginPath(); g.roundRect ? g.roundRect(2, 2, c.width - 4, c.height - 4, r) : g.rect(2, 2, c.width - 4, c.height - 4); g.fill(); }
@@ -12456,9 +12458,7 @@ function hold122() {
       const xs = Object.values(r.bays).sort((a, b) => b.x - a.x)[0]; lb.position.set(xs.x + HLc - 0.55, xs.y + 0.02, z); G.add(lb); }
     /* v125: sumur got (2 per palka, simetris) dan lubang pintu akses (manhole) */
     const num = k => parseInt(String(k).replace(/\D/g, ''), 10) || 0, rowN = n => Object.keys(rows).find(k => num(k) === n && /[1-9]/.test(k));
-    const W1 = WELL125[h.k]; if (W1) { const ps = []; for (const [rn, sd] of W1.r) { const rk = rowN(rn), r = rk && rows[rk], q = r && r.bays[W1.bay]; if (!q) continue;
-        ps.push({ x: q.x - HLc + 0.35, z: r.tcg + (sd === 'R' ? 1 : -1) * (HWc - 0.35), y: q.y }); }
-      if (ps.length === 2) { const zz = W1.mir ? Math.abs(ps[0].z) : (Math.abs(ps[0].z) + Math.abs(ps[1].z)) / 2; ps[0].z = Math.sign(ps[0].z) * zz; ps[1].z = -Math.sign(ps[0].z) * zz; for (const p of ps) { const rr = Object.values(rows).find(r => Math.abs(r.tcg - p.z) <= HWc + 0.05 && r.bays[W1.bay]); if (rr) p.y = rr.bays[W1.bay].y; } } /* atas sumur rata lantai tier terbawah di posisinya */
+    const W1 = WELL125[h.k]; if (W1) { const ps = [1, -1].map(sd => { const r = Object.values(rows).find(r => Math.abs(r.tcg - sd * W1.z) <= HWc + 0.05 && r.bays[W1.bay]); return { x: Math.max(h.a + 0.35, W1.x), z: sd * W1.z, y: r ? r.bays[W1.bay].y : yb }; });
       for (const p of ps) { well125(THREE, G, p); (V3.h128[h.k] = V3.h128[h.k] || { w: [], m: [] }).w.push(p); } }
     for (const [bay, wall, rn] of (MH125[h.k] || [])) { const rk = rowN(rn), r = rk && rows[rk]; if (!r) continue; const q = r.bays[bay] || Object.values(r.bays)[0];
       manhole125(THREE, G, wall === 'aft' ? h.a + 0.06 : h.b - 0.06, wall === 'aft' ? 1 : -1, q.y, r.tcg); (V3.h128[h.k] = V3.h128[h.k] || { w: [], m: [] }).m.push({ x: wall === 'aft' ? h.a + 0.5 : h.b - 0.5, y: q.y, z: r.tcg, sx: wall === 'aft' ? 1 : -1 }); }
@@ -12946,7 +12946,7 @@ function XA97() { return typeof GEO97 === 'object' ? GEO97.xa : -0.8; }
       for (const c of hold) if (!c.K.has) els.bg.push(wire(secH, c, yH(c), c.K.gh ? 2.59 : hC[c.lv + 1] - hC[c.lv], !!c.K.gh));
       // got palka & manhole + tangga (dari data InHold 3D)
       const palk = typeof PALKA104 !== 'undefined' ? null : null; void palk;
-      try { for (const [pk, w] of Object.entries(typeof WELL125 !== 'undefined' ? WELL125 : {})) { if (ev || +w.bay !== +num) continue; for (const [rw, sd] of w.r) { const c = rowsH.get([...rowsH.keys()].find(n => +rowNo(rowsH.get(n).row) === rw)); if (!c) continue; const z = c.tcg + (sd === 'L' ? -.75 : .75), a = P(secH, z - .3, yH(c) + .02, .3), b = P(secH, z + .3, yH(c) + .02, .9);
+      try { for (const [pk, w] of Object.entries(typeof WELL125 !== 'undefined' ? WELL125 : {})) { if (ev || +w.bay !== +num) continue; for (const sd of ['L', 'R']) { const z = (sd === 'L' ? -1 : 1) * w.z, c = [...rowsH.values()].find(n => Math.abs(n.tcg - z) <= 1.27); if (!c) continue; const rw = +rowNo(c.row), a = P(secH, z - .3, yH(c) + .02, .3), b = P(secH, z + .3, yH(c) + .02, .9);
           els.mid.push(`<rect x="${Math.min(a[0], b[0]).toFixed(1)}" y="${Math.min(a[1], b[1]).toFixed(1)}" width="${Math.abs(b[0] - a[0]).toFixed(1)}" height="${Math.max(1.6, Math.abs(b[1] - a[1])).toFixed(1)}" style="fill:#1B1F22;stroke:#F28C28;stroke-width:.6"/>`); els.ann.push(txt((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 1.5, 'GOT', 'font-size="5" font-weight="800" text-anchor="middle" style="fill:#B85C00"')); info.eq.push('Got palka row ' + String(rw).padStart(2, '0') + (sd === 'L' ? ' kiri' : ' kanan') + ' belakang'); } } } catch (e) {}
       try { for (const arr of Object.values(typeof MH125 !== 'undefined' ? MH125 : {})) for (const [bb, end, rw] of arr) { if (ev || +bb !== +num) continue; const c = rowsH.get([...rowsH.keys()].find(n => +rowNo(rowsH.get(n).row) === rw)); if (!c) continue; const dd = end === 'aft' ? .05 : L - .05, z = c.tcg + (c.tcg >= 0 ? .55 : -.55);
           (end === 'aft' ? els.ann : els.mid).push(lad(secH, z, dd, 0, hTop + .2, '') + txt(P(secH, z, hTop + .2, dd)[0], P(secH, z, hTop + .2, dd)[1] - 2, 'MANHOLE', 'font-size="5.2" font-weight="800" text-anchor="middle" style="fill:#7A5A00"'));
@@ -13811,8 +13811,8 @@ function dalam147(THREE, g) {
         pipe(wing ? [V(x, yB, sd * 0.35), V(x, yB, zt), V(x, tt + 0.7, zt)] : [V(x, yB, sd * 0.35), V(x, 0.25, zt)], P.balBr / 2, mBal);
         const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.12, 12), mBal); bm.position.set(x, wing ? tt + 0.7 : 0.19, zt); A.add(bm); } } catch (e) { console.warn('v147 ballast', e); }
     /* got bilga tiap palka (ujung belakang palka, kiri-kanan) */
-    try { for (const p of PALKA104) { const sl = R.cargo.slots.filter(s => !s.deck && (parseInt(String(s.bay).replace(/\D/g, ''), 10) === p.a)); if (!sl.length) continue; const x = Math.min(...sl.map(s => s.lcg)) - 3.0;
-        for (const sd of [1, -1]) { const z = sd * (hw(x, tt + 0.2) - 0.6); pipe([V(x, yL, 0), V(x, yL, z * 0.5), V(x, tt + 0.05, z)], P.bilBr / 2, mBil); box(x - 0.4, x + 0.4, tt - 0.5, tt, z - 0.4, z + 0.4, T(0x333333, 0.5)); } } } catch (e) {} }
+    try { for (const k in WELL125) { const { x, z: zw } = WELL125[k], y = k === '1' ? 3.28 : 1.29; /* v192: pipa hisap berujung di sumur got yang sama dengan InHold */
+        for (const sd of [1, -1]) { const z = sd * zw; pipe([V(x, yL, 0), V(x, yL, z), V(x, y - 0.5, z)], P.bilBr / 2, mBil); box(x - 0.3, x + 0.3, y - 0.6, y, z - 0.3, z + 0.3, T(0x333333, 0.5)); } } } catch (e) {} }
   AREA = null;
   /* ---- pipa sounding tiap tangki + manhole tank top ---- */
   try { const mh = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5 }), rim = M(0xd9a400);
@@ -15178,7 +15178,7 @@ var VOID191 = {
   /* manhole di void: [nomor sisi kanan, x]; sisi kiri = nomor + 1 */
   V: [[24, 25.6], [24, 35.4], [22, 43.0], [22, 52.2], [20, 54.6], [20, 65.2], [18, 71.4], [16, 84.0], [14, 103.3]],
   /* manhole di dalam palka: [nomor kanan, x, z, perkiraan]; tinggi mengikuti lantai palka model di titik itu */
-  P: [[12, 25.35, 3.54], [12, 34.65, 5.45], [10, 43.0, 3.54], [10, 51.6, 7.8], [8, 55.65, 3.5], [8, 64.4, 7.8], [6, 71.8, 6.7], [6, 80.2, 3.58], [4, 83.7, 5.45], [4, 92.95, 2.94], [2, 101.4, 1.25, 1], [2, 104.2, 1.25, 1],
+  P: [[12, 25.35, 3.54], [12, 34.65, 5.45], [10, 43.0, 3.54], [10, 51.6, 7.8], [8, 55.65, 3.5], [8, 64.4, 7.8], [6, 71.8, 6.7], [6, 80.2, 3.58], [4, 83.7, 5.45], [4, 92.95, 2.94], [2, 102.3, 1.25, 1], [2, 104.3, 1.25, 1],
     ['6S', 32.0, 7.6, 1], ['6S', 28.0, 7.6, 1], [18, 78.6, 7.6, 1], [16, 91.4, 5.1, 1], [14, 103.4, 3.7, 1]],
   L: { lorong: [], palka: [] },
   nama(no) { if (typeof no === 'string') return 'FO TANK No.6 ' + no[1]; const sd = no % 2 ? 'P' : 'S', g = Math.floor(no / 2); return (no < 14 ? 'DB WBT' : no < 26 ? 'SWBT' : no < 28 ? 'CWBT' : 'MFO TANK') + ' No.' + no + ' (' + (no < 14 ? g : no < 26 ? g - 6 : no < 28 ? 1 : g - 13) + sd + ')'; },
