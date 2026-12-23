@@ -558,7 +558,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
       <button class="btn" data-cam="iso">Isometrik</button><button class="btn" data-cam="side">Membujur</button><button class="btn" data-cam="aft">Melintang (dari buritan)</button><button class="btn" data-cam="top">Atas</button>
     </div>
     <div class="row v3row"><span class="v3cap">Tampilkan</span>
-      <button class="btn" id="tgHull" data-lay="lambung" aria-pressed="true">Lambung</button><button class="btn" id="tgCut" aria-pressed="true">Potongan lambung</button><button class="btn" data-lay="nama" aria-pressed="true">Nama kapal &amp; IMO</button><button class="btn" data-lay="baling" aria-pressed="true">Propeller &amp; kemudi</button><button class="btn" data-lay="jangkar" aria-pressed="true">Jangkar</button><button class="btn" data-lay="rail" aria-pressed="true">Railing</button><button class="btn" data-lay="hatch" aria-pressed="true" title="Ponton penutup palka (hatch cover)">Tutup palka (hatch cover)</button><button class="btn" data-lay="gangway" aria-pressed="true">Gangway</button>
+      <button class="btn" id="tgHull" data-lay="lambung" aria-pressed="true">Lambung</button><button class="btn" data-lay="anode" aria-pressed="true" title="Zink anode (pelindung karat) di lambung bawah air, kemudi, sea chest dan bow thruster. Ikut tersembunyi bila Lambung dimatikan">Zink anode</button><button class="btn" id="tgCut" aria-pressed="true">Potongan lambung</button><button class="btn" data-lay="nama" aria-pressed="true">Nama kapal &amp; IMO</button><button class="btn" data-lay="baling" aria-pressed="true">Propeller &amp; kemudi</button><button class="btn" data-lay="jangkar" aria-pressed="true">Jangkar</button><button class="btn" data-lay="rail" aria-pressed="true">Railing</button><button class="btn" data-lay="hatch" aria-pressed="true" title="Ponton penutup palka (hatch cover)">Tutup palka (hatch cover)</button><button class="btn" data-lay="gangway" aria-pressed="true">Gangway</button>
       <button class="btn" id="tgAkom" data-lay="akom" aria-pressed="true">Akomodasi</button><button class="btn" data-lay="sekoci" aria-pressed="true">Lifeboat freefall</button><button class="btn" data-lay="prov" aria-pressed="true">Provision crane &amp; rescue boat</button><button class="btn" id="tgCrane" data-lay="crane" aria-pressed="true">Ship crane</button><button class="btn" id="tgSea" data-lay="air" aria-pressed="true">Air laut</button>
       <button class="btn" id="tgTank" aria-pressed="true">Tangki</button><button class="btn" id="tgLine" aria-pressed="true">Garis tangki</button><button class="btn" id="tgFill" aria-pressed="true">Isi tangki</button><button class="btn" id="tgLab" aria-pressed="true">Label tangki</button>
       <button class="btn" id="tgCont" aria-pressed="true">Kontainer</button><button class="btn" id="tgPort" aria-pressed="true">Label Port Destinasi</button><button class="btn" id="tgExag" aria-pressed="false">Kemiringan ×5</button>
@@ -11033,7 +11033,7 @@ var CAT114 = [
     { k: 'arah', t: 'Arah pandang', q: ['[data-cam]'] },
     { k: 'warna', t: 'Warna & skala', q: ['#colorMode', '#tgExag'] } ] },
   { k: 'kons', t: '🚢 Konstruksi kapal', g: [
-    { k: 'lamb', t: 'Lambung & marking', q: ['[data-lay=lambung]', '#tgCut', '[data-lay=nama]', '[data-lay=dmark]', '[data-lay=plim]', '[data-lay=draft]', '[data-lay=dline]'] },
+    { k: 'lamb', t: 'Lambung & marking', q: ['[data-lay=lambung]', '[data-lay=anode]', '#tgCut', '[data-lay=nama]', '[data-lay=dmark]', '[data-lay=plim]', '[data-lay=draft]', '[data-lay=dline]'] },
     { k: 'akom', t: 'Akomodasi & keselamatan', q: ['[data-lay=akom]', '[data-lay=sekoci]', '[data-lay=prov]'] },
     { k: 'geladak', t: 'Geladak & palka', q: ['#pal130', '[data-lay=hatch]', '[data-lay=coam]', '[data-lay=inhold]', '#pon104', '[data-lay=lashing]', '[data-lay=genset]', '[data-lay=gangway]', '[data-lay=rail]'] },
     { k: 'crane', t: 'Ship crane', q: ['[data-lay=crane]', '[data-lay=restb]', '#bm114'] },
@@ -14100,5 +14100,60 @@ if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) 
   try { const o = $('#rkSet'); if (o) { const nx = o.nextSibling, pr = o.parentNode; o.remove(); rkBuildSet(); const c = $('#rkSet'); if (c && c.nextSibling !== nx) pr.insertBefore(c, nx); } } catch (e) { console.warn('v153 setelan', e); }
   try { renderAlarms(); } catch (e) { console.warn('v153', e); }
 })();
+</script>
+<script>
+/* ====== v159: zink anode sesuai gambar "Anode Plan" (Connection of anode to ship): 72 x 10 kg sisi lambung, 6 x 8 kg kemudi, 12 x 8 kg sea chest belakang, 1 x 8 kg sea chest depan (kanan saja), 8 x 8 kg terowongan bow thruster.
+   Lapisan 'anode' (kelompok Lambung & marking); ikut tersembunyi bila Lambung dimatikan, yang di kemudi juga bila Propeller & kemudi dimatikan ====== */
+var AN159 = {
+  /* [frame, tinggi dari lunas (m), kemiringan baris]; per sisi, dibaca dari gambar skala 1:200 */
+  sisi: [[10, 5.7, 0], [15, 5.24, -0.13], [20, 4.77, -0.13], [25, 4.33, -0.13], [30, 3.87, -0.13],
+    [10, 3.4, 0], [15, 2.92, -0.13], [20, 2.44, -0.13], [25, 2.04, -0.13], [30, 1.48, -0.13], [10, 1.36, 0],
+    [35, 3.38, -0.13], /* perkiraan: tidak terlihat di gambar (tertutup garis petunjuk sea chest); melengkapi 36 per sisi */
+    [40, 2.89, -0.13], [45, 2.4, -0.13], [50, 1.9, -0.13], [55, 1.42, -0.13],
+    ...[60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110].map(f => [f, 0.95, 0]), /* sepanjang bilge keel */
+    [115, 1.39, 0], [120, 1.55, 0], [125, 1.7, 0], [130, 1.86, 0], [135, 1.99, 0], [140, 2.1, 0], [145, 2.24, 0], [150, 2.43, 0], [155, 2.62, 0]],
+  kemudi: [[-1.6, 5.7], [-1.6, 3.7], [-0.87, 1.75]], /* [x, tinggi] */
+  chest: [{ x: 22.65, y: 1.65, w: 0.84, h: 1.9, n: 3, sd: [1, -1] }, { x: 23.55, y: 1.65, w: 0.84, h: 1.9, n: 3, sd: [1, -1] }, { f: 160.6, y: 0.95, w: 0.84, h: 0.8, n: 1, sd: [1] }],
+  bow: { f: 162.6, y: 2.0, r: 0.83 }
+};
+function anode159(THREE, g, hullGeo) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), hm = new THREE.Mesh(hullGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster();
+  /* titik di kulit lambung + arah tegak lurus pelat; di bawah garis lunas model (buritan) dinaikkan sampai menyentuh pelat */
+  const skin = (x, y, sd) => { for (let k = 0; k < 40; k++) { const yy = y + k * 0.1; rc.set(V(x, yy, sd * 40), V(0, 0, -sd)); const h = rc.intersectObject(hm)[0];
+      if (h && h.point.z * sd > 0.05) { const n = h.face.normal.clone(); if (n.z * sd < 0) n.negate(); return { p: h.point, n }; } }
+    return { p: V(x, y, sd * hullSecHW(x, y)), n: V(0, 0, sd) }; };
+  const mat = (s, sl, up) => { const n = s.n, t = V(1, sl || 0, 0); if (up) t.set(up[0], up[1], 0); t.addScaledVector(n, -t.dot(n)).normalize(); const b = new THREE.Vector3().crossVectors(n, t); return new THREE.Matrix4().makeBasis(t, b, n).setPosition(s.p); };
+  const G = new THREE.Group(), RD = new THREE.Group(); G.userData.lay = RD.userData.lay = 'anode'; RD.userData.rud159 = true; g.add(G); g.add(RD);
+  const zn = new THREE.MeshStandardMaterial({ color: 0xD3D8DB, roughness: 0.5, metalness: 0.25 }), st = new THREE.MeshStandardMaterial({ color: 0x6b7278, roughness: 0.6, metalness: 0.3 }), dk = new THREE.MeshStandardMaterial({ color: 0x14181c, roughness: 0.9, side: THREE.DoubleSide }), gr = new THREE.MeshStandardMaterial({ color: 0x5a3a33, roughness: 0.8 });
+  /* badan anode berujung bulat + pad las 70 x 60 x 10 mm di kedua ujung (detail gambar) */
+  const body = (L, W, T) => { const s = new THREE.Shape(), r = W / 2, a = L / 2 - r; s.moveTo(-a, -r); s.lineTo(a, -r); s.absarc(a, 0, r, -Math.PI / 2, Math.PI / 2, false); s.lineTo(-a, r); s.absarc(-a, 0, r, Math.PI / 2, Math.PI * 1.5, false); return new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 6 }); };
+  const inst = (P, L, W, T, ms) => { const a = new THREE.InstancedMesh(body(L, W, T), zn, ms.length), pd = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.06, 0.02), st, ms.length * 2);
+    ms.forEach((m, i) => { a.setMatrixAt(i, m); [-1, 1].forEach((e, j) => pd.setMatrixAt(i * 2 + j, m.clone().multiply(new THREE.Matrix4().makeTranslation(e * (L / 2 + 0.035), 0, 0.01)))); }); a.frustumCulled = pd.frustumCulled = false; P.add(a); P.add(pd); };
+  const s10 = [], s8 = [], rd = [], bars = [];
+  for (const sd of [1, -1]) {
+    for (const [f, y, k] of AN159.sisi) s10.push(mat(skin(frX(f), y, sd), k));
+    for (const [x, y] of AN159.kemudi) rd.push(mat({ p: V(x, y, sd * 0.37), n: V(0, 0, sd) }));
+  }
+  /* bidang gelap yang mengikuti kulit lambung (bukaan sea chest / terowongan) */
+  const patch = (fn, nu, nv, sd) => { const pos = [], idx = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [x, y] = fn(i / nu, j / nv), s = skin(x, y, sd), p = s.p.addScaledVector(s.n, 0.06); pos.push(p.x, p.y, p.z); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); G.add(new THREE.Mesh(q, dk)); };
+  for (const c of AN159.chest) for (const sd of c.sd) { const x = c.f ? frX(c.f) : c.x, y0 = c.y - c.h / 2;
+    patch((u, v) => [x + (u - 0.5) * c.w, y0 + v * c.h], 3, 10, sd);
+    for (let y = y0; y <= y0 + c.h + 0.01; y += c.h / Math.round(c.h / 0.19)) { const s = skin(x, y, sd); s.p.addScaledVector(s.n, 0.05); bars.push(mat(s)); }
+    for (let i = 0; i < c.n; i++) { const s = skin(x, y0 + c.h * (i + 0.5) / c.n, sd); s.p.addScaledVector(s.n, 0.08); s8.push(mat(s)); } }
+  { const B = AN159.bow, x = frX(B.f); for (const sd of [1, -1]) {
+      patch((u, v) => [x + Math.cos(v * 2 * Math.PI) * B.r * u, B.y + Math.sin(v * 2 * Math.PI) * B.r * u], 4, 28, sd);
+      const ring = []; for (let i = 0; i < 32; i++) { const a = i / 32 * 2 * Math.PI, s = skin(x + Math.cos(a) * B.r, B.y + Math.sin(a) * B.r, sd); ring.push(s.p.addScaledVector(s.n, 0.06)); }
+      G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 64, 0.045, 6, true), gr));
+      for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2, s = skin(x + Math.cos(a) * 0.6, B.y + Math.sin(a) * 0.6, sd); s.p.addScaledVector(s.n, 0.065); s8.push(mat(s, 0, [-Math.sin(a), Math.cos(a)])); } } }
+  inst(G, 0.7, 0.14, 0.07, s10); inst(G, 0.56, 0.13, 0.07, s8); inst(RD, 0.56, 0.13, 0.07, rd);
+  { const b = new THREE.InstancedMesh(new THREE.BoxGeometry(0.88, 0.04, 0.08), gr, bars.length); bars.forEach((m, i) => b.setMatrixAt(i, m)); b.frustumCulled = false; G.add(b); }
+  V3.anode159 = { sisi: s10.length, lain: s8.length, kemudi: rd.length };
+}
+{ const _bc = buildCranes; buildCranes = function (THREE, g) { _bc.apply(this, arguments); try { const h = g.children.find(o => o.isMesh && o.geometry && o.geometry.index && o.geometry.attributes.color); anode159(THREE, g, h.geometry); } catch (e) { console.warn('v159 anode', e); } }; }
+{ const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); if (!V3.inited) return; const L = V3.lay || {}, on = L.anode !== false && L.lambung !== false;
+  for (const o of V3.inner.children) if (o.userData.lay === 'anode') o.visible = on && !(o.userData.rud159 && L.baling === false); }; }
+if (V3.inited) console.warn('v159: 3D sudah dibuat sebelum anode dipasang');
 </script>
 </body></html>
