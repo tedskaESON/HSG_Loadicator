@@ -782,7 +782,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
         if (m === 'MANUAL') { const a = parseFloat((BM.az || [])[i]); const v = isFinite(a) ? a : (i ? 0 : 180); return nm(cv ? 360 - v : v); }
         return i === 0 ? nm(m === 'PARK_STBD' ? 180 - P0 : 180 + P0) : nm(m === 'PARK_PORT' ? 360 - P0 : P0); };
       bAz = [azE(0), azE(1)];
-      if (BM.on) { const md = BM.method === 'moment', a0 = BM.e0 == null ? 1.0 : +BM.e0, a1 = BM.e1 == null ? 2.0 : +BM.e1, Mc = BM.mom == null ? 175 : +BM.mom, g = Math.max(GM, 0.05);
+      if (BM.on) { const md = BM.method === 'moment', a0 = BM.e0 == null ? 1.0 : +BM.e0, a1 = BM.e1 == null || (!BM.e168 && +BM.e1 === 2) ? 1.2 : +BM.e1, /* v168: bawaan GoM 0,5-0,7 = 1,2 (Mas Eson); 2,0 lama dari berkas sebelum v168 ikut diganti, yang diketik sesudahnya dipakai */ Mc = BM.mom == null ? 175 : +BM.mom, g = Math.max(GM, 0.05);
         bE = md ? Math.atan(Mc / (dH * g)) / D2R : g >= 0.7 ? a0 * 0.7 / g : g >= 0.5 ? a1 : a1 * 0.5 / g; bE = Math.min(bE, 20);
         /* v166: sudut boom diukur dari garis tegak: 90 = mendatar (batas turun), 5 = hampir tegak (batas naik). Acuan Mas Eson (23 Des 2026): 1 crane 90 = 1,2 derajat, 5 = 0,3 derajat. Pengali k = p + (1 - p) (sin t - sin 5) / (1 - sin 5), p = r5 / r90, mengikuti jangkauan mendatar boom. Parkir = 1 */
         const q9 = +BM.r90 > 0 ? +BM.r90 : 1.2, q5 = BM.r5 == null || !isFinite(+BM.r5) ? 0.3 : +BM.r5, pr = Math.min(1, Math.max(0, q5 / q9)), s5 = Math.sin(5 * D2R), kEl = i => { if ((BM.m || [])[i] !== 'MANUAL') return 1; const e = parseFloat((BM.el || [])[i]); return pr + (1 - pr) * (Math.sin((isFinite(e) ? Math.min(90, Math.max(5, e)) : 90) * D2R) - s5) / (1 - s5); };
@@ -5619,7 +5619,7 @@ function applyBooms() {
 
 /* ====== v39: sudut arah boom ship crane (0-360° searah jarum jam, 0° = haluan), parkir boom, pengaruh list bergantung GoM ====== */
 function bmPk() { return Math.atan2(CR.Zs, CR.Lx) * 180 / Math.PI; }           /* sudut parkir diagonal dari garis tengah (≈18°) */
-function bmDef2() { return { on: true, deg: 1.2, pos: ['PORT', 'STBD'], m: ['PARK_PORT', 'PARK_STBD'], az: [180, 0], conv: 'cw', method: 'tabel', e0: 1.0, e1: 2.0, mom: 175, el: [90, 90], r90: 1.2, r5: 0.3 }; }
+function bmDef2() { return { on: true, deg: 1.2, pos: ['PORT', 'STBD'], m: ['PARK_PORT', 'PARK_STBD'], az: [180, 0], conv: 'cw', method: 'tabel', e0: 1.0, e1: 1.2, mom: 175, el: [90, 90], r90: 1.2, r5: 0.3 }; }
 function bmCfg() {
   const o = S.boom || {}, mig = !Array.isArray(o.m) || o.m.length < 2;
   const b = S.boom = Object.assign({}, bmDef2(), o);
@@ -5627,6 +5627,7 @@ function bmCfg() {
   if (!Array.isArray(b.az) || b.az.length < 2) b.az = [180, 0];
   if (!Array.isArray(b.pos) || b.pos.length < 2) b.pos = ['PORT', 'STBD'];
   if (!Array.isArray(b.el) || b.el.length < 2) b.el = [90, 90];
+  if (!b.e168) { if (+b.e1 === 2) b.e1 = 1.2; b.e168 = true; } /* v168: sama dengan LC.compute */
   return b;
 }
 /* v166: sudut naik-turun boom menurut Mas Eson, diukur dari garis tegak: 90 = mendatar/batas turun (parkir di rest boom, GA), 5 = batas naik. bmPh = sudut angkat dari mendatar (rad) untuk gambar 3D */
@@ -5686,7 +5687,7 @@ function bmBuild() {
     <div class="alg" style="margin-top:12px"><div class="alr"><span class="alc">Arah sudut</span><select class="cell" id="bmCv"><option value="cw">Searah jarum jam (0° = jam 12 haluan, 90° = jam 3 stbd, 270° = jam 9 port)</option><option value="ccw">Berlawanan jarum jam (90° = jam 9, 270° = jam 3)</option></select><span></span></div>
     <div class="alr"><span class="alc">Metode pengaruh list</span><select class="cell" id="bmMd"><option value="tabel">Aturan kapal (bertingkat menurut GoM)</option><option value="moment">Momen fisik (momen boom ÷ displacement × GoM)</option></select><span></span></div>
     <div class="alr" data-bm="tabel"><span class="alc">GoM ≥ 0,7 m: pengaruh 1 crane pada 90° (di GoM 0,7), turun sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmG0" inputmode="decimal"> °</span><span></span></div>
-    <div class="alr" data-bm="tabel"><span class="alc">GoM 0,5 sampai 0,7 m: pengaruh 1 crane pada 90°, di bawah 0,5 m naik sebanding 1/GoM</span><span class="alv"><input class="cell" id="bmG1" inputmode="decimal"> °</span><span></span></div>
+    <div class="alr" data-bm="tabel"><span class="alc">GoM 0,5 sampai 0,7 m: pengaruh 1 crane pada 90°, di bawah 0,5 m naik sebanding 1/GoM (bawaan 1,2°; sebelum v168: 2,0°)</span><span class="alv"><input class="cell" id="bmG1" inputmode="decimal"> °</span><span></span></div>
     <div class="alr"><span class="alc">Acuan list 1 crane, boom turun 90° (mendatar)</span><span class="alv"><input class="cell" id="bmR90" inputmode="decimal"> °</span><span></span></div>
     <div class="alr"><span class="alc">Acuan list 1 crane, boom naik 5° (hampir tegak)<small class="muted" id="bmRk" style="display:block"></small></span><span class="alv"><input class="cell" id="bmR5" inputmode="decimal"> °</span><span></span></div>
     <div class="alr" data-bm="moment"><span class="alc">Momen melintang 1 crane pada 90° (boom + crane house + hook)</span><span class="alv"><input class="cell" id="bmMo" inputmode="decimal"> t·m</span><span></span></div></div>
