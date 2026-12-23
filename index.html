@@ -13839,7 +13839,7 @@ function deck150(T, A, d, y, M) { /* v160: opsi ruang tambahan: door2 = pintu ke
   /* v154: sekat ruang tangga (GA): dinding melintang depan (pintu ke gang) & belakang (pintu kuning ke deck luar), pintu di ujung kanan lajur tangga */
   /* v155: engsel kedua pintu di sisi kanan, pintu ke gang coklat gelap (bdoor), sekat tegak di tengah tangga + di sisi yang bukan akses turun; sama untuk Deck 2 s/d deck anjungan (Deck 1: hanya kaki tangga) */
   { const tr = RM.find(r => r.k === 'trunk'), cs = RM.find(r => r.k === 'casing'), st = RM.find(r => r.k === 'stair'), W = (ax, c, a0, a1, n, a, k, fl) => { const s = { ax, c, a0, a1, n }; lines.push({ k: 'stair', ax, c, a0, a1 }); if (a != null) doorAt(s, a, k, fl); };
-    if (d.n === 'main') W('x', tr.x1, tr.z1, cs.z0, [-1, 0], DZ154, 'bdoor', 1);
+    if (d.n === 'main') { W('x', tr.x1, tr.z1, cs.z0, [-1, 0], DZ154, 'bdoor', 1); W('z', 0.2, tr.x0, (tr.x0 + tr.x1) / 2, [0, 1]); /* v162: tidak ada tangga turun lagi */ }
     else if (st) { const q = tr || st, zA = tr ? tr.z1 : st.z0, zR = d.n === 'poop' ? cs.z0 : 1.1; W('x', q.x1, zA, zR, [-1, 0], DZ154, 'bdoor', 1); W('x', q.x0, zA, zR, [-1, 0], DZ154, 'ydoor', 1);
       /* v157 (sketsa Mas Eson): dinding belakang akomodasi tepat di belakang tangga (x = q.x0), pintu kuning di situ, engsel kanan, ayun ke deck luar; sisi kanan mundur bentuk L di depan casing. Di belakang & sekeliling casing = deck luar (odk) */
       if (/boat|off2|capt/.test(d.n)) doorAt({ ax: 'x', c: q.x0, a0: tr.z0, a1: tr.z1, n: [-1, 0] }, -2.65, 'bludoor'); /* GA: pintu trunk dari deck luar */
@@ -13847,7 +13847,7 @@ function deck150(T, A, d, y, M) { /* v160: opsi ruang tambahan: door2 = pintu ke
       if (zR < cs.z0) W('z', zR, q.x0, q.x1, [0, 1]); if (d.n === 'bridge') { /* v160: dinding depan & samping anjungan: tegak 1 m lalu miring keluar; pintu geser sayap */ const b = BR158, th = Math.atan2(0.8, 1.6), len = 0.6 / Math.cos(th), k = 'w_cab'; W('x', q.x0, -b.zb, -5.05, [-1, 0]);
         mb(k).box(b.xb, y + 0.5, 0, 0.08, 1.0, 2 * b.zb); mb(k).add(G150.bx, b.xb + 0.15, y + 1.3, 0, 0.08, len, 2 * b.zb + 0.6, 0, -th);
         for (const sd of [1, -1]) { const s = { ax: 'z', c: sd * b.zb, n: [0, sd] }; doorAt(s, b.dx, 'ydoor'); for (const [a0, a1] of [[sd > 0 ? 4.2 : 1.8, b.dx - 0.45], [b.dx + 0.45, b.xb]]) { mb(k).box((a0 + a1) / 2, y + 0.5, s.c, a1 - a0, 1.0, 0.08); mb(k).add(G150.bx, (a0 + a1) / 2, y + 1.3, sd * (b.zb + 0.15), a1 - a0, len, 0.08, 0, 0, sd * th); } } }
-      const xm = (st.x0 + st.x1) / 2; W('z', st.z1, xm, q.x1, [0, 1]); sekat161(T, mb, xm, st.z0 + Math.min(0.85, (st.z1 - st.z0) * 0.32) + 0.08, st.z1 - 0.08, y - 1.4, y, y + Hh); /* v161 */ }
+      const xm = (st.x0 + st.x1) / 2; if (d.n === 'bridge') W('z', st.z1, xm, q.x1, [0, 1]); /* v162: sekat penutup hanya di Deck 1 & anjungan (tidak ada tangga naik lagi) */ if (d.n === 'bridge') sekat161(T, mb, xm, st.z0 + Math.min(0.85, (st.z1 - st.z0) * 0.32) + 0.08, st.z1 - 0.08, y - 1.4, y, y + Hh); /* v161 */ }
     if (d.n === 'poop') for (const [z, n] of [[-7.7, -1], [7.7, 1]]) W('z', z, 4.2, 5.4, [0, n], GX154, 'ydoor'); /* pintu kuning ujung kiri & kanan gang */ }
   /* ---- jendela di dinding luar ---- */
   const win = (r, s, a) => { if (gaps.some(g => g.ax === s.ax && Math.abs(g.c - s.c) < 0.13 && g.a1 > a - 0.35 && g.a0 < a + 0.35)) return; /* v154: tidak menimpa pintu */ gaps.push({ ax: s.ax, c: s.c, a0: a - 0.3, a1: a + 0.3, y0: 0.8, y1: 1.42 }); const [cx, cz] = P(s, a, 0), u = s.ax === 'x' ? [0, 1] : [1, 0], n = s.n;
@@ -13948,23 +13948,24 @@ function sekat161(T, mb, xm, zA, zB, yl, y0, y1) { const off = y => -0.13 * Math
   ex(zA + 0.06, zB - 0.06, 0.08, 'gpn'); ex(zA, zA + 0.08, 0.15, 'rblk'); ex(zB - 0.08, zB, 0.15, 'rblk');
   for (const sd of [1, -1]) { const x = xm + sd * 0.042; for (const t of [0.36, 0.68]) mb('gsm').box(x, (y0 + y1) / 2, zA + (zB - zA) * t, 0.004, y1 - y0 - 0.02, 0.012); const ym = yl + 1.05; for (const yy of [ym, ym - 2.8, ym + 2.8]) if (yy > y0 + 0.1 && yy < y1 - 0.1) mb('gpn').box(xm + sd * 0.048, yy, (zA + zB) / 2 + off(yy), 0.02, 0.06, zB - zA - 0.16); } }
 /* tangga zigzag di kotak TANGGA lantai atas (ytop) turun ke lantai bawah: lajur A (belakang) turun ke kiri kapal, bordes di sisi kiri, lajur B (depan) turun ke kanan kapal */
-function stair150(T, mb, r, ytop, mbR) { const x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1, yb = ytop - 2.8, xm = (x0 + x1) / 2, Ld = Math.min(0.85, (z1 - z0) * 0.32), zl = z0 + Ld, w = Math.min(0.95, (x1 - x0) / 2 - 0.12), n = 8;
+/* v162: mu = lajur atas (lantai ini turun ke bordes), mb = bordes + lajur bawah + sekat; lajur bawah juga ditampilkan di deck di bawahnya sebagai jalur NAIK */
+function stair150(T, mb, r, ytop, mu) { const x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1, yb = ytop - 2.8, xm = (x0 + x1) / 2, Ld = Math.min(0.85, (z1 - z0) * 0.32), zl = z0 + Ld, w = Math.min(0.95, (x1 - x0) / 2 - 0.12), n = 8;
   /* v161 (foto aktual): anak tangga & tanjakan hijau tua, tepi samping kuning, garis nosing putih, strip hitam-kuning di anak tangga pertama & bordes, sekat panel krem, pegangan pipa hitam tebal melengkung menerus */
-  const fl = (xa, xb, zTop, zBot, yT, yB2, xw) => { const dz = (zBot - zTop) / n, sg = Math.sign(dz), dd = Math.abs(dz), h = (yT - yB2) / n, ey = 0.12, xc = (xa + xb) / 2, wd = xb - xa;
+  const fl = (mb, xa, xb, zTop, zBot, yT, yB2, xw) => { const dz = (zBot - zTop) / n, sg = Math.sign(dz), dd = Math.abs(dz), h = (yT - yB2) / n, ey = 0.12, xc = (xa + xb) / 2, wd = xb - xa;
     for (let i = 0; i < n; i++) { const yy = yT - h * (i + 1), z = zTop + dz * (i + 0.5), zr = zTop + dz * i + sg * 0.01, last = i === n - 1; if (!last) { mb('gst').box(xc, yy, z, wd - 2 * ey, 0.03, dd + 0.02); for (const x of [xa + ey / 2, xb - ey / 2]) mb('gyl').box(x, yy, z, ey, 0.032, dd + 0.02); mb('gns').box(xc, yy + 0.017, z + dz * 0.44, wd - 2 * ey, 0.006, 0.02); }
       mb('gst').box(xc, yy + h / 2, zr, wd - 2 * ey, h, 0.02); for (const x of [xa + ey / 2, xb - ey / 2]) mb('gyl').box(x, yy + h / 2, zr, ey, h, 0.022);
       if (i && !last) mb('gyl').box(xw, yy + 0.06, z, 0.014, 0.09, dd + 0.02); if (i > 1) mb('gyl').box(xw, yy + h / 2 + 0.06, zr + sg * 0.03, 0.014, h + 0.09, 0.07); /* lis kuning di kaki sekat mengikuti anak tangga */
       if (i === n - 2) mb('haz').box(xc, yy + 0.02, z + dz * 0.3, wd - 2 * ey, 0.008, 0.07); }
     mb('haz').box(xc, yT + 0.035, zTop - sg * 0.06, wd - 0.04, 0.008, 0.08); }; /* tepi atas lajur */
   const xa0 = xm - 0.06 - w, xa1 = xm - 0.06, xb0 = xm + 0.06, xb1 = xm + 0.06 + w, V = (a, b, c) => new T.Vector3(a, b, c), yl = yb + 1.4;
-  fl(xa0, xa1, z1, zl, ytop, yl, xm - 0.05); fl(xb0, xb1, zl, z1, yl, yb, xm + 0.05);
+  fl(mu, xa0, xa1, z1, zl, ytop, yl, xm - 0.05); fl(mb, xb0, xb1, zl, z1, yl, yb, xm + 0.05);
+  mb('gst').box((xb0 + xb1) / 2, yb + 0.01, z1 - (z1 - zl) / n / 2, xb1 - xb0, 0.03, (z1 - zl) / n + 0.06); /* lantai di kaki lajur naik */
   mb('gst').box((xa0 + xb1) / 2, yl, (z0 + zl) / 2, xb1 - xa0, 0.05, zl - z0); mb('gyl').box((xa0 + xb1) / 2, yl + 0.03, z0 + 0.09, xb1 - xa0, 0.012, 0.1); for (const x of [xa0 + 0.05, xb1 - 0.05]) mb('gyl').box(x, yl + 0.03, (z0 + zl) / 2, 0.1, 0.012, zl - z0); /* bordes */
   sekat161(T, mb, xm, zl + 0.08, z1 - 0.08, yl, yb, ytop);
   /* pegangan batang hitam miring di dinding sekat, braket di kedua ujung */
-  for (const [sd, yT, yB2, zT, zB] of [[-1, ytop, yl, z1, zl], [1, yl, yb, zl, z1]]) { const at = t => V(xm + sd * 0.12, yT + (yB2 - yT) * t + 0.92, zT + (zB - zT) * t), A = at(0.24), B2 = at(0.78); mb('rblk').seg(A, B2, 0.04); for (const q of [A, B2]) { mb('rblk').seg(q, V(xm + sd * 0.04, q.y, q.z), 0.03); mb('rblk').box(xm + sd * 0.046, q.y, q.z, 0.012, 0.09, 0.07); } }
-  for (const [xs, yT, yB2, zT, zB] of [[xa0 - 0.03, ytop, yl, z1, zl], [xb1 + 0.03, yl, yb, zl, z1]]) { mb('rblk').seg(V(xs, yT + 0.85, zT + (zB - zT) * 0.1), V(xs, yB2 + 0.95, zB), 0.04); for (const t of [0.15, 0.55, 0.95]) { const z = zT + (zB - zT) * t, yy = yT + (yB2 - yT) * t + 0.9 - 0.05; mb('rblk').seg(V(xs, yy, z), V(xs + (xs < xm ? -0.05 : 0.05), yy, z), 0.025); } }
-  mb('rblk').seg(V(xa0 + 0.25, yl + 0.9, z0 + 0.07), V(xb1 - 0.25, yl + 0.9, z0 + 0.07), 0.04); /* pegangan dinding bordes */
-  /* pagar lubang tangga di lantai atas (sisi depan & kiri) */ mbR('rblk').seg(V(xb0, ytop + 1.0, z0), V(xb0, ytop + 1.0, z1 - 0.9), 0.045); mbR('rblk').seg(V(x0, ytop + 1.0, z0 + 0.05), V(x1, ytop + 1.0, z0 + 0.05), 0.045); }
+  for (const [sd, yT, yB2, zT, zB] of [[-1, ytop, yl, z1, zl], [1, yl, yb, zl, z1]]) { const m = sd < 0 ? mu : mb, at = t => V(xm + sd * 0.12, yT + (yB2 - yT) * t + 0.92, zT + (zB - zT) * t), A = at(0.24), B2 = at(0.78); m('rblk').seg(A, B2, 0.04); for (const q of [A, B2]) { m('rblk').seg(q, V(xm + sd * 0.04, q.y, q.z), 0.03); m('rblk').box(xm + sd * 0.046, q.y, q.z, 0.012, 0.09, 0.07); } }
+  for (const [xs, yT, yB2, zT, zB] of [[xa0 - 0.03, ytop, yl, z1, zl], [xb1 + 0.03, yl, yb, zl, z1]]) { const m = xs < xm ? mu : mb; m('rblk').seg(V(xs, yT + 0.85, zT + (zB - zT) * 0.1), V(xs, yB2 + 0.95, zB), 0.04); for (const t of [0.15, 0.55, 0.95]) { const z = zT + (zB - zT) * t, yy = yT + (yB2 - yT) * t + 0.9 - 0.05; m('rblk').seg(V(xs, yy, z), V(xs + (xs < xm ? -0.05 : 0.05), yy, z), 0.025); } }
+  mb('rblk').seg(V(xa0 + 0.25, yl + 0.9, z0 + 0.07), V(xb1 - 0.25, yl + 0.9, z0 + 0.07), 0.04); /* pegangan dinding bordes */ }
 /* lantai dengan lubang (trunk, casing, tangga) */
 function slab150(T, pts, holes, y, mat) { const sh = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); /* v160: pts = garis batas lantai */
   for (const h of holes) { const p = new T.Path(); p.moveTo(h.x0 + 0.03, h.z0 + 0.03); p.lineTo(h.x0 + 0.03, h.z1 - 0.03); p.lineTo(h.x1 - 0.03, h.z1 - 0.03); p.lineTo(h.x1 - 0.03, h.z0 + 0.03); p.lineTo(h.x0 + 0.03, h.z0 + 0.03); sh.holes.push(p); }
@@ -13981,7 +13982,7 @@ function rooms150(THREE, g) {
   const V = (a, b, c) => new T.Vector3(a, b, c), VO = IN150.VOID, CL = IN150.CLAD, decks = {};
   for (const d of ROOMS148) { DK = d.n; const y = D + 2.8 * d.lv, out = deck150(T, A, d, y, M), mb = k => out.B[k] || (out.B[k] = mg150(T)); decks[d.n] = { y, out };
     const st = out.RM.find(r => r.k === 'stair'), tr = out.RM.find(r => r.k === 'trunk'), cs = out.RM.find(r => r.k === 'casing');
-    if (st) { const SB = {}, smb = k => SB[k] || (SB[k] = mg150(T)); stair150(T, smb, st, y, mb); const low = d.n === 'poop' ? 'main' : null; for (const k in SB) { const mm = SB[k].mesh(M[k] || M.steel); mm.userData.k150 = k; if (low) mm.userData.deck2 = low; /* v154: tangga Deck 2 turun ke Deck 1 ikut tampil di Deck 1 */ A.add(mm); } } /* tangga turun ke lantai di bawahnya */
+    if (st) { const SB = {}, smb = k => SB[k] || (SB[k] = mg150(T)); const SU = {}, umb = k => SU[k] || (SU[k] = mg150(T)); stair150(T, smb, st, y, umb); const low = ROOMS148[d.lv - 1].n; for (const [Q, dk2] of [[SB, low], [SU, low === 'main' ? low : null]]) for (const k in Q) { const mm = Q[k].mesh(M[k] || M.steel); mm.userData.k150 = k; if (dk2) mm.userData.deck2 = dk2; /* v162: jalur naik ke deck di atas ikut tampil di deck bawahnya; lajur atasnya hanya digambar di Deck 1 supaya jalur turun tidak tertutup */ A.add(mm); } } /* tangga turun ke lantai di bawahnya */
     /* engine casing: lubang tembus = kotak putih Officer's deck I; plat pijakan + railing di deck bertangga */
     const holes = []; if (st) holes.push(st); if (tr && d.lv > 0) holes.push(tr);
     if (cs) { const stDk = IN150.STAIRDK[d.n], vz1 = stDk ? Math.min(VO.z1, CL.z0 - 0.05) : VO.z1, vo = { x0: VO.x0, x1: VO.x1, z0: VO.z0, z1: vz1 };
@@ -14009,9 +14010,9 @@ function rooms150(THREE, g) {
     for (const k in out.B) { const mm = out.B[k].mesh(M[k] || M.steel); mm.userData.k150 = k; A.add(mm); }
     if (d.n === 'main') for (const sd of [1, -1]) { /* v160: tangga luar ke poop deck di dalam ceruk */ const t = TG160, zc = sd * (t.z0 + t.z1) / 2, n = 12, SB = {}, smb = k => SB[k] || (SB[k] = mg150(T)); for (let i = 0; i < n; i++) smb('nose').box(t.xb + (t.x0 + 0.05 - t.xb) * (i + 0.5) / n, y + 2.8 * (i + 0.5) / n, zc, 0.2, 0.04, 0.8);
       for (const dz of [-0.42, 0.42]) smb('nose').seg(V(t.xb, y, zc + dz), V(t.x0 + 0.05, y + 2.8, zc + dz), 0.07); A.add(SB.nose.mesh(M.nose)); A.add(lbl147(T, 'TANGGA KE POOP DECK', 9.4, y + 3.2, zc, 1.8)); }
-    if (d.n === 'main') A.add(lbl147(T, 'TANGGA KE DECK 2', 3.1, y + 3.3, -1.2, 2.2));
+    { const no = d.lv + 1; if (no < 7) A.add(lbl147(T, '▲ NAIK · Deck ' + (no + 1), 3.65, y + 1.95, 0.12, 1.15)); if (no > 1) A.add(lbl147(T, '▼ TURUN · Deck ' + (no - 1), 2.4, y + 1.95, 0.12, 1.15)); } /* v162 */
     { const q = tr || st; if (d.lv >= 1 && q) A.add(lbl147(T, 'DECK LUAR', (out.bb[0] + q.x0) / 2, y + 0.9, -0.9, 1.6)); }
-    for (const r of out.RM) { if (r.o.ext) continue; const w = Math.max(1.1, Math.min(2.6, (r.z1 - r.z0) * 0.95)); A.add(lbl147(T, r.nm, (r.x0 + r.x1) / 2, y + (r.k === 'con' ? 1.5 : 1.8), (r.z0 + r.z1) / 2, w)); }
+    for (const r of out.RM) { if (r.o.ext || r.k === 'stair') continue; const w = Math.max(1.1, Math.min(2.6, (r.z1 - r.z0) * 0.95)); A.add(lbl147(T, r.nm, (r.x0 + r.x1) / 2, y + (r.k === 'con' ? 1.5 : 1.8), (r.z0 + r.z1) / 2, w)); }
     for (const r of out.RM) if (r.k === 'con') { const m2 = new T.Mesh(new T.BoxGeometry(r.x1 - r.x0, 1.1, r.z1 - r.z0), M.w_con); m2.position.set((r.x0 + r.x1) / 2, y + 0.55, (r.z0 + r.z1) / 2); A.add(m2); }
     A.add(lbl147(T, ({ main: 'MAIN DECK', poop: 'POOP DECK', boat: 'BOAT DECK', off1: "OFFICER'S DECK I", off2: "OFFICER'S DECK II", capt: "CAPTAIN'S DECK", bridge: 'BRIDGE DECK' })[d.n] || d.n, out.bb[1] + 1.2, y + 1.2, out.bb[2] - 0.8, 3.2)); }
   /* cerobong ME & AE di atas anjungan sampai puncak cerobong */ DK = 'bridge'; { const y = D + 2.8 * 7, mb = mg150(T); mb.add(G150.cy, 0.6, y + 0.9, 3.4, 0.62, 1.8, 0.62); for (const az of [2.75, 4.2]) mb.add(G150.cy, 1.9, y + 0.9, az, 0.3, 1.8, 0.3); A.add(mb.mesh(M.exh)); }
