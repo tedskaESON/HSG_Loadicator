@@ -14895,7 +14895,7 @@ function lt170Sync() {
    2) Lampu berkekuatan 0 tidak ikut dihitung. 3) Benda yang di layar lebih kecil dari ± 1 piksel dilewati.
    4) Mode Ringan: permukaan laut lebih jarang, tekstur besar diperkecil, lampu malam dibatasi, ketajaman menyesuaikan kecepatan perangkat. ====== */
 const S173 = { q: 'auto', rt: 'auto', or: 'l', one: 'putar' };
-const B173 = { on: true, group: null, nodes: [], items: [], batches: new Map(), dyn: new Map(), mats: new Map(), solo: new WeakSet(), chg: new WeakMap(), dirty: true, tScan: 0, live: false, stat: {} };
+const B173 = { on: true, group: null, nodes: [], items: [], batches: new Map(), dyn: new Map(), mats: new Map(), solo: new WeakSet(), chg: new WeakMap(), dirty: true, tScan: 0, live: false, sl: 0, stat: {} };
 const hp173 = () => { try { return matchMedia('(pointer:coarse)').matches || innerWidth <= 640; } catch (e) { return false; } };
 /* v176: Hemat = lebih ringan lagi; dipilih sendiri atau otomatis bila mutu Ringan masih di bawah ± 22 gambar/detik */
 const hemat173 = () => S173.q === 'hemat' || (S173.q === 'auto' && !!B173.slow && hp173());
@@ -14942,7 +14942,7 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === '
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); if (N) G.setAttribute('normal', new T.BufferAttribute(N, 3)); if (U) G.setAttribute('uv', new T.BufferAttribute(U, 2)); if (C) G.setAttribute('color', new T.BufferAttribute(C, 3));
     G.setIndex(new T.BufferAttribute(new Uint32Array(ni), 1)); G.computeBoundingSphere();
     let mt = m0; if (!live) { mt = m0.clone(); mt.vertexColors = true; mt.color.setRGB(1, 1, 1); }
-    const o = line ? new T.LineSegments(G, mt) : new T.Mesh(G, mt); o.matrixAutoUpdate = false; o.renderOrder = b.ro; o.raycast = () => {}; o.updateMatrixWorld = () => {}; o.userData.b173 = true; b.off = new T.Matrix4().makeTranslation(cx[0], cx[1], cx[2]); b.mesh = o; b.own = !live; B.group.add(o); b.ixd = true;
+    const o = line ? new T.LineSegments(G, mt) : new T.Mesh(G, mt); o.matrixAutoUpdate = false; o.renderOrder = b.ro; o.raycast = () => {}; o.updateMatrixWorld = () => {}; o.userData.b173 = true; o.userData.atas = /^\d+z-?\d+A#/.test(b.k); b.off = new T.Matrix4().makeTranslation(cx[0], cx[1], cx[2]); b.mesh = o; b.own = !live; B.group.add(o); b.ixd = true;
     for (const t of b.it) take(t.o); }
   function drop(b) { if (b.mesh) { B.group.remove(b.mesh); b.mesh.geometry.dispose(); if (b.own) { const m = b.mt0 || b.mesh.material, w = TW.get(m); if (w) w.t.dispose(); m.dispose(); } b.mesh = null; } for (const t of b.it) if (t.b === b) give(t.o); }
   function index(b) { const ix = b.mesh.geometry.index, a = ix.array; let n = 0; for (const t of b.it) if (t.v) { a.set(t.ix, n); n += t.n; } ix.needsUpdate = true; b.mesh.geometry.setDrawRange(0, n); b.n = n; b.ixd = false; }
@@ -14951,9 +14951,12 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === '
     B.dirty = false; B.tScan = now; B.live = true; V3.sc.updateMatrixWorld(true); B.live = false; B.stat.scan = (B.stat.scan || 0) + 1;
     for (const [o, t] of B.dyn) if (now - t > 60000 && o !== V3.outer && o !== V3.inner) B.dyn.delete(o); /* sudah diam lama: boleh digabung lagi */
     if (!B.dyn.has(V3.outer)) B.dyn.set(V3.outer, now); if (!B.dyn.has(V3.inner)) B.dyn.set(V3.inner, now);
+    const ATAS = typeof LR183 !== 'undefined' && LR183.walk, IV = ATAS ? new V3.THREE.Matrix4().copy(V3.inner.matrixWorld).invert() : null, PV = ATAS ? new V3.THREE.Vector3() : null;
+    /* v199: benda tergabung yang seluruhnya di atas main deck (kecuali tutup palka & coaming) dipisah, supaya bisa dilewati saat orangnya di ECR/void */
+    const diatas = o => { const p = o.parent, k = [p, p && p.parent].map(q => q && (q.userData.lay || q.name)); if (k.includes('hatch') || k.includes('coam')) return false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements; PV.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).applyMatrix4(IV); return PV.y - g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) > HULL.D + 0.2; };
     const nodes = [], items = [], want = new Map(), ids = B.ids || (B.ids = new WeakMap()); const id = o => { let i = ids.get(o); if (!i) ids.set(o, i = B.nid = (B.nid || 0) + 1); return i; };
     const walk = (o, pi, root, pv) => { if (o === B.group) return; const dy = B.dyn.has(o); if (dy) root = o; const vis = o.visible && pv, nd = { o, p: o.parent, c: o.children.length, a: trs(o, new Float64Array(10)), v: vis, i: pi, dy, dr: root !== V3.sc && root !== V3.outer && root !== V3.inner }, me = nodes.length; nodes.push(nd); { let h = dy || pi < 0 ? 0 : nodes[pi].h * 1.0137; if (!dy) for (let i = 0; i < 10; i++) h += nd.a[i] * (i + 1.317); nd.h = h; } /* v185: sidik posisi termasuk semua induk sampai akar, supaya benda yang induknya bergerak tidak tertinggal di tempat lama */
-      if (okObj(o)) { if (dy || !vis) { if (vis === false) nd.w = true; } else { const m = o.material, line = !o.isMesh, km = keyM(m), at = m.vertexColors && km.startsWith('live') ? 1 : 0, zn = typeof W174 !== 'undefined' && W174.on && root === V3.inner ? 'z' + Math.floor((o.matrixWorld.elements[12] + 70) / 26) : '', k = id(root) + zn + '#' + (line ? 'L' : 'M') + o.renderOrder + '#' + at + '#' + km; const t = { o, g: o.geometry, m, nd, gv: o.geometry.attributes.position.version }; nd.t = t; let b = want.get(k); if (!b) want.set(k, b = { k, root, line, ro: o.renderOrder, it: [] }); b.it.push(t); t.v = true; items.push(t); } }
+      if (okObj(o)) { if (dy || !vis) { if (vis === false) nd.w = true; } else { const m = o.material, line = !o.isMesh, km = keyM(m), at = m.vertexColors && km.startsWith('live') ? 1 : 0, zn = typeof W174 !== 'undefined' && W174.on && root === V3.inner ? 'z' + Math.floor((o.matrixWorld.elements[12] + 70) / 26) : '', k = id(root) + zn + (zn && ATAS && diatas(o) ? 'A' : '') + '#' + (line ? 'L' : 'M') + o.renderOrder + '#' + at + '#' + km; const t = { o, g: o.geometry, m, nd, gv: o.geometry.attributes.position.version }; nd.t = t; let b = want.get(k); if (!b) want.set(k, b = { k, root, line, ro: o.renderOrder, it: [] }); b.it.push(t); t.v = true; items.push(t); } }
       for (const c of o.children) walk(c, me, root, vis); };
     walk(V3.sc, -1, V3.sc, true); nodes[0].c = -1;
     const old = B.batches, nw = new Map();
@@ -14967,8 +14970,9 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === '
   function eject(t) { if (!t || !t.b) return; t.v = false; t.b.ixd = true; t.x = true; give(t.o); }
   function check(now) {
     let re = false, late = false; const N = B.nodes;
-    for (const m of B.um || []) { const e = B.mats.get(m); if (!e || !sameM(m, e.s)) { re = true; break; } }
-    if (re) { scan(now); return; }
+    /* v199: bahan yang berubah (mis. lampu berkedip) dulu memicu susun ulang seluruh kapal di TIAP bingkai = patah-patah. Sekarang hanya bendanya yang dilepas dari gabungan. */
+    for (const m of B.um || []) { const e = B.mats.get(m); if (e && e.k.startsWith('live:')) continue; if (!e || !sameM(m, e.s)) { keyM(m); (re = re || new Set()).add(m); } }
+    if (re) { let n = 0; for (const t of B.items) if (re.has(t.m) && t.b && !t.b.k.includes('live:')) { eject(t); n++; } late = true; if (n > 250) { scan(now); return; } }
     for (let i = 1; i < N.length; i++) { const n = N[i], o = n.o, pn = N[n.i], t = n.t; let v = pn.v && o.visible;
       if (pn.gone || o.parent !== n.p) { n.gone = true; v = false; late = true; if (t && t.b && !t.x) eject(t); n.v = false; continue; }
       if (o.children.length !== n.c) late = true;
@@ -14978,7 +14982,7 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === '
       if (t && t.b && !t.x) { if (n.ej) eject(t); else if (o.geometry !== t.g || o.material !== t.m) { eject(t); late = true; } else if (t.g.attributes.position.version !== t.gv) { B.solo.add(o); eject(t); late = true; } else if (v !== t.v) { t.v = v; t.b.ixd = true; } }
       n.v = v; }
     if (late) B.dirty = true;
-    if (B.dirty && now - B.tScan > (now - B.t0 < 4000 ? 400 : 2000)) scan(now);
+    if (B.dirty && now - B.tScan > (typeof W174 !== 'undefined' && W174.on ? (now - B.t0 < 4000 ? 1500 : 20000) : now - B.t0 < 4000 ? 400 : 2000)) scan(now);
   }
   /* lampu: yang padam tidak dihitung; di mode Ringan jumlah lampu malam dibatasi, dipilih yang paling dekat kamera */
   const LT = { t: 0, list: [] };
@@ -14988,9 +14992,13 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === '
     B.lampOn = on.p.length + on.s.length > 0;
     for (const [k, n] of [['p', L ? 3 : 99], ['s', L ? 2 : 99]]) { if (on[k].length > n) on[k].sort((a, b) => a.userData.d173 - b.userData.d173); on[k].forEach((o, i) => o.layers.set(i < n ? 0 : 1)); } }
   /* benda yang di layar < ambang piksel dilewati */
+  /* v199: saat berjalan, benda yang pasti tertutup tidak digambar. B.ud = orangnya di bawah main deck: laut, jejak air, lashing, dan benda lepas di atas deck
+     (kecuali dekat tangga ke Deck 1, x < 12). B.er = di kamar mesin/ECR: kontainer juga tertutup sekat. Anoda selalu di bawah air. */
+  function tutup(o) { const p = o.parent, k = p ? p.userData.lay || p.name : ''; if (k === 'anode' || k === 'dline') return true; if (!B.ud) return false; if (o === V3.wat || o === V135.far || k === 'v135' || k === 'lashing') return true;
+    if (o.isInstancedMesh) return B.er && !k; if (B.er0) return false; if (o.userData.b173) return !!o.userData.atas; if ( o.isSkinnedMesh || !o.geometry.boundingSphere) return false; const g = o.geometry.boundingSphere, e = o.matrixWorld.elements, r = g.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])), y = e[1] * g.center.x + e[5] * g.center.y + e[9] * g.center.z + e[13]; return y - r > B.yd; }
   function cullPatch() { const T = V3.THREE, F = T.Frustum.prototype; if (F.__b173) return; F.__b173 = true; const s = new T.Sphere(), _io = F.intersectsObject;
-    F.intersectsObject = function (o) { if (!B.px) return _io.call(this, o); const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!o.isInstancedMesh && !o.isPoints) { const d = s.center.distanceTo(B.cp); const mt = o.material; if (d > s.radius && s.radius * B.px < d * (B.lt && !o.userData.b173 && mt && mt.transparent && mt.map ? 3.5 : B.min)) return false; } return this.intersectsSphere(s); };
-    const _is = F.intersectsSprite; F.intersectsSprite = function (o) { if (B.px) { if (!(o.material.opacity > 0.004)) return false; if (B.lt && (B.hm || (o.id & 1)) && V3.sky101 && o.parent === V3.sky101.cloud) return false; const e = o.matrixWorld.elements, h = Math.hypot(e[4], e[5], e[6]), d = Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z); if (o.material.sizeAttenuation && Math.max(h, Math.hypot(e[0], e[1], e[2])) * B.px < d * B.min) return false; } return _is.call(this, o); };
+    F.intersectsObject = function (o) { if (!B.px) return _io.call(this, o); if (B.jl && tutup(o)) return false; const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!o.isInstancedMesh && !o.isPoints) { const d = s.center.distanceTo(B.cp); const mt = o.material; if (d > s.radius && s.radius * B.px < d * (B.lt && !o.userData.b173 && mt && mt.transparent && mt.map ? 3.5 : B.min)) return false; } return this.intersectsSphere(s); };
+    const _is = F.intersectsSprite; F.intersectsSprite = function (o) { if (B.px) { if (!(o.material.opacity > 0.004)) return false; if (B.jl && tutup(o)) return false; if (B.lt && (B.hm || (o.id & 1)) && V3.sky101 && o.parent === V3.sky101.cloud) return false; const e = o.matrixWorld.elements, h = Math.hypot(e[4], e[5], e[6]), d = Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z); if (o.material.sizeAttenuation && Math.max(h, Math.hypot(e[0], e[1], e[2])) * B.px < d * B.min) return false; } return _is.call(this, o); };
     const R = T.Raycaster.prototype, sync = r => { r.layers.enable(1); if (B.on && B.group) { B.live = true; V3.sc.updateMatrixWorld(); B.live = false; } };
     for (const k of ['intersectObject', 'intersectObjects']) { const f = R[k]; R[k] = function () { if (!(arguments[0] && arguments[0].isInstancedMesh)) sync(this); return f.apply(this, arguments); }; } }
   B.cull = cullPatch;
@@ -15028,18 +15036,20 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
   function pre(cam) {
     const now = performance.now(), T = V3.THREE; if (!B.group) { B.group = new T.Group(); B.group.name = 'B173'; V3.sc.add(B.group); cullPatch(); B.cp = new T.Vector3(); }
     if (B.group.parent !== V3.sc) V3.sc.add(B.group);
-    if (!B.nodes.length) { B.t0 = now; scan(now); } else check(now);
+    if (typeof LR183 !== 'undefined' && B.lw !== LR183.walk) { B.lw = LR183.walk; B.nodes = []; }
+    if (!B.nodes.length) { B.t0 = now; scan(now); } else if (!(lite173() && typeof W174 !== 'undefined' && W174.on) || (B.nc = (B.nc || 0) + 1) % 3 === 0) check(now); /* v199: saat berjalan cukup tiap 3 bingkai */
     V3.sc.updateMatrixWorld(); if (!cam.parent) cam.updateMatrixWorld();
     lamps(now);
     for (const b of B.batches.values()) { if (b.ixd) index(b); const o = b.mesh; let v = b.n > 0; for (let r = b.root; v && r; r = r.parent) if (!r.visible) v = false; o.visible = v; if (v) { o.matrixWorld.multiplyMatrices(b.root.matrixWorld, b.off); } }
     B.cp.setFromMatrixPosition(cam.matrixWorld); B.px = cam.isPerspectiveCamera ? V3.r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)) : 0; B.lt = lite173(); B.hm = hemat173(); B.min = B.hm ? 1.8 : B.lt ? 0.9 : 0.45;
+    B.jl = typeof W174 !== 'undefined' && W174.on; B.ud = B.jl && W174.p && W174.p.y < HULL.D - 0.5; if (B.ud) { B.er0 = W174.p.x < 12; B.er = !B.er0 && W174.p.x < 24; B.yd = B.cp.y + (HULL.D - W174.p.y); } if (B.jl && B.lt) B.min *= 1.6;
   }
   B.reset = () => { for (const b of B.batches.values()) drop(b); B.batches = new Map(); B.nodes = []; B.items = []; B.um = []; B.dirty = true; };
   B.install = () => { if (B.inst || !V3.inited) return; B.inst = true; const R0 = V3.r.render; let n = 0;
     V3.r.render = function (sc, cam) { if (sc !== V3.sc || !B.on || n) return R0.call(V3.r, sc, cam); n++; try { pre(cam); swapIn(); sc.autoUpdate = false; R0.call(V3.r, sc, cam); } catch (e) { swapOut(); console.warn('v173 gabungan dimatikan', e); B.on = false; try { B.reset(); LT.list.forEach(o => o.layers.set(0)); } catch (e2) {} sc.autoUpdate = true; R0.call(V3.r, sc, cam); } finally { swapOut(); sc.autoUpdate = true; B.px = 0; n--; } }; };
 
   /* ---------- mutu gambar ---------- */
-  const prMx = () => hemat173() ? 1 : 1.5;
+  const jalan = () => typeof W174 !== 'undefined' && W174.on, prMx = () => hemat173() ? 1 : jalan() ? 1.2 : 1.5;
   const dprMax = () => Math.min(2, devicePixelRatio || 1);
   B.pr = null;
   B.setPR = v => { B.pr = v; if (typeof RC121 !== 'undefined' && RC121) return; V3.r.setPixelRatio(v); size3(); };
@@ -15049,8 +15059,8 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
   B.quality = () => { if (!V3.inited) return; try { sea173(); } catch (e) { console.warn('v173 laut', e); } B.setPR(lite173() ? Math.min(prMx(), dprMax()) : dprMax()); touch173(); };
   /* penyesuai kecepatan: hanya mode Ringan */
   let ft = 0, fn = 0, last = 0, fps = 0, good = 0;
-  B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps);
-    if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(prMx(), dprMax()), mn = Math.min(hemat173() ? 0.6 : 0.75, mx); if (S173.q === 'auto' && !B.slow && fps < 22 && B.pr <= mn + 0.01) { if (++B.sl > 2) { B.slow = true; B.cap = 0; B.quality(); return; } } else B.sl = 0; if (fps < 40 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - (fps < 25 ? 0.35 : 0.2))); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
+  B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps); if (jalan()) { const q = document.getElementById('fps174'); if (q) q.textContent = `± ${Math.round(fps)} gambar/detik · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}`; }
+    if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(prMx(), dprMax()), mn = Math.min(hemat173() ? 0.6 : 0.75, mx); if (S173.q === 'auto' && !B.slow && fps < (jalan() ? 27 : 22) && (B.pr <= mn + 0.01 || (jalan() && fps < 18))) { if (++B.sl > (jalan() ? 1 : 2)) { B.slow = true; B.cap = 0; B.quality(); return; } } else B.sl = 0; if (fps < 40 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - (fps < 25 ? 0.35 : 0.2))); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
   const info173 = f => `Kecepatan ± ${Math.round(f)} gambar/detik · ${V3.r.info.render.calls} perintah gambar · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}`;
 
   /* ---------- putar kapal: satu jari lebih kalem, naik-turun dikurangi ---------- */
@@ -15289,6 +15299,7 @@ var VOID191 = {
 #w174 .top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 #w174 .top button,#w174 .top select{border:0;border-radius:999px;padding:9px 13px;font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(11,61,99,.86);cursor:pointer;max-width:58vw}
 #w174 .top button.x{background:#A32018}
+#fps174{flex-basis:100%;color:#fff;font:600 11px/1.3 system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
 #w174 .joy{position:absolute;left:22px;bottom:22px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none}
 #w174 .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(255,255,255,.75)}
 #w174 .run{position:absolute;right:16px;bottom:22px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}
@@ -15365,10 +15376,10 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
     W.sv = { p: cam.position.clone(), t: V3.ctl && V3.ctl.target.clone(), fov: cam.fov, near: cam.near, cut: btn('tgCut', false), tank: btn('tgTank', false) };
     const L = SPOT(), s = L[i || 0]; LR183.mode(!!s[5]); try { W.build(); } catch (e) { console.warn('v174 peta', e); }
     if (!M || !W.place(s[1], s[2], s[3], s[4])) { LR183.mode(false); W.back(); note174('Mode jalan: lantai deck tidak ditemukan. Nyalakan lapisan Lambung lalu coba lagi.'); return; }
-    W.on = true; B173.nodes = []; W.t0 = 0; W.run = false; W.joy = [0, 0]; W.keys = {}; if (V3.ctl) V3.ctl.enabled = false; cam.near = 0.12; el.classList.add('jalan174'); fov(); ui(); const h = el.querySelector('#w174 .hint'); h.style.opacity = 1; clearTimeout(W.th); W.th = setTimeout(() => { h.style.opacity = 0; }, 7000);
+    W.on = true; B173.nodes = []; W.t0 = 0; W.run = false; W.joy = [0, 0]; W.keys = {}; if (V3.ctl) V3.ctl.enabled = false; cam.near = 0.12; el.classList.add('jalan174'); fov(); ui(); B173.quality(); const h = el.querySelector('#w174 .hint'); h.style.opacity = 1; clearTimeout(W.th); W.th = setTimeout(() => { h.style.opacity = 0; }, 7000);
     if (hp173()) { W.fs = !el.classList.contains('fs173'); if (W.fs) await B173.full(true); } };
   W.back = () => { const cam = V3.cam, s = W.sv; if (!s) return; cam.up.set(0, 1, 0); cam.fov = s.fov; cam.near = s.near; cam.position.copy(s.p); if (V3.ctl) { V3.ctl.enabled = true; V3.ctl.target.copy(s.t); } cam.lookAt(s.t); cam.updateProjectionMatrix(); if (s.cut) btn('tgCut', true); if (s.tank) btn('tgTank', true); V3.ctl && V3.ctl.update(); W.sv = null; };
-  W.exit = () => { if (!W.on) return; W.on = false; B173.nodes = []; W.keys = {}; W.joy = [0, 0]; V3.el.classList.remove('jalan174'); LR183.mode(false); W.back(); M = null; ui(); if (W.fs) { W.fs = false; B173.full(false); } };
+  W.exit = () => { if (!W.on) return; W.on = false; B173.nodes = []; W.keys = {}; W.joy = [0, 0]; V3.el.classList.remove('jalan174'); LR183.mode(false); W.back(); M = null; ui(); B173.quality(); if (W.fs) { W.fs = false; B173.full(false); } };
   function note174(t) { const o = document.getElementById('nf173'); if (o) o.textContent = t; }
   /* sudut pandang mengikuti bentuk layar: potrait lebih tinggi, landscape lebih lebar */
   function fov() { if (!W.on) return; const a = V3.cam.aspect; V3.cam.fov = a >= 1 ? 62 : 76; V3.cam.updateProjectionMatrix(); }
@@ -15380,7 +15391,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
   (function make() { const el = document.getElementById('v3d'), row = document.getElementById('rt173'), bar = document.getElementById('v3bar'); if (!el || !row) return;
     row.insertAdjacentHTML('afterbegin', '<button class="btn" id="go174" title="Berjalan di deck kapal dengan sudut pandang orang">🚶 Jalan di deck</button>');
     if (bar) bar.insertAdjacentHTML('afterbegin', '<button type="button" id="jl174">🚶 Jalan</button>');
-    el.insertAdjacentHTML('beforeend', `<div id="w174"><div class="joy"><i></i></div><button type="button" class="run" aria-pressed="false">Lari</button><div class="hint">${hp173() ? 'Kiri: joystick untuk berjalan · Kanan: geser untuk menoleh' : 'W A S D / panah: berjalan · Shift: lari · seret mouse: menoleh · Esc: keluar'}</div><div class="top"><select aria-label="Pindah lokasi"><option value="">📍 Pindah ke…</option>${SPOT().map((s, i) => `<option value="${i}">${s[0]}</option>`).join('')}</select><button type="button" class="x">✕ Keluar</button></div></div>`);
+    el.insertAdjacentHTML('beforeend', `<div id="w174"><div class="joy"><i></i></div><button type="button" class="run" aria-pressed="false">Lari</button><div class="hint">${hp173() ? 'Kiri: joystick untuk berjalan · Kanan: geser untuk menoleh' : 'W A S D / panah: berjalan · Shift: lari · seret mouse: menoleh · Esc: keluar'}</div><div class="top"><select aria-label="Pindah lokasi"><option value="">📍 Pindah ke…</option>${SPOT().map((s, i) => `<option value="${i}">${s[0]}</option>`).join('')}</select><button type="button" class="x">✕ Keluar</button><div id="fps174" aria-hidden="true"></div></div></div>`);
     const o = document.getElementById('w174'), J = o.querySelector('.joy'), N = J.firstElementChild, P = {};
     for (const id of ['go174', 'jl174']) { const b = document.getElementById(id); if (b) b.onclick = () => { if (W.on) W.exit(); else { W.enter(0); if (id === 'go174') el.scrollIntoView({ block: 'center' }); } }; }
     o.querySelector('.x').onclick = () => W.exit(); o.querySelector('.run').onclick = () => { W.run = !W.run; ui(); };
