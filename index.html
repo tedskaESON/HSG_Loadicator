@@ -14041,7 +14041,7 @@ function dalam147(THREE, g) {
   { const yB = 0.55, yL = 0.95, x0 = 22.3, x1 = 113.5;
     for (const sd of [1, -1]) pipe([V(x0, IN147.ttER + 0.45, sd * 2.3), V(x0, yB, sd * 0.35), V(x1, yB, sd * 0.35)], P.balMain / 2, mBal);
     pipe([V(x0, IN147.ttER + 0.4, 0), V(x0, yL, 0), V(110, yL, 0)], P.bilMain / 2, mBil);
-    A.add(lbl147(THREE, 'BALLAST 2×125 NB', 40, 2.2, 0.4, 3.4)); A.add(lbl147(THREE, 'BILGE 100 NB', 46, 2.2, -0.4, 2.8));
+    A.add(lbl147(THREE, 'BALLAST 2 × 250 mm', 40, 2.2, 0.4, 3.4)); A.add(lbl147(THREE, 'BILGE 125 mm', 46, 2.2, -0.4, 2.8));
     /* cabang ke tiap tangki ballast; FPT lewat ujung duct keel */
     try { for (const t of R.tanks.list) { if (t.g !== 'ballast' && t.name !== 'FPT') continue; const q = tankGeom(t); if (!q) continue; const sd = q.tcg >= 0 ? 1 : -1, x = Math.max(x0 + 1, Math.min(x1, q.sh.xa + 0.8));
         if (t.name === 'FPT') { pipe([V(x1, yB, 0.35), V(116.5, yB + 0.4, 0.35), V(116.5, 0.35, 0.35)], P.balBr / 2, mBal); continue; }
