@@ -11788,7 +11788,7 @@ function lt118Init() {
   Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xffe2a8, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
   /* lampu akomodasi kiri-kanan */
   Z.akom = new THREE.Group(); L.G.add(Z.akom); const P = typeof POOP105 === 'number' ? POOP105 : 2.8;
-  /* v194: lampu dinding lama diganti neon di langit-langit deck luar (lt170Init bagian b) */
+  /* v195: lampu dinding lama diganti neon di langit-langit deck luar (lt170Init bagian b) */
   Z.akomL = [1, -1].map(sd => { const p = new THREE.PointLight(0xfff0c0, 0, 30, 1.4); p.position.set(4.5, D + P + 6, sd * 11); V3.inner.add(p); return p; });
   /* lampu sorot: atas anjungan → palka; tiang haluan → palka & → haluan */
   const yB = D + P + 5 * 2.8 + 2.9, cm = new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
@@ -14814,7 +14814,7 @@ function lt170Init() {
         z = sd * Math.min(hullSecHW(x, D) - 0.2, x < 22 ? 10.0 : 99); ok = true; rail.box(x, (D + y - 0.1) / 2, z, 0.07, y - 0.1 - D, 0.07); rail.box(x, D + 0.03, z, 0.2, 0.06, 0.2); }
       for (let k = 0; k < 6 && !ok; k++) { ok = post(rail, x, y - 0.1, z, 2.6); if (!ok) z -= sd * 0.25; }
       s.position.set(x, y, z); m.position.set(x, y, z); s.visible = m.visible = ok; if (ok) rail.box(x, y + 0.16, z, 0.34, 0.05, 0.34); } }
-  /* b) v194 (foto Mas Eson): neon tabung di deck luar akomodasi, rumah lampu putih menempel di langit-langit (sisi bawah deck di atasnya). Tanpa langit-langit = tanpa neon.
+  /* b) v195 (foto Mas Eson): neon tabung di deck luar akomodasi, rumah lampu putih menempel di langit-langit (sisi bawah deck di atasnya). Tanpa langit-langit = tanpa neon.
      Tabung = bahan terang, cahaya di lantai & langit-langit = satu mesh aditif: tidak menambah sumber cahaya. Jumlah & jarak perkiraan. [deck, x, z, 1 = tabung sejajar panjang kapal] */
   { const tb = boxMerge(T), hs = boxMerge(T), pos = [], uv = [], pool = (x, y, z, w, d) => { const a = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [u, v] of a) { pos.push(x + u * w / 2, y, z + v * d / 2); uv.push((u + 1) / 2, (v + 1) / 2); } }, N = [];
     for (const sd of [1, -1]) for (const x of [-1.2, 2.2, 5.6, 9.0]) N.push([1, x, sd * 8.85, 1]); for (const z of [-5.6, -1.6, 2.4, 6.2]) N.push([1, -1.7, z, 0]); N.push([1, 0.75, 0.75, 1]);
