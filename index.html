@@ -5495,6 +5495,12 @@ function crMats(THREE) {
   const M = (c, r = 0.55, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   Object.assign(CR_MAT, { w: M(0xF1F2EE, 0.5), g: M(0xBFC5C6, 0.6), d: M(0x1B1F26, 0.6), k: M(0x0E1013, 0.7), y: M(0xE3B23C, 0.5), glass: M(0x1b2a35, 0.2, 0.2), steel: M(0x6F7A80, 0.5, 0.3), wire: M(0x20262B, 0.6), ln: new THREE.LineBasicMaterial({ color: 0x2A3238 }),
     cr: M(0xE8DBB6, 0.55), red: M(0x9A3B2C, 0.6), or: M(0xD98324, 0.6), hs: M(0xffffff, 0.6), lc: new THREE.LineBasicMaterial({ color: 0x9C917A }) });
+  /* v167 (foto wire cargo & drum): blok kait bergaris kuning-hitam angka 35, drum berlilit wire */
+  Object.assign(CR_MAT, { hb: M(0xffffff, 0.6), hs2: M(0x4A2F24, 0.6), wd: M(0xffffff, 0.45, 0.35), fl: M(0x2A2422, 0.6) });
+  try { const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return new THREE.CanvasTexture(c); };
+    CR_MAT.hb.map = mk(256, 128, x => { x.fillStyle = '#E2B21C'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#17181A'; for (const a of [24, 72, 164, 212]) x.fillRect(a, 0, 22, 128); x.fillStyle = '#17181A'; x.fillRect(98, 3, 60, 54); x.fillStyle = '#E2B21C'; x.fillRect(102, 7, 52, 46); x.fillStyle = '#2F6FA0'; x.font = 'bold 42px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('35', 128, 31); });
+    CR_MAT.wd.map = mk(256, 32, x => { for (let i = 0; i < 32; i++) { const g = x.createLinearGradient(i * 8, 0, i * 8 + 8, 0); g.addColorStop(0, '#15171A'); g.addColorStop(0.45, '#8B9298'); g.addColorStop(1, '#15171A'); x.fillStyle = g; x.fillRect(i * 8, 0, 8, 32); } }); CR_MAT.wd.map.center.set(0.5, 0.5); CR_MAT.wd.map.rotation = Math.PI / 2;
+  } catch (e) { CR_MAT.hb.color.setHex(0xE2B21C); CR_MAT.wd.color.setHex(0x3A4046); }
   /* v166: rumah crane krem dengan lelehan kotor tegak seperti foto */
   try { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#E0D1A9'; x.fillRect(0, 0, 256, 128); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const h = 40 + r() * 88, gx = x.createLinearGradient(0, 0, 0, h); gx.addColorStop(0, `rgba(104,82,48,${0.12 + r() * 0.26})`); gx.addColorStop(1, 'rgba(104,82,48,0)'); x.fillStyle = gx; x.fillRect(r() * 256, 0, 2 + r() * 9, h); }
@@ -5512,19 +5518,25 @@ function mkBoom(THREE, len) { /* v166 (foto + GA): boom kotak krem; dari engsel 
   const S = CR.sad, xt = len + CR.tip;
   prism(0, 4.8, -0.31, 0.37, -0.47, 1.34, 2.0, 1.75); prism(4.8, 5.6, -0.47, 1.34, -0.47, 1.34, 1.75, 1.65); prism(5.6, len + 0.15, -0.47, 1.34, S, 1.34, 1.65, 0.85); prism(len + 0.15, xt, S + 0.1, 1.3, S + 0.2, 1.2, 0.3, 0.3, C.k);
   cyl(0.37, 2.06, C.cr, 0, 0); cyl(0.17, 2.2, C.steel, 0, 0); /* engsel */
-  for (const z of [-0.24, 0.24]) cyl(0.45, 0.16, C.k, xt, CR.sh, z); cyl(0.14, 0.8, C.red, xt, CR.sh); /* puli ujung */
+  /* v167 (video): kepala boom berbentuk T: tabung hitam melintang 2,2 m, dudukan merah bata, piringan puli di ujung kanan */
+  cyl(0.36, 2.2, C.k, xt, CR.sh); cyl(0.5, 0.1, C.d, xt, CR.sh, 1.13); cyl(0.42, 0.06, C.d, xt, CR.sh, -1.12); for (const z of [-0.27, 0.27]) box(0.85, 0.75, 0.1, C.red, xt - 0.12, CR.sh - 0.12, z); cyl(0.12, 0.9, C.red, xt - 0.3, CR.sh - 0.42);
   cyl(0.17, 2.6, C.cr, 5.06, -0.66); for (const z of [-0.95, 0.95]) box(0.6, 0.55, 0.16, C.cr, 5.06, -0.5, z); /* dudukan atas silinder hidrolik */
   box(0.9, 0.24, 1.95, C.or, 1.7, 0.22); /* pelat jingga dekat engsel */
   try { const b = boxMerge(THREE); for (let k = 0; k < 7; k++) { const x = 5.2 + k * (len - 7.2) / 6, w = 0.4, y = 1.34; for (const z of [-w, w]) b.box(x, y + 0.33, z, 0.05, 0.66, 0.05); b.seg(x, y + 0.66, -w, x, y + 0.82, 0, 0.05); b.seg(x, y + 0.82, 0, x, y + 0.66, w, 0.05); } g.add(b.mesh(C.steel)); } catch (e) { console.warn('v166 gelang boom', e); }
   return g;
 }
-/* wire cargo (hoisting) + blok kait kuning berstrip hitam; selalu tergantung tegak dari puli ujung boom. Naik-turun boom (luffing) oleh silinder hidrolik, panjang boom tetap */
+/* v167 (foto + video): wire cargo (hoisting) empat utas + blok kait 35 (dua pelat bergaris kuning-hitam, menyempit ke bawah), leher putar merah, kait ganda coklat; selalu tergantung tegak dari ujung boom. Naik-turun boom (luffing) oleh silinder hidrolik, panjang boom tetap. HK167 = tinggi blok + kait */
+const HK167 = 2.15;
 function mkHook166(THREE) {
-  const C = crMats(THREE), g = new THREE.Group(), b = new THREE.Group(), w = [-0.18, 0.18].map(z => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), C.wire); m.position.z = z; g.add(m); return m; });
-  const a = (geo, mt, y) => { const m = new THREE.Mesh(geo, mt); m.position.y = y; b.add(m); return m; };
-  a(new THREE.BoxGeometry(0.34, 0.75, 0.7), C.y, -0.37); a(new THREE.BoxGeometry(0.36, 0.14, 0.72), C.k, -0.37); a(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10), C.red, -0.87);
-  a(new THREE.TorusGeometry(0.2, 0.065, 8, 16, Math.PI * 1.45), C.d, -1.2).rotation.z = Math.PI * 0.85; g.add(b);
-  g.userData.len = L => { for (const m of w) { m.scale.y = L; m.position.y = -L / 2; } b.position.y = -L; }; g.userData.len(2.5); return g;
+  const C = crMats(THREE), g = new THREE.Group(), b = new THREE.Group(), w = [-0.8, -0.3, 0.3, 0.8].map(z => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), C.wire); m.position.z = z; g.add(m); return m; });
+  const a = (geo, mt, x, y, z) => { const m = new THREE.Mesh(geo, mt); m.position.set(x, y, z || 0); b.add(m); return m; };
+  const plate = (pts, d) => { const sh = new THREE.Shape(); pts.forEach(([x, y], k) => k ? sh.lineTo(x, y) : sh.moveTo(x, y)); const q = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }), P = q.attributes.position, uv = q.attributes.uv; for (let k = 0; k < P.count; k++) uv.setXY(k, (P.getX(k) + 1) / 2, (P.getY(k) + 1.2) / 1.2); q.translate(0, 0, -d / 2); return q; };
+  const up = plate([[-0.95, -0.12], [-0.6, 0], [0.6, 0], [0.95, -0.12], [0.9, -0.6], [-0.9, -0.6]], 0.08), lo = plate([[-0.97, -0.55], [0.97, -0.55], [0.86, -0.78], [0.42, -1.2], [-0.42, -1.2], [-0.86, -0.78]], 0.17);
+  for (const sd of [-1, 1]) { const m = a(up, C.hb, sd * 0.16, 0); m.rotation.y = sd * Math.PI / 2; const n = a(lo, C.hb, sd * 0.2, 0); n.rotation.y = sd * Math.PI / 2; }
+  for (const z of [-0.55, 0.55]) { const m = a(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 20), C.d, 0, -0.5, z); m.rotation.z = Math.PI / 2; } /* puli di antara kedua pelat */
+  a(new THREE.BoxGeometry(0.24, 0.5, 0.42), C.red, 0, -1.28); a(new THREE.CylinderGeometry(0.1, 0.13, 0.42, 12), C.hs2, 0, -1.68);
+  for (const sd of [-1, 1]) { const t = a(new THREE.TorusGeometry(0.24, 0.085, 8, 16, Math.PI * 1.15), C.hs2, 0, -1.82, sd * 0.24); t.rotation.set(0, Math.PI / 2, 0); t.rotation.order = 'YXZ'; t.rotation.z = Math.PI * (sd > 0 ? 0.85 : 1.0); } /* kait ganda */
+  g.add(b); g.userData.len = L => { for (const m of w) { m.scale.y = L; m.position.y = -L / 2; } b.position.y = -L; }; g.userData.len(2.5); return g;
 }
 function crLink(THREE, m, a, b) { const d = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z), L = d.length(); m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
 function crLabel(THREE, txt, col) {
@@ -5574,8 +5586,9 @@ function buildCranes(THREE, g, cm) {
     hb(0.6, 0.62, 1.5, C.cr, 0.38, 3.3, 0); hb(0.95, 0.85, 1.7, C.cr, 0.95, 0.43, 0); /* dudukan engsel boom, dudukan bawah */
     for (const z of [-1.0, 1.0]) hb(0.6, 0.62, 0.14, C.cr, 1.0, 0.45, z); { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.7, 14), C.cr); p.rotation.x = Math.PI / 2; p.position.set(1.03, 0.45, 0); hg.add(p); }
     /* winch hitam di puncak + kotak merah bata di belakangnya */
-    hb(1.0, 0.75, 1.5, C.k, -0.5, 3.5, 0); for (const z of [-0.72, 0.72]) hb(0.8, 1.2, 0.08, C.k, -0.58, 4.1, z);
-    for (const [r, w, z] of [[0.44, 1.3, 0], [0.62, 0.07, -0.6], [0.62, 0.07, 0], [0.62, 0.07, 0.6]]) { const dr = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20), C.d); dr.rotation.x = Math.PI / 2; dr.position.set(-0.58, 4.4, z); hg.add(dr); }
+    hb(1.0, 0.75, 1.5, C.k, -0.5, 3.5, 0); 
+    { const cz = (r, w, mt, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 28), mt); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); hg.add(m); }; /* v167 (foto): drum wire berflens besar, lilitan wire rapat, batang pengikat, puli kecil di depan */
+      cz(0.5, 1.26, C.wd, -0.58, 4.4, 0); for (const z of [-0.66, 0.66]) cz(0.68, 0.06, C.fl, -0.58, 4.4, z); for (const z of [-0.78, 0.78]) hb(0.7, 1.5, 0.07, C.k, -0.58, 3.95, z); for (const [x, y] of [[-1.2, 4.0], [0.02, 3.95]]) cz(0.04, 1.6, C.steel, x, y, 0); cz(0.36, 0.08, C.k, 0.12, 3.95, 0.95); }
     hb(0.75, 1.3, 1.1, C.red, -1.36, 3.72, 0.4);
     for (const z of [-1.25, 1.25]) { for (const x of [-1.2, -0.5, 0.15]) hb(0.05, 1.05, 0.05, C.d, x, 3.65, z); hb(1.4, 0.05, 0.05, C.d, -0.52, 4.17, z); hb(1.4, 0.04, 0.04, C.d, -0.52, 3.7, z); }
     /* kabin operator di depan-tengah, di bawah boom, di antara kedua silinder (GA) */
@@ -5641,7 +5654,7 @@ function crPose166(c, az, ph) { const u = CR.xH; c.pv.position.set(c.cx + u * Ma
 function crTip166(ph) { const L = crLen() + CR.tip, cs = Math.cos(ph), sn = Math.sin(ph); let r = CR.xH + L * cs - CR.sh * sn + 0.45; if (sn > 0.2) r = Math.max(r, CR.xH + (L - 4 / sn) * cs - 0.45 * sn + 0.45); /* boom hampir tegak: kait tetap di depan boom */ return { r, y: HULL.D + CR.yH + L * sn + CR.sh * cs }; }
 applyBooms = function () {
   if (!V3.cr || !V3.THREE) return;
-  V3.cr.forEach(c => { const park = bmParked(c.i), el = bmEl(c.i); c.ph = bmPh(c.i); crPose166(c, bmAzE(c.i) * Math.PI / 180, c.ph); if (c.hk) c.hk.visible = true;
+  V3.cr.forEach(c => { const park = bmParked(c.i), el = bmEl(c.i); c.hkL = null; c.ph = bmPh(c.i); crPose166(c, bmAzE(c.i) * Math.PI / 180, c.ph); if (c.hk) c.hk.visible = true;
     if (c.lb) { crLabelSet(c.lb, `CRANE ${c.i + 1} · ${f(bmDisp(bmAzE(c.i)), 0)}°${park ? ' PARKIR' : ` · boom ${f(el, 0)}°`}`, c.i ? '#F59E0B' : '#38BDF8'); c.lb.position.set(c.cx, HULL.D + 27, 0); } });
 };
 
@@ -11080,7 +11093,7 @@ function restBoom113(THREE, g) {
     /* v166 (foto + GA): tiang hitam di sisi luar + kepala hitam menjorok ke dalam, tiang kuning di atasnya, sadel tempat boom bertumpu, pagar dan tangga */
     const yB = D + 14.75, yK = D + 15.95, zc = sd * (CR.Zs + 0.35), zy = sd * (CR.Zs - 0.12);
     bm.box(xc, (yF + yB) / 2, zc, 1.2, yB - yF, 0.8); bm.box(xc, (yB + yK) / 2, sd * (CR.Zs + 0.12), 1.5, yK - yB, 1.26);
-    wm.box(xc, (yK + yR - 0.14) / 2, zy, 0.95, yR - 0.14 - yK, 0.5); bm.box(xc, yR - 0.07, z, 1.5, 0.14, 1.05); for (const dz of [-0.55, 0.55]) bm.box(xc, yR + 0.12, z + dz, 1.3, 0.4, 0.08);
+    wm.box(xc, (yK + yR - 0.14) / 2, zy, 0.95, yR - 0.14 - yK, 0.5); wm.box(xc, yR - 0.07, z, 1.1, 0.14, 1.25); for (const dz of [-0.56, 0.56]) wm.box(xc, yR + 0.22, z + dz, 1.0, 0.6, 0.13); /* v167 (video): ujung kuning bercabang dua */
     { const zr = sd * (CR.Zs + 0.7); for (const dx of [-0.7, 0, 0.7]) rl.box(xc + dx, yK + 0.5, zr, 0.05, 1, 0.05); for (const h of [0.5, 1]) { rl.box(xc, yK + h, zr, 1.45, 0.04, 0.04); for (const dx of [-0.7, 0.7]) rl.box(xc + dx, yK + h, sd * (CR.Zs + 0.42), 0.04, 0.04, 0.56); } }
     { const xl = xc - 0.72; for (const dz of [-0.2, 0.2]) rl.box(xl, (yF + yB) / 2, zc + dz, 0.05, yB - yF, 0.05); for (let y = yF + 0.3; y < yB; y += 0.35) rl.box(xl, y, zc, 0.04, 0.04, 0.4); }
     /* penguat miring ke pondasi */
@@ -11942,9 +11955,9 @@ function pose119(K) { /* gerakkan crane mengikuti posisi kait K.P (dunia) */
   /* ship crane */
   const c = K.c, L = V3.inner.worldToLocal(P.clone()), dx = L.x - c.cx, dz = L.z, r = Math.hypot(dx, dz), az = Math.atan2(dz, dx), Lt = crLen() + CR.tip;
   const ph = Math.max(0, Math.min(85 * D2R, Math.acos(Math.max(0.02, Math.min(1, (r - CR.xH - 0.45) / Math.hypot(Lt, CR.sh)))) - Math.atan2(CR.sh, Lt))), tp = crTip166(ph);
-  crPose166(c, az, ph); c.ph = ph; if (c.hk) c.hk.visible = false;
+  crPose166(c, az, ph); c.ph = ph; c.hkL = Math.max(0.6, tp.y - L.y - 1.05 - HK167); if (c.hk) c.hk.visible = true; /* v167: blok kait 35 mengangkat spreader */
   if (c.lb) crLabelSet(c.lb, `CRANE ${c.i + 1} · B/M ${f(bmDisp((az / D2R + 360) % 360), 0)}°`, c.i ? '#F59E0B' : '#38BDF8');
-  const tip = l2w98(c.cx + tp.r * Math.cos(az), tp.y, tp.r * Math.sin(az)); link119(K.ropes[0], tip, new THREE.Vector3(P.x, P.y + 1.1, P.z)); link119(K.ropes[1], tip.clone().add(new THREE.Vector3(0.3, 0, 0)), new THREE.Vector3(P.x + 0.3, P.y + 1.1, P.z));
+  K.ropes[0].visible = K.ropes[1].visible = false;
 }
 function safeY119() { let m = 0; for (const s of R.cargo.slots) if (s.deck && s.w > 0) m = Math.max(m, s.vcg); return Math.max(QT98 + 9, l2w98(60, Math.max(m, HULL.D + 8) + 4.6, 0).y); }
 function plan119(K, T) { /* susun gerakan satu siklus */
@@ -14248,8 +14261,8 @@ function rig151(c) { const T = V3.THREE; if (!T || !c || !c.hg || !c.pv || !c.bk
   /* v166: dua silinder di sisi luar kabin (GA & foto), dari dasar rumah crane ke bawah 'lutut' boom */
   [-1.2, 1.2].forEach((z, k) => { const a = H(1.03, 0.45, z), e = B(5.06, -0.66, z), d = e.clone().sub(a).normalize(), m = a.clone().addScaledVector(d, 4.0);
     crLink(T, c.cy151[k][0], a, m); crLink(T, c.cy151[k][1], m.clone().addScaledVector(d, -0.3), e); c.cy151[k][0].visible = c.cy151[k][1].visible = c.hg.visible !== false; });
-  [[c.s1, -0.24], [c.s2, 0.24]].forEach(([m, z]) => { if (m) { crLink(T, m, H(-0.58, 4.86, z), B(L + CR.tip, CR.sh + 0.45, z)); m.visible = true; } });
-  if (c.hk) { const az = -c.hg.rotation.y, t = crTip166(c.ph || 0); c.hk.position.set(c.cx + t.r * Math.cos(az), t.y, t.r * Math.sin(az)); c.hk.rotation.y = -az; c.hk.userData.len(Math.max(2.5, t.y - HULL.D - 21)); /* boom naik: kait tetap di sekitar D+20, wire mendekati kabin operator */ } }
+  crLink(T, c.s1, H(-0.58, 4.9, 0.5), B(L + CR.tip, CR.sh + 0.5, 1.13)); c.s1.visible = true; c.s2.visible = false; /* v167: satu utas dari drum ke piringan ujung kanan */
+  if (c.hk) { const az = -c.hg.rotation.y, t = crTip166(c.ph || 0); c.hk.position.set(c.cx + t.r * Math.cos(az), t.y, t.r * Math.sin(az)); c.hk.rotation.y = -az; c.hk.userData.len(c.hkL != null ? c.hkL : Math.max(1.3, t.y - HULL.D - 21.5)); /* boom naik: kait tetap di sekitar D+20, wire mendekati kabin operator */ } }
 function rigAll151() { try { if (V3.cr) for (const c of V3.cr) rig151(c); } catch (e) { console.warn('v151 rig', e); } }
 { const _ab = applyBooms; applyBooms = function () { _ab.apply(this, arguments); rigAll151(); }; }
 if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) { const r = _p.apply(this, arguments); try { if (K && K.c) rig151(K.c); } catch (e) {} return r; }; }
