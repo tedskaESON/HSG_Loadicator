@@ -11783,9 +11783,12 @@ function lt118Init() {
   /* lampu keliling main deck (pagar) */
   const glow = L.n.mastF && L.n.mastF.children[1] ? L.n.mastF.children[1].material.map : null;
   const sp = (col, x, y, z, s, grp) => { const m = new THREE.SpriteMaterial({ map: glow, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const o = new THREE.Sprite(m); o.scale.set(s, s, 1); o.position.set(x, y, z); grp.add(o); return o; };
-  Z.ring = new THREE.Group(); L.G.add(Z.ring); const bm = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
-  for (let x = 12; x <= 108; x += 8) for (const sd of [1, -1]) { const y = D + (typeof deckRise110 === 'function' ? deckRise110(x) : 0) + (x > stepX110() ? 1.75 : 1.5), z = sd * (Math.max(3, hullHB(x)) - 0.2); sp(0xffe7b0, x, y, z, 3.2, Z.ring); const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), bm); b.position.set(x, y, z); Z.ring.add(b); }
-  Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xffe2a8, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
+  /* v195 (Mas Eson, foto): bukan tiang di railing, melainkan lampu LED putih di ceruk hatch coaming. Rumah lampu & kabel di led195;
+     di sini kaca menyala, pendar, dan bias cahaya di lantai: masing-masing satu benda gabungan, tanpa sumber cahaya per lampu */
+  Z.ring = new THREE.Group(); L.G.add(Z.ring); { const P = MD179.led || [], q = [], uv = [], pt = []; for (const [x, y, z, yd] of P) { const sd = Math.sign(z), z0 = sd * (Math.abs(z) - 0.12), z1 = sd * (Math.abs(z) + 1.35), a = [[x - 1.9, z0], [x + 1.9, z0], [x + 1.9, z1], [x - 1.9, z1]], t = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const i of sd > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { q.push(a[i][0], yd + 0.035, a[i][1]); uv.push(...t[i]); } pt.push(x, y, z + sd * 0.14); }
+    const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); gq.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const fl = new THREE.Mesh(gq, new THREE.MeshBasicMaterial({ map: glow, color: 0x9fb0b8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); fl.renderOrder = 5; Z.ring.add(fl);
+    const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pt, 3)); Z.ring.add(new THREE.Points(gp, new THREE.PointsMaterial({ map: glow, color: 0xeaf4ff, size: 1.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
+  Z.ringL = [30, 62, 94].map(x => { const p = new THREE.PointLight(0xeef5ff, 0, 34, 1.5); p.position.set(x, D + 4, 0); V3.inner.add(p); return p; });
   /* lampu akomodasi kiri-kanan */
   Z.akom = new THREE.Group(); L.G.add(Z.akom); const P = typeof POOP105 === 'number' ? POOP105 : 2.8;
   for (let lv = 0; lv < 5; lv++) for (const x of [-0.2, 3.2, 6.6, 9.4]) for (const sd of [1, -1]) sp(0xfff0c0, x, D + P + lv * 2.8 + 2.25, sd * (lv ? 7.55 : 7.95), 2.6, Z.akom);
@@ -11803,7 +11806,7 @@ function lt118(ph, day) {
   /* a) berlayar normal: 2 lampu tiang tegak (depan rendah, belakang tinggi) + lampu samping + buritan + keliling main deck */
   const layar = L.on && /kapal tenaga/.test(nm);
   if (layar) { L.n.mastF.visible = L.n.mastA.visible = true; }
-  Z.ring.visible = layar || (L.on && nm === 'berlabuh'); Z.ringL.forEach(p => p.intensity = Z.ring.visible ? 1.1 : 0);
+  Z.ring.visible = !!L.on; /* v195: juga saat sandar */ Z.ringL.forEach(p => p.intensity = Z.ring.visible ? 1.1 : 0); if (MD179.lens) MD179.lens.color.setHex(L.on ? 0xffffff : 0xb9c6cc);
   /* c) berlabuh: lampu keliling tiang haluan & tiang atas anjungan */
   if (L.on && nm === 'berlabuh') { L.n.ancF.visible = L.n.ancA.visible = true; }
   /* d) semua lampu akomodasi + sorot */
@@ -13320,10 +13323,27 @@ function bulw194(e, sd, B, L, konsol, b) {
   { const x = NAV194.x, y = b + NAV194.y, z = q => hz(q) + off194(q, NAV194.y) + 0.05, col = sd > 0 ? 0x1FD85A : 0xF02A1E; L.c(0x24282D); L.bar([x - 0.42, y, z(x - 0.42)], [x + 0.42, y, z(x + 0.42)], 0.08, 0.5); L.c(col); L.bar([x - 0.32, y, z(x - 0.32) + 0.04], [x + 0.32, y, z(x + 0.32) + 0.04], 0.08, 0.36); }
 }
 function fc194(x) { const e = Math.max(0.42, hullSecHW(x, HULL.D + 2.6) - 1.15), d = x - bowMast108(); return d < 0.65 ? 7.45 - 0.9 * Math.max(0, d - 0.15) / 0.5 : d < 1.2 ? 6.55 - 0.5 * (d - 0.65) / 0.55 : d < 1.9 ? Math.min(e, 6.05) : e; }
+/* ====== v195 (Mas Eson, foto Bay 21, 27, 29): lampu LED putih oval berkisi di ceruk hatch coaming, kabel tipis menumpang bilah mendatar ke lampu berikutnya; satu lampu per bay per sisi (±6 m, perkiraan) ====== */
+function led195(e, k, B, K, sd) {
+  const c = coam194(k), z0 = c.cz + 0.08, y0 = HULL.D + (k === '1' ? 2.6 : 0), yt = e.top - 0.8, h = yt - y0, yb = yt - Math.min(0.5, h * 0.3), y = yb - 0.26, ys = y0 + 1.02, n = Math.round((e.f - e.a) / 1.2), w = (e.f - e.a) / n, X = [2, n - 3].map(i => e.a + (i + 0.5) * w), z = z0 + 0.1;
+  for (const x of X) { (MD179.led = MD179.led || []).push([x, y, sd * z, y0]);
+    B.c(0xF2F4F2); B.box(x - 0.15, x + 0.15, y - 0.09, y + 0.09, z0, z0 + 0.05); B.box(x - 0.19, x - 0.15, y - 0.055, y + 0.055, z0, z0 + 0.05); B.box(x + 0.15, x + 0.19, y - 0.055, y + 0.055, z0, z0 + 0.05);
+    for (const d of [-0.07, 0, 0.07]) { B.box(x + d - 0.007, x + d + 0.007, y - 0.09, y + 0.09, z + 0.045, z + 0.06); for (const v of [-1, 1]) B.box(x + d - 0.007, x + d + 0.007, y + v * 0.083 - 0.007, y + v * 0.083 + 0.007, z0 + 0.05, z + 0.06); } B.box(x - 0.15, x + 0.15, y - 0.007, y + 0.007, z + 0.045, z + 0.06);
+    K.push([x, y, sd * (z0 + 0.09)]);
+    B.c(0x2A2E31); for (const s of [-1, 1]) { const q = [[x + s * 0.19, y], [x + s * 0.27, y - 0.03], [x + s * 0.36, (y + ys) / 2], [x + s * 0.5, ys]]; for (let i = 0; i < 3; i++) B.bar([q[i][0], q[i][1], z0 + 0.02], [q[i + 1][0], q[i + 1][1], z0 + 0.02], 0.016); } }
+  for (const [a, b] of [[e.a + 0.1, X[0] - 0.5], [X[0] + 0.5, X[1] - 0.5], [X[1] + 0.5, e.f - 0.1]]) B.box(a, b, ys - 0.008, ys + 0.008, z0 + 0.012, z0 + 0.028);
+}
+/* nomor bay merah di pelat kuning pada balok atas coaming (foto) */
+function nomor195(T, g, E, PM) {
+  const L = []; for (const k in E) for (const n of PM[k].bays) { const q = R.cargo.slots.find(s => s.deck && parseInt(String(s.bay).replace(/\D/g, ''), 10) === n); if (q) L.push([k, n, q.lcg]); } if (!L.length) return;
+  const cw = 64, tx = canvasTex(T, cw * L.length, 48, c => { L.forEach(([, n], i) => { c.fillStyle = '#F4C80A'; c.fillRect(i * cw, 0, cw, 48); c.fillStyle = '#D8281C'; c.font = '900 42px Georgia, serif'; c.textAlign = 'center'; c.fillText(String(n).padStart(2, '0'), i * cw + cw / 2, 39); }); }); tx.anisotropy = 4;
+  const P = [], U = [], N = []; L.forEach(([k, , lx], i) => { const e = E[k], yt = e.top - 0.8, y = yt - 0.27, x = lx > e.j ? e.f - 0.95 : e.a + 0.95; for (const sd of [1, -1]) { const z = sd * (coam194(k).zk + 0.012), a = x - sd * 0.24, b = x + sd * 0.24, V = [[a, y - 0.17], [b, y - 0.17], [b, y + 0.17], [a, y + 0.17]], u0 = i / L.length + 0.001, u1 = (i + 1) / L.length - 0.001, W = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]; for (const j of [0, 1, 2, 0, 2, 3]) { P.push(V[j][0], V[j][1], z); U.push(...W[j]); N.push(0, 0, sd); } } });
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.add(new T.Mesh(q, new T.MeshStandardMaterial({ map: tx, roughness: 0.6 })));
+}
 function deck179(T, g) {
   const D = HULL.D, bn = s => parseInt(String(s.bay).replace(/\D/g, ''), 10), PM = V3.pal104 || {}, E = {}; for (const k in PM) { const o = PM[k], a = o.xh, b = o.xh - o.s * 2 * o.L; E[k] = { a: Math.min(a, b), f: Math.max(a, b), j: (a + b) / 2, top: o.top }; }
   if (!E['4'] || !E['1'] || !E['2-A']) return; const xs = stepX110(), ZC = MD179.zc, ZO = 10.35, ZK = 9.2, GR = PON179, YL = 0xE3B23C, RD = 0xC8301F, WH = 0xEDEDED, HI = 0x15181F, OR = 0xC9792B;
-  const coam = [], lamb = [], rail = [], rlw = boxMerge(T), rlb = boxMerge(T), Q = { p: [], u: [], n: [] };
+  MD179.led = []; const kaca = []; const coam = [], lamb = [], rail = [], rlw = boxMerge(T), rlb = boxMerge(T), Q = { p: [], u: [], n: [] };
   /* kotak berpelat sampai deck: [ujung belakang, ujung depan, letak sekat, bentuk lubang] */
   const TM = [[E['4'].a - 0.9, E['4'].a + 0.65, [0.03, 0.74, 1.46], 'miring'], [E['4'].j - 1.55, E['4'].j + 0.85, [0.03, 0.78, 1.55, 2.3], 'miring'], [E['4'].f - 0.6, E['3-B'].a + 0.7, [0.03, 0.7, 1.9, 3.7, 4.95, 5.56], 'miring'],
     [E['3-A'].f - 1.2, E['2-B'].a + 1.2, [0.03, 0.66, 1.3, 2.3, 3.73, 4.73, 5.36, 5.94], 'miring'], [E['2-A'].f - 1.25, E['2-A'].f + 1.5, [0.03, 0.68, 1.33, 1.98, 2.66], 'lengkung']];
@@ -13341,6 +13361,7 @@ function deck179(T, g) {
       for (let i = 0; i <= n; i++) { const x = Math.max(e.a + 0.06, Math.min(e.f - 0.06, e.a + i * w)); B.box(x - 0.025, x + 0.025, y0, yb, z9, ZK - 0.03); B.box(x - 0.08, x + 0.08, y0, yb, ZK - 0.06, ZK);
         for (const s of [-1, 1]) { const u = x + s * 0.08, r = 0.2; if (u + s * r < e.a || u + s * r > e.f) continue; const q = [[u, yb - r], [u + s * r * 0.07, yb - r * 0.62], [u + s * r * 0.29, yb - r * 0.29], [u + s * r * 0.62, yb - r * 0.07], [u + s * r, yb]]; for (let j = 0; j < 4; j++) B.tri([u, yb, ZK], [q[j][0], q[j][1], ZK], [q[j + 1][0], q[j + 1][1], ZK], [0, 0, 1]); } }
       if (k !== '1') { B.c(0x3A6B4A); B.cyl([e.a + 0.1, D + 0.38, 9.09], [e.f - 0.1, D + 0.38, 9.09], 0.07, 6); B.c(0x4A5257); B.cyl([e.a + 0.1, D + 0.6, 9.06], [e.f - 0.1, D + 0.6, 9.06], 0.04, 6); B.cyl([e.a + 0.1, D + 1.3, 9.06], [e.f - 0.1, D + 1.3, 9.06], 0.03, 5); B.c(GR); } }
+    for (const k in E) led195(E[k], k, B, kaca, sd); B.c(GR);
     /* ---- stantion kotak: pelat luar rata lambung, tutup atas, sekat melintang berlubang lorong ---- */
     const arch = () => { const r = 0.38, y = D + 2.12 - r, o = [[ZC - r, D - 0.03], [ZC + r, D - 0.03]]; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; o.push([ZC + r * Math.cos(a), y + r * Math.sin(a)]); } return o; };
     const lebar = [[9.24, D - 0.03], [9.86, D - 0.03], [9.92, D + 0.12], [9.98, D + 0.42], [9.98, D + 2.2], [9.96, D + 2.33], [9.88, D + 2.36], [9.3, D + 2.0], [9.24, D + 1.93]]; /* foto: tiang pelat ± 0,45 m di tepi lambung, kaki melebar, atap miring turun ke arah coaming */
@@ -13401,6 +13422,7 @@ function deck179(T, g) {
     { const x = TM[1][0] - 0.75, z = 9.28, a = sd > 0 ? x - 0.26 : x + 0.26, b = sd > 0 ? x + 0.26 : x - 0.26; B.c(RD); B.box(x - 0.28, x + 0.28, D + 0.95, D + 1.7, ZK, z); label([a, D + 0.98, z + 0.006], [b, D + 0.98, z + 0.006], [b, D + 1.67, z + 0.006], [a, D + 1.67, z + 0.006], 0.664, 0, 1, 0.5, [0, 0, 1]); } /* kotak FIRE HOSE di coaming */
   }
   const grp = k => { const q = new T.Group(); q.userData.lay = k; g.add(q); return q; }, C = grp('coam'), LB = grp('lambung'), RL = grp('rail');
+  { const b = boxMerge(T); for (const [x, y, z] of kaca) { b.box(x, y, z, 0.24, 0.13, 0.08); b.box(x, y, z, 0.29, 0.08, 0.07); } const m = b.mesh(MD179.lens = MD179.lens || new T.MeshBasicMaterial({ color: 0xb9c6cc })); C.add(m); } nomor195(T, C, E, PM);
   C.add(mesh179(T, coam)); LB.add(mesh179(T, lamb)); RL.add(mesh179(T, rail)); RL.add(rlw.mesh(new T.MeshStandardMaterial({ color: 0xEDEDED, roughness: 0.5 }))); RL.add(rlb.mesh(new T.MeshStandardMaterial({ color: 0x15181F, roughness: 0.5 })));
   { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(Q.p, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(Q.n, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(Q.u, 2)); C.add(new T.Mesh(q, tulis179(T))); }
 }
@@ -14805,15 +14827,9 @@ function lt170Init() {
   const C = { k: new T.MeshStandardMaterial({ color: 0x24282d, roughness: 0.6, flatShading: true }), g: new T.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.5, metalness: 0.3, flatShading: true }) };
   const list = []; I.traverse(o => { let q = o, ok = o.isMesh && !o.isInstancedMesh && o.material && !(o.material.transparent && o.material.opacity < 0.3); for (; ok && q && q !== I; q = q.parent) if (!q.visible || q === L.G) ok = false; if (ok) list.push(o); });
   const grp = lay => { const g = { lay, b: boxMerge(T) }; (K.g = K.g || []).push(g); return g.b; };
-  const rail = grp('rail'), house = grp('akom'), bow = grp('lambung');
+  const house = grp('akom'), bow = grp('lambung');
   const post = (b, x, y, z, far, w) => { const h = hit170(list, [x, y + 0.05, z], [0, -1, 0], far); if (!h) return false; const yb = y + 0.05 - h.d; b.box(x, (yb + y) / 2, z, w || 0.07, Math.max(0.06, y - yb), w || 0.07); b.box(x, yb + 0.03, z, 0.2, 0.06, 0.2); return true; };
-  /* a) lampu keliling geladak: tiang pendek + tudung, berdiri di pagar atau geladak */
-  { const S = Z.ring.children, n = S.length; for (let i = 0; i + 1 < n; i += 2) { const s = S[i], m = S[i + 1]; let { x, y, z } = s.position; const sd = Math.sign(z); let ok = false; if (x > stepX110() && x < stepX110() + 1.3) x = stepX110() + 1.5; /* v194: bebas dari stantion sudut */ if (x > stepX110() && x < 112) { const b = D + 2.6; z = sd * (hullSecHW(x, b) - 0.17); ok = true; rail.box(x, (b + y - 0.1) / 2, z, 0.07, y - 0.1 - b, 0.07); rail.box(x, b + 0.03, z, 0.2, 0.06, 0.2); }
-      if (x < stepX110() - 1) { /* v179: main deck: tiang langsung di deck, mepet tepi lambung; digeser dari stantion, bukaan berantai dan spill box supaya jalur orang bebas */
-        for (const [a, b] of [...((MD179.TM || []).map(t => [t[0] - 0.3, t[1] + 0.3])), [34.6, 36.6], [19.5, 20.6]]) if (x > a && x < b) x = x - a < b - x || a === 34.6 ? a - 0.2 : b + 0.2;
-        z = sd * Math.min(hullSecHW(x, D) - 0.2, x < 22 ? 10.0 : 99); ok = true; rail.box(x, (D + y - 0.1) / 2, z, 0.07, y - 0.1 - D, 0.07); rail.box(x, D + 0.03, z, 0.2, 0.06, 0.2); }
-      for (let k = 0; k < 6 && !ok; k++) { ok = post(rail, x, y - 0.1, z, 2.6); if (!ok) z -= sd * 0.25; }
-      s.position.set(x, y, z); m.position.set(x, y, z); s.visible = m.visible = ok; if (ok) rail.box(x, y + 0.16, z, 0.34, 0.05, 0.34); } }
+  /* a) v195: lampu keliling main deck ada di hatch coaming (led195), tanpa tiang */
   /* b) lampu dinding akomodasi: menempel di dinding luar, digeser bila di titik lamanya tidak ada dinding */
   for (const s of Z.akom.children) { const { x, y, z } = s.position, sd = Math.sign(z); let done = false;
     for (const dx of [0, 0.5, 1, 1.5, 2, -0.5, -1]) { const at = q => hit170(list, [x + dx, y + q, sd * 9], [0, 0, -sd], 2.2), h = at(0), h2 = at(-0.25); if (!h || !h2 || h.face < 0.9 || Math.abs(h.d - h2.d) > 0.05) continue;
@@ -14846,7 +14862,7 @@ function lt170Sync() {
   try { lt170Init(); } catch (e) { console.warn('v171 lampu', e); }
   const L = V3.lt101, Z = L && L.v118, K = Z && Z.v170; if (!K) return; const y = V3.lay || {}, on = L.deck[0].intensity > 0, cr = on && y.crane !== false;
   for (const q of K.cr) { q.N.visible = cr; q.p.intensity = cr ? 1.5 : 0; } K.lens.color.setHex(cr ? 0xfff6dc : 0x59605f); lt170Pos();
-  if (y.akom === false) { Z.akom.visible = false; if (L.n.dk3) L.n.dk3.visible = false; } if (y.rail === false) Z.ring.visible = false;
+  if (y.akom === false) { Z.akom.visible = false; if (L.n.dk3) L.n.dk3.visible = false; } if (y.coam === false) Z.ring.visible = false;
 }
 { const _p = crPose166; crPose166 = function () { _p.apply(this, arguments); lt170Pos(); }; }
 { const _l = lay3Apply; lay3Apply = function () { _l.apply(this, arguments); const L = V3.lt101; if (L && L.v118 && V3.sky101) try { sky101Sync(); } catch (e) {} }; }
