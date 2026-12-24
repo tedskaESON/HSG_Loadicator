@@ -18050,4 +18050,32 @@ var JDL233 = { s: 0.45, co: null, siap: null, W: [], tutup: {},
 </script>
 
 
+<script>
+/* ====== v235 (Mas Eson, foto Bay 15 dari atas & bawah): pijakan ABK di ujung ponton yang menghadap crossdeck, untuk memasang lashing.
+   Plat ram (grating) rata tepi atas ponton, diselingi plat penuh, ditopang siku segitiga dari dinding ujung ponton. Menempel di ponton, jadi ikut berputar saat ponton dibuka.
+   Lebar dari foto ± 0,6 m; Bay 15 dibuat 0,47 m karena rangka stantionnya dekat. Jarak siku & plat = perkiraan. celah[palka] = rentang z tanpa pijakan (tangga, sepatu, tiang crane, pondasi engsel). Visual saja. ====== */
+var PJK235 = { tx: null, bahan: null, p: { '1': 2, '2-A': 1, '2-B': 1, '3-A': 1, '3-B': 1, '4': 2 }, /* panel ponton yang ujungnya di crossdeck */
+  celah: { '1': [[-1.2, 1.2]], '2-A': [[-7.9, -7.2], [7.2, 7.9]], '3-B': [[-4.3, -3.7], [3.7, 4.3]] },
+  lebar: (k, z) => k === '2-B' || k === '3-A' ? 0.47 : k === '4' && Math.abs(z) < 6.4 ? 0.43 : 0.6,
+  bangun(T, k, o) { const Q = this, i = Q.p[k]; if (!i) return; const n = i === 1 ? o.s : -o.s, x0 = i === 1 ? 0 : -o.s * o.L, hw = coam194(k).hw - 0.05, X = d => x0 + n * d, B = pad179(T, 1), pos = [], uv = [], GR = 0x2E5B3C, BR = 0x74392E, RM = 0x8A7F76;
+    /* ruas bebas di antara celah; Palka 4 dipecah di sudut house crane karena lebarnya berubah */
+    let R = [[-hw, hw]]; const belah = (a, b) => { R = R.flatMap(([u, v]) => b <= u || a >= v ? [[u, v]] : [[u, a], [b, v]].filter(q => q[1] - q[0] > 0.25)); }; for (const [a, b] of Q.celah[k] || []) belah(a, b); if (k === '4') for (const z of [-6.4, 6.4]) belah(z - 0.001, z + 0.001);
+    const bx = (a, b, y0, y1, z0, z1) => B.box(Math.min(X(a), X(b)), Math.max(X(a), X(b)), y0, y1, z0, z1);
+    const siku = (z, w, penuh) => { const h = 0.56; if (penuh) { for (const e of [-0.13, 0.13]) for (const s of [-1, 1]) B.c(BR).tri([X(0), -0.05, z + e + s * 0.006], [X(w - 0.03), -0.05, z + e + s * 0.006], [X(0), -h, z + e + s * 0.006], [0, 0, s]); return; }
+      B.c(BR); bx(0, w - 0.02, -0.1, -0.05, z - 0.03, z + 0.03); B.bar([X(w - 0.05), -0.09, z], [X(0.01), -h, z], 0.06, 0.05); bx(-0.01, 0.015, -h - 0.06, -h + 0.08, z - 0.06, z + 0.06); };
+    for (const [u, v] of R) { const w = Q.lebar(k, (u + v) / 2), N = Math.max(1, Math.round((v - u) / 2.2)), L = (v - u) / N, pl = 0.16;
+      B.c(BR); bx(w - 0.02, w, -0.075, 0, u, v); bx(0, 0.02, -0.075, -0.045, u, v); for (const z of [u + 0.01, v - 0.01]) bx(0, w, -0.075, 0, z - 0.01, z + 0.01); /* bingkai pelat pipih */
+      for (let j = 0; j < N; j++) { const a = u + j * L + (j ? pl : 0.02), b = u + (j + 1) * L - (j < N - 1 ? pl : 0.02), M = Math.max(1, Math.round((b - a) / 0.75));
+        if (j) { const z = u + j * L; B.c(GR); bx(0, w, -0.02, 0.002, z - pl, z + pl); siku(z, w, true); }
+        for (let m = j ? 1 : 0; m <= (j < N - 1 ? M - 1 : M); m++) siku(Math.max(u + 0.05, Math.min(v - 0.05, a + (b - a) * m / M)), w);
+        /* ram: dua lembar bertekstur berjarak 3 cm supaya tampak tebal */
+        for (const y of [-0.004, -0.034]) { const V = [[0.0, a], [w - 0.02, a], [w - 0.02, b], [0.0, b]]; for (const q of n > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { pos.push(X(V[q][0]), y, V[q][1]); uv.push(V[q][0] / 0.36, V[q][1] / 0.36); } } } }
+    Q.tx = Q.tx || (() => { const t = canvasTex(T, 256, 256, c => { c.clearRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) { c.fillStyle = '#574A42'; c.fillRect(i * 32 + 12, 0, 9, 256); c.fillStyle = '#A79A8F'; c.fillRect(i * 32 + 12, 0, 5, 256); } for (let i = 0; i < 4; i++) { c.fillStyle = '#5E5048'; c.fillRect(0, i * 64 + 28, 256, 8); c.fillStyle = '#B6AA9F'; c.fillRect(0, i * 64 + 28, 256, 4); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; })();
+    Q.bahan = Q.bahan || new T.MeshStandardMaterial({ map: Q.tx, transparent: true, depthWrite: false, side: T.DoubleSide, roughness: 0.75 });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); { const nn = new Float32Array(pos.length); for (let q = 1; q < nn.length; q += 3) nn[q] = 1; g.setAttribute('normal', new T.BufferAttribute(nn, 3)); }
+    const r = new T.Mesh(g, Q.bahan), m = mesh179(T, [B]); r.name = 'pijakan235-ram'; m.name = 'pijakan235-siku'; m.userData.solid179 = false; const G = i === 1 ? o.p1 : o.p2; G.add(m); G.add(r); }
+};
+{ const _h = hatch104; hatch104 = function (THREE) { const r = _h.apply(this, arguments); try { for (const k in V3.pal104) PJK235.bangun(THREE, k, V3.pal104[k]); } catch (e) { console.warn('v235 pijakan', e); } return r; }; }
+</script>
+
 </body></html>
