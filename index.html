@@ -2663,14 +2663,31 @@ function slotGeo(sl) {
   const mt = (S.meta && S.meta[sl.cell]) || {}, ty = hcAutoT(sl, mt.h3 ? cType('') : cType(mt.t, mt.c)), len = sl.size === 40 ? 12.19 : (ty.f21 ? 6.4 : 6.06), x = (sl.span ? (sl.span[0] + sl.span[1]) / 2 : sl.lcg) + (ty.f21 && sl.size !== 40 ? -0.17 : 0), hgt = ty.hc ? 2.9 : 2.59, y = sl.vcg + (hcOffMap()[sl.cell] || 0) + (ty.hc ? 0.155 : 0);
   return { mt, ty, len, x, hgt, y };
 }
+/* v213: penanda 3D menampilkan jenis kontainer dari isian klik kanan (warna = SPEC, sama dengan bayplan). Tanpa jenis: potongan keterangan, warna kuning. */
+const MK_NOTE = { c: '#FFC107', u: '#3a2b00' };
+function markerInfo(m) {
+  if (!m) return null; const codes = cellCodes(m.t).split(' ').filter(Boolean);
+  if (codes.length) { const s = specOf(codes.join(' ')); return { tx: codes.join(' · '), k: s.k, c: s.c, u: s.u }; }
+  const raw = [parseT(m.t).cargo, m.c || ''].join(' ').trim(); if (!raw) return null;
+  const s = raw.replace(DOORPH, ' ').replace(/\s+/g, ' ').trim().toUpperCase() || 'CATATAN';
+  return { tx: s.length > 12 ? s.slice(0, 11).trim() + '…' : s, k: '', c: MK_NOTE.c, u: MK_NOTE.u };
+}
+function markerSprite(q) {
+  const key = q.k + '|' + q.tx; let o = V3.mkC[key]; if (o) return o;
+  const THREE = V3.THREE, F = 'bold 50px Arial', mc = document.createElement('canvas').getContext('2d'); mc.font = F; const w = Math.max(96, Math.ceil(mc.measureText(q.tx).width) + 40), h = 76;
+  const map = canvasTex(THREE, w, h, c => { c.fillStyle = q.u; c.fillRect(0, 0, w, h); c.fillStyle = q.c; c.fillRect(5, 5, w - 10, h - 10); c.fillStyle = q.k ? '#fff' : q.u; c.font = F; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.tx, w / 2, h / 2 + 3); });
+  map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
+  o = V3.mkC[key] = { mat: new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }), line: new THREE.LineBasicMaterial({ color: q.k ? q.u : q.c }), r: w / h }; return o;
+}
 function syncMarkers() {
-  const THREE = V3.THREE; if (!V3.mg) { V3.mg = new THREE.Group(); V3.inner.add(V3.mg); V3.mkLine = new THREE.LineBasicMaterial({ color: 0xFFC107 });
-    V3.mkSp = new THREE.SpriteMaterial({ map: canvasTex(THREE, 64, 64, (c) => { c.fillStyle = '#FFC107'; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.fill(); c.lineWidth = 4; c.strokeStyle = '#5b4300'; c.stroke(); c.fillStyle = '#3a2b00'; c.font = 'bold 42px Arial'; c.textAlign = 'center'; c.fillText('!', 32, 47); }), depthTest: false, transparent: true }); }
+  const THREE = V3.THREE; if (!V3.mg) { V3.mg = new THREE.Group(); V3.inner.add(V3.mg); V3.mkC = {}; }
   while (V3.mg.children.length) { const c = V3.mg.children.pop(); if (c.isLineSegments) c.geometry.dispose(); }
-  let n = 0; for (const sl of R.cargo.slots) { if (!(sl.w > 0)) continue; const m = S.meta && S.meta[sl.cell]; if (!m || !m.c || cType(m.t, m.c).rf) continue; if (n++ > 150) break;
-    const g = slotGeo(sl), ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(g.len + 0.12, g.hgt + 0.12, 2.46)), V3.mkLine); ed.position.set(g.x, g.y, sl.tcg); V3.mg.add(ed);
-    const sp = new THREE.Sprite(V3.mkSp); sp.scale.set(2.4, 2.4, 1); sp.position.set(g.x, g.y + g.hgt / 2 + 1.5, sl.tcg); sp.renderOrder = 9; V3.mg.add(sp); }
-  V3.mg.visible = V3.showCont; V3.nCom = n; if (n) $('#leg3d').innerHTML += '<span><i style="background:#FFC107"></i>Ada komentar</span>';
+  if (Object.keys(V3.mkC).length > 80) { for (const o of Object.values(V3.mkC)) { o.mat.map.dispose(); o.mat.dispose(); o.line.dispose(); } V3.mkC = {}; }
+  let n = 0; const leg = {}; for (const sl of R.cargo.slots) { if (!(sl.w > 0)) continue; const q = markerInfo(S.meta && S.meta[sl.cell]); if (!q) continue; if (n++ > 400) break;
+    const g = slotGeo(sl), o = markerSprite(q), ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(g.len + 0.12, g.hgt + 0.12, 2.46)), o.line); ed.position.set(g.x, g.y, sl.tcg); V3.mg.add(ed);
+    const sp = new THREE.Sprite(o.mat); sp.scale.set(1.7 * o.r, 1.7, 1); sp.position.set(g.x, g.y + g.hgt / 2 + 1.2, sl.tcg); sp.renderOrder = 9; V3.mg.add(sp); leg[q.k] = q.c; }
+  V3.mg.visible = V3.showCont; V3.nCom = n;
+  if (n && V3.showCont) $('#leg3d').innerHTML += SPEC_ORDER.filter(k => leg[k]).map(k => `<span><i style="background:${leg[k]}"></i>${esc((CT.find(c => c[0] === k) || [k, k])[1])}</span>`).join('') + (leg[''] ? '<span><i style="background:' + MK_NOTE.c + '"></i>Keterangan tanpa jenis</span>' : '');
 }
 function tipHTML(sl) {
   const g = slotGeo(sl), m = g.mt, P = parseT(m.t), jenis = CT.filter(c => P.k[c[0]]).map(c => c[1]).concat(P.cargo ? [P.cargo] : []).join(', ');
