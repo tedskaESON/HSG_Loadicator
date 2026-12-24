@@ -10751,7 +10751,7 @@ function hatch104(THREE, HC, g) {
       const lb = yText104(THREE, 'PALKA ' + P.k, 3.4, 0.5); lb.position.set((xF + xA) / 2 - 2.4, yb - 0.27, sd * (ZK + 0.02)); lb.rotation.y = sd > 0 ? 0 : Math.PI; CO.add(lb); }
     const mx = SEKAT206.ujung(P, by); /* v206: di tengah Palka 2 & 3 hanya satu balok setebal celah antar bay (dulu dua dinding yang menembus kontainer) */
     if (mx && mx.buat) { cm.box(mx.c, ym, 0, 0.3, h, 2 * CZ + 0.16); cm.box(mx.c, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); }
-    for (const x of [eF, eA]) { if (mx && Math.abs(x - mx.c) < 1) continue; cm.box(x, ym, 0, 0.25, h, 2 * CZ + 0.16); cm.box(x, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); for (let z = -CZ + 0.9; z < CZ; z += 1.5) cm.box(x + (x === eF ? 0.2 : -0.2), ym, z, 0.35, h, 0.12); }
+    for (const x of [eF, eA]) { if (mx && Math.abs(x - mx.c) < 1) continue; JDL233.dinding(THREE, CO, P.k, x === eF ? 1 : -1, x, D0, yb, CZ); /* v233: dinding ujung berlubang dua jendela */ cm.box(x, yb - 0.08, 0, 0.6, 0.16, 2 * CZ + 0.26); for (let z = -CZ + 0.9; z < CZ; z += 1.5) cm.box(x + (x === eF ? 0.2 : -0.2), ym, z, 0.35, h, 0.12); }
     /* v179: stantion kotak rata lambung di deck179; di sini hanya sepatu kuning Row 07/08 (diam, tidak ikut ponton) */
     for (const n of [P.a, P.b]) corners(n, (q, x, y, z) => { if (Math.abs(z) > HW + 0.2) sock(sy, sk, x, y, z); });
     /* --- ponton: 2 panel per palka, dipasang pada engsel agar bisa dilipat --- */
@@ -10769,7 +10769,7 @@ function hatch104(THREE, HC, g) {
     const pl = yText104(THREE, 'PALKA ' + P.k, 8.0, 1.7); pl.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); pl.position.set(-s * L / 2, 0.02, 0); p1.add(pl);
     const prev = V3.pal104 && V3.pal104[P.k]; V3.pal104[P.k] = { P, p1, p2, xh, top, L, s, f: 0, bays: [P.a, P.b] };
   }
-  CO.add(cm.mesh(hm)); CO.add(sy.mesh(yel)); CO.add(sk.mesh(dark));
+  CO.add(cm.mesh(hm)); CO.add(sy.mesh(yel)); CO.add(sk.mesh(dark)); JDL233.co = CO;
 }
 function pal104Free(P) { try { return !R.cargo.slots.some(s => s.deck && (s.w > 0 || s.isX) && [P.a, P.b].includes(parseInt(String(s.bay).replace(/\D/g, ''), 10))); } catch (e) { return false; } }
 function pal104Pose(o) { const th = o.f * Math.PI / 2, s = o.s; o.p1.rotation.z = -s * th; o.p2.position.set(o.xh - s * o.L * Math.cos(th), o.top + o.L * Math.sin(th), 0); o.p2.rotation.z = s * th; }
@@ -12605,7 +12605,7 @@ function manhole125(THREE, G, x, sx, y, z) { const w = 0.7, hh = Math.max(1.75, 
   const tl = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.13), new THREE.MeshBasicMaterial({ map: txt125('access [enter] manhole', 1.15, 0.13, { fg: '#0f1418', w: 700, fs: 0.7 }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   tl.position.set(0, hh + 0.2, 0.07); M.add(tl); }
 /* ===== v209 (Mas Eson, foto dinding belakang Palka 2 + Longitudinal Section 2/2): dinding melintang depan & belakang palka.
-   Palka 2 & 3: tiang cell guide cokelat, ceruk jalan setinggi lantai crossdeck (7,6 m) sedalam satu gading, railing, kotak & pipa putih, pintu lonjong atas & bawah, jendela berteralis berlampu di coaming.
+   Palka 2 & 3: tiang cell guide cokelat, ceruk jalan setinggi lantai crossdeck (7,6 m) sedalam satu gading, railing, kotak & pipa putih, pintu lonjong atas & bawah. Jendela berlampu di coaming: JDL233.
    Palka 1 & 4: dinding polos dengan pintu saja. Letak pintu = MH125. Tangga akses semua palka di lorong tegak (trunk) di LUAR dinding, di bawah lubang tangga crossdeck LR183.
    Dinding kini tepat di luar sel in hold (dulu menembus kontainer sampai ± 0,3 m). Ukuran selain tinggi lantai = perkiraan dari foto. Visual saja. ===== */
 var DP208 = { nx: 0.7, yN: 7.6, gl: null,
@@ -12617,7 +12617,7 @@ var DP208 = { nx: 0.7, yN: 7.6, gl: null,
   muka(k, sd) { const x = this.sel(k).map(s => s.lcg + sd * 3.029); return sd > 0 ? Math.max(...x) + 0.05 : Math.min(...x) - 0.05; },
   ujung(holes) { for (const h of holes) { if (h.k !== '2-B' && h.k !== '3-B') h.b = this.muka(h.k, 1); if (h.k !== '2-A' && h.k !== '3-A') h.a = this.muka(h.k, -1); } },
   cm(k, sd, x) { if ((sd > 0 && /B$/.test(k)) || (sd < 0 && /A$/.test(k))) return x; const m = this.muka(k, sd) + sd * 0.125; return sd > 0 ? Math.max(x, m) : Math.min(x, m); },
-  bangun(T, G, holes, at) { const Q = this, HW = 1.219, tk = [], din = [], gua = [], lob = [], gd = boxMerge(T), pt = boxMerge(T), kn = boxMerge(T), gr = boxMerge(T), lp = boxMerge(T); Q.info = []; geo150(T); const tr = mg20(T);
+  bangun(T, G, holes, at) { const Q = this, HW = 1.219, tk = [], din = [], gua = [], lob = [], gd = boxMerge(T), pt = boxMerge(T), kn = boxMerge(T); Q.info = []; geo150(T); const tr = mg20(T);
     const sisi4 = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d);
     for (const h of holes) { const PR = V3.pal203 && V3.pal203[h.k]; if (!PR) continue; const ceruk = !!h.mid, yT = at((h.a + h.b) / 2).y - 0.04, yG = V3.pal104[h.k].top - 1.1, sl = Q.sel(h.k);
       for (const sd of [-1, 1]) { if (h.mid === (sd < 0 ? 'a' : 'b')) continue; const x = sd < 0 ? h.a : h.b, p = sd < 0 ? PR[0] : PR[PR.length - 1], b = sd < 0 ? Math.min(...sl.map(Q.bn).map(n => -n)) * -1 : Math.min(...sl.map(Q.bn)), tc = [...new Set(sl.filter(s => Q.bn(s) === b).map(s => s.tcg))].sort((u, v) => u - v);
@@ -12635,8 +12635,7 @@ var DP208 = { nx: 0.7, yN: 7.6, gl: null,
           sisi4(lob, [x, Q.yN + 0.006, -zn], [x, Q.yN + 0.006, zn], [xb, Q.yN + 0.006, zn], [xb, Q.yN + 0.006, -zn]); for (const e of [-1, 1]) sisi4(din, [x, Q.yN, e * zn], [xb, Q.yN, e * zn], [xb, yT, e * zn], [x, yT, e * zn]);
           /* gelap di balik pintu atas bila crossdeck tidak sedang digambar */ Q.bilik(T, Q._g = Q._g || mg20(T), h.k, xb, sd, zd, zn, yT); /* v227: bukan bidang gelap, melainkan ruang crossdeck yang ringan */
           const xr = x + sd * 0.12; for (const y of [0.35, 0.7, 1.05]) pt.box(xr, Q.yN + y, 0, 0.04, 0.04, 2 * zn - 0.05); const n = Math.round(2 * zn / 1.26); for (let i = 0; i <= n; i++) pt.box(xr, Q.yN + 0.53, -zn + 0.04 + (2 * zn - 0.08) * i / n, 0.04, 1.05, 0.04);
-          for (const z of [4.7, -1.5, -4.6]) { kn.box(xb - sd * 0.1, 9.05, -sd * z, 0.18, 0.32, 0.8); kn.box(xb - sd * 0.06, 8.75, -sd * z, 0.05, 0.3, 0.05); } kn.box(xb - sd * 0.1, (Q.yN + yT) / 2, -sd * -0.45, 0.14, yT - Q.yN, 0.14);
-          /* jendela berteralis berlampu di sudut atas (coaming) */ for (const e of [-1, 1]) { const z = e * Math.min(8.1, p.z - 0.8); gr.box(x + sd * -0.012, 11.85, z, 0.02, 0.5, 0.74); lp.box(x - sd * 0.026, 11.78, z, 0.02, 0.2, 0.36); for (let i = -3; i <= 3; i++) kn.box(x - sd * 0.035, 11.85, z + i * 0.12, 0.012, 0.5, 0.014); for (const y of [-0.24, 0, 0.24]) kn.box(x - sd * 0.035, 11.85 + y, z, 0.012, 0.014, 0.74); } }
+          for (const z of [4.7, -1.5, -4.6]) { kn.box(xb - sd * 0.1, 9.05, -sd * z, 0.18, 0.32, 0.8); kn.box(xb - sd * 0.06, 8.75, -sd * z, 0.05, 0.3, 0.05); } kn.box(xb - sd * 0.1, (Q.yN + yT) / 2, -sd * -0.45, 0.14, yT - Q.yN, 0.14); } /* v233: jendela palka dibuat JDL233 */
         /* tiang cell guide: pelat menempel di dinding + sirip di celah antar row; di depan ceruk badannya menebal ke luar */
         const zl = tc[tc.length - 1] + HW + 0.04, cz = [-zl, ...tc.slice(0, -1).map((z, i) => (z + tc[i + 1]) / 2), zl]; cz.forEach((z, i) => { const s = Math.sign(z), luar = i === 0 || i === cz.length - 1, y0 = luar ? lt(z - s * 0.3) : Math.max(lt(z - 0.3), lt(z + 0.3)), zz = luar ? z - s * 0.08 : z;
           gd.box(x - sd * 0.02, (y0 + yG) / 2, zz, 0.036, yG - y0, luar ? 0.2 : 0.3); gd.box(x - sd * 0.17, (y0 + yG) / 2, z, 0.34, yG - y0, 0.06); if (ceruk && Math.abs(z) <= zn + 0.05) gd.box(x + sd * 0.05, (Q.yN + yT) / 2, zz, 0.1, yT - Q.yN, luar ? 0.2 : 0.24); });
@@ -12646,7 +12645,7 @@ var DP208 = { nx: 0.7, yN: 7.6, gl: null,
           Q.tangga(tr, h.k, xh, zh, sd, y0, y1, 0.035); } } }
     const jala = (A, m, n) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); g.computeVertexNormals(); const o = new T.Mesh(g, m); o.name = n; G.add(o); return o; }, M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8, side: T.DoubleSide }, o));
     jala(din, M(C122.wall), 'dp208-dinding'); jala(lob, M(C122.top), 'dp208-lantai'); jala(gua, M(0xF2C200), 'dp208-kusen'); Q.tk = [jala(tk, M(C122.wall), 'dp208-trunk')]; if (Q._g) { Q.gl = Q._g.mesh(); Q.gl.material = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide }); Q.gl.name = 'dp208-bilik'; G.add(Q.gl); } Q._g = null;
-    const bx = (o, m, n) => { const q = o.mesh(m); q.name = n; G.add(q); }; bx(gd, M(0x7D6B57, { flatShading: true, side: T.FrontSide }), 'dp208-tiang'); bx(pt, M(0xB9BEC2, { side: T.FrontSide }), 'dp208-railing'); bx(kn, M(0xD5DADD, { flatShading: true, side: T.FrontSide }), 'dp208-kotak'); bx(gr, new T.MeshBasicMaterial({ color: 0x15181c }), 'dp208-jendela'); bx(lp, new T.MeshBasicMaterial({ color: 0xF4FBFF }), 'dp208-lampu');
+    const bx = (o, m, n) => { const q = o.mesh(m); q.name = n; G.add(q); }; bx(gd, M(0x7D6B57, { flatShading: true, side: T.FrontSide }), 'dp208-tiang'); bx(pt, M(0xB9BEC2, { side: T.FrontSide }), 'dp208-railing'); bx(kn, M(0xD5DADD, { flatShading: true, side: T.FrontSide }), 'dp208-kotak');
     const o = tr.mesh(); o.material = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.5 }); o.name = 'dp208-tangga'; G.add(o); Q.tk.push(o); Q.sync(); },
   /* v227: tangga trunk. Trunk yang bersambung lorong ke tunnel memakai tangga di dinding samping supaya jalannya tidak terhalang */
   tangga(k, key, xh, zh, sd, y0, y1, t) { const K = 0xE0A81C, sm = key === '1' || key === '2-B', P = sm ? (e, y) => [xh + e, y, zh + 0.3] : (e, y) => [xh + sd * 0.36, y, zh + e]; for (const e of [-0.19, 0.19]) k.l(P(e, y0), P(e, y1), t, K); for (let y = y0 + 0.3; y < y1; y += 0.3) k.l(P(-0.19, y), P(0.19, y), t * 0.72, K); },
@@ -17958,5 +17957,68 @@ var ST231 = { G: null,
     const m = mesh179(T, [k]); m.name = 'stantion231'; G.add(m); }
 };
 </script>
+
+<script>
+/* ====== v233 (Mas Eson): jendela angin-angin palka. Dinding coaming depan & belakang tiap palka punya dua jendela 45 x 45 cm (kiri & kanan):
+   kawat anyaman di muka dalam, lampu sorot di ceruknya mengarah ke dalam palka, lis timbul di sisi luar setinggi penguat coaming, tutup kedap berengsel membuka ke luar.
+   Palka 2 & 3 satu ruang menerus, jadi jendelanya di ujung depan dan belakang ruang itu: 4 palka x 2 ujung x 2 = 16 jendela.
+   Lampu menyala mengikuti lampu kapal (otomatis saat gelap). Berkas cahaya = jala aditif tanpa sumber cahaya baru supaya ringan.
+   Letak kiri-kanan, tinggi, arah engsel, dan bentuk lampu = perkiraan. Visual saja, hitungan tidak berubah. ====== */
+var JDL233 = { s: 0.45, co: null, siap: null, W: [], tutup: {},
+  /* letak dari garis tengah: di antara dua penguat (jarak 1,5 m) dan dua cell guide. Ujung depan Palka 2 lebih ke tengah karena ada tangga tegak ke ponton */
+  z: (k, n) => k === '1' ? 6.75 : k === '2-A' && n > 0 ? 5.9 : 7.55,
+  y: (k, yb) => yb - 0.79,
+  dinding(T, CO, k, n, x, y0, y1, CZ) { if (this.kini !== CO) { this.kini = CO; this.W = []; } const h = this.s / 2, z = this.z(k, n), y = this.y(k, y1), a = x - 0.125, b = x + 0.125, Z = CZ + 0.08, B = pad179(T, 1).c(0x2E5B3C);
+    B.box(a, b, y0, y - h, -Z, Z); B.box(a, b, y + h, y1, -Z, Z); B.box(a, b, y - h - 0.004, y + h + 0.004, -z + h, z - h); for (const e of [-1, 1]) { B.box(a, b, y - h - 0.004, y + h + 0.004, Math.min(e * (z + h), e * Z), Math.max(e * (z + h), e * Z)); this.W.push({ id: k + (n > 0 ? 'D' : 'B') + (e > 0 ? 'k' : 'i'), k, n, e, x, y, z: e * z, f: this.tutup[k + (n > 0 ? 'D' : 'B') + (e > 0 ? 'k' : 'i')] ? 0 : 1 }); }
+    const m = mesh179(T, [B]); m.name = 'coaming-ujung233'; m.userData.solid179 = false; /* mode jalan: sama seperti coaming lama */ CO.add(m); },
+  bangun(T) { const Q = this, CO = Q.co, h = Q.s / 2, B = pad179(T, 1), GR = 0x2E5B3C, G = Q.G = new T.Group(); G.name = 'jendela233'; CO.add(G); const lens = [], kw = [], ku = [];
+    for (const w of Q.W) { const { n, x, y, z, e } = w, X = d => x + n * d, bx = (a, b, y0, y1, z0, z1) => B.box(Math.min(X(a), X(b)), Math.max(X(a), X(b)), y0, y1, Math.min(z0, z1), Math.max(z0, z1));
+      /* lis timbul: dari muka luar dinding (0,125) sampai rata penguat coaming (0,375) */
+      B.c(GR); for (const s of [-1, 1]) { bx(0.12, 0.375, y + s * h, y + s * (h + 0.05), z - h - 0.05, z + h + 0.05); bx(0.12, 0.375, y - h, y + h, z + s * h, z + s * (h + 0.05)); }
+      /* engsel di sisi luar kapal, baut pengunci di sisi seberang serta atas & bawah */
+      B.c(0x9AA3A8); for (const v of [-0.15, 0.15]) { bx(0.33, 0.42, y + v - 0.045, y + v + 0.045, z + e * (h + 0.05), z + e * (h + 0.075)); B.cyl([X(0.41), y + v - 0.05, z + e * (h + 0.07)], [X(0.41), y + v + 0.05, z + e * (h + 0.07)], 0.014, 6); }
+      for (const v of [-0.12, 0.12]) { bx(0.3, 0.36, y + v - 0.03, y + v + 0.03, z - e * (h + 0.05), z - e * (h + 0.09)); B.cyl([X(0.33), y + v, z - e * (h + 0.075)], [X(0.46), y + v, z - e * (h + 0.075)], 0.01, 6); B.cyl([X(0.44), y + v - 0.035, z - e * (h + 0.075)], [X(0.44), y + v + 0.035, z - e * (h + 0.075)], 0.009, 5); }
+      /* bingkai pipih penjepit kawat di muka dalam */
+      B.c(0x7E888D); for (const s of [-1, 1]) { bx(-0.118, -0.1, y + s * (h - 0.025), y + s * h, z - h, z + h); bx(-0.118, -0.1, y - h, y + h, z + s * (h - 0.025), z + s * h); }
+      /* lampu sorot: braket U dari atas ceruk, rumah lampu condong 40 derajat ke bawah ke dalam palka */
+      const c = [X(0.1), y - 0.01, z], d = [-n * Math.cos(0.7), -Math.sin(0.7), 0], P = (t, u, v) => [c[0] + d[0] * t - d[1] * n * u, c[1] + d[1] * t + Math.cos(0.7) * u, c[2] + v]; B.c(0x2A2E31); B.bar(P(-0.06, 0, 0), P(0.055, 0, 0), 0.24, 0.17); for (let i = -2; i <= 2; i++) B.bar(P(-0.085, 0, i * 0.045), P(-0.055, 0, i * 0.045), 0.012, 0.15);
+      B.c(0xC9CFD2); for (const s of [-1, 1]) B.bar(P(0, 0, s * 0.135), [c[0], y + h, z + s * 0.135], 0.012, 0.03); B.bar([c[0], y + h - 0.008, z - 0.14], [c[0], y + h - 0.008, z + 0.14], 0.03, 0.014);
+      const L = [[-0.075, -0.108], [-0.075, 0.108], [0.075, 0.108], [0.075, -0.108]].map(q => P(0.058, q[0], q[1])); for (const i of [0, 1, 2, 0, 2, 3]) lens.push(...L[i]); w.L = P(0.06, 0, 0);
+      const K = [[y - h, z - h, 0, 0], [y - h, z + h, 1, 0], [y + h, z + h, 1, 1], [y + h, z - h, 0, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) { kw.push(X(-0.11), K[i][0], K[i][1]); ku.push(K[i][2], K[i][3]); } }
+    const m = mesh179(T, [B]); m.name = 'jendela233-lis'; m.userData.solid179 = false; G.add(m); const jala = (p, mt, nm, u) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); if (u) g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); const o = new T.Mesh(g, mt); o.name = nm; G.add(o); return o; };
+    /* kawat anyaman: jarak ± 2,5 cm, digambar sebagai tekstur tembus supaya ringan */
+    Q.tx = Q.tx || (() => { const t = canvasTex(T, 512, 512, c => { c.clearRect(0, 0, 512, 512); const N = 18, p = 512 / N, a = 6; for (const v of [0, 1]) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = (i + 0.5) * p, atas = (i + j + v) % 2; for (const [o, l, w] of [[0, '#5F686D', a], [-1, atas ? '#DDE3E6' : '#A2ABB0', a * 0.5]]) { c.strokeStyle = l; c.lineWidth = w; c.beginPath(); if (v) { c.moveTo(j * p, q + o); c.lineTo((j + 1) * p, q + o); } else { c.moveTo(q + o, j * p); c.lineTo(q + o, (j + 1) * p); } c.stroke(); } } }); t.anisotropy = 8; return t; })();
+    jala(kw, new T.MeshStandardMaterial({ map: Q.tx, transparent: true, depthWrite: false, side: T.DoubleSide, roughness: 0.5 }), 'jendela233-kawat', ku);
+    Q.lens = jala(lens, new T.MeshBasicMaterial({ color: 0xB9C6CC, side: T.DoubleSide }), 'jendela233-lampu');
+    /* tutup kedap: satu bentuk untuk 16 jendela; titik nol di engsel, papan ke arah -z, luar = +x */
+    { const C = pad179(T, 1), w = 0.62, zt = -0.32; C.c(0x3A6B4A).box(-0.012, 0.012, -0.3, 0.3, zt - w / 2, zt + w / 2); for (const s of [-1, 1]) { C.box(0.012, 0.028, -0.17, 0.17, zt + s * 0.1 - 0.012, zt + s * 0.1 + 0.012); } C.c(0x17191B); for (const s of [-1, 1]) { C.box(-0.032, -0.012, s * 0.25 - 0.018, s * 0.25 + 0.018, zt - 0.268, zt + 0.268); C.box(-0.032, -0.012, -0.25, 0.25, zt + s * 0.25 - 0.018, zt + s * 0.25 + 0.018); }
+      C.c(0x9AA3A8); C.box(0.045, 0.06, -0.09, 0.09, zt - 0.222, zt - 0.2); for (const v of [-0.08, 0.08]) C.box(0.01, 0.05, v - 0.01, v + 0.01, zt - 0.222, zt - 0.2); for (const v of [-0.12, 0.12]) C.box(-0.012, 0.03, v - 0.03, v + 0.03, zt - w / 2 - 0.02, zt - w / 2 + 0.03);
+      const t = mesh179(T, [C]), I = Q.I = new T.InstancedMesh(t.geometry, t.material, Q.W.length); I.name = 'jendela233-tutup'; I.frustumCulled = false; G.add(I); Q.pose(T); }
+    Q.cahaya(T); Q.siap = CO; Q.nyala = null; Q.sync(); },
+  pose(T) { const M = new T.Matrix4(), R = new T.Matrix4(), Y = new T.Matrix4(); this.W.forEach((w, i) => { M.makeTranslation(w.x + w.n * 0.407, w.y, w.z + w.e * (this.s / 2 + 0.07)); if (w.n > 0) { if (w.e < 0) M.multiply(R.makeRotationX(Math.PI)); } else M.multiply(w.e < 0 ? R.makeRotationY(Math.PI) : R.makeRotationZ(Math.PI)); const f = w.f * w.f * (3 - 2 * w.f); this.I.setMatrixAt(i, M.multiply(Y.makeRotationY(-f * 2.97))); }); this.I.instanceMatrix.needsUpdate = true; },
+  /* berkas & genangan cahaya: warna titik memudar ke hitam (aditif) */
+  cahaya(T) { const p = [], c = [], tri = (A, B, C) => { for (const [v, k] of [A, B, C]) { p.push(...v); c.push(k, k * 0.96, k * 0.84); } };
+    for (const w of this.W) { const PR = V3.pal203 && V3.pal203[w.k]; if (!PR) continue; const L = w.L, az = Math.abs(w.z), t0 = 0.9, dz = -w.e * 0.16, lantai = x => { const r = PR.find(q => x >= q.xa && x <= q.xf) || PR[w.n > 0 ? 0 : PR.length - 1]; for (const s of r.st) if (az < s.z1) return s.y; return r.y; };
+      let j = 1; while (j < 14 && L[1] - j * t0 > lantai(L[0] - w.n * j)) j += 0.1; const a = new T.Vector3(...L), q = new T.Vector3(L[0] - w.n * j, L[1] - j * t0, L[2] + j * dz), d = q.clone().sub(a), H = d.length(), r = H * 0.36; d.normalize(); const u = new T.Vector3(0, 0, 1).cross(d).normalize(), v = d.clone().cross(u), N = 20, K = 5;
+      const O = (s, i) => a.clone().addScaledVector(d, H * s).addScaledVector(u, (0.07 + r * s) * Math.cos(i / N * 6.28319)).addScaledVector(v, (0.09 + r * s) * Math.sin(i / N * 6.28319)).toArray(), k = s => 0.2 * (1 - s) ** 1.7;
+      for (let m = 0; m < K; m++) for (let i = 0; i < N; i++) { const s0 = (m / K) ** 1.6, s1 = ((m + 1) / K) ** 1.6, A = [O(s0, i), k(s0)], B = [O(s0, i + 1), k(s0)], C = [O(s1, i + 1), k(s1)], D = [O(s1, i), k(s1)]; tri(A, B, C); tri(A, C, D); }
+      const y = q.y + 0.05, E = (f, i) => [q.x + Math.cos(i / N * 6.28319) * r * 1.5 * f, y, q.z + Math.sin(i / N * 6.28319) * r * 1.15 * f], g = f => 0.2 * (1 - f * f) ** 1.5; for (let m = 0; m < 5; m++) for (let i = 0; i < N; i++) { const f0 = m / 5, f1 = (m + 1) / 5, A = [E(f0, i), g(f0)], B = [E(f0, i + 1), g(f0)], C = [E(f1, i + 1), g(f1)], D = [E(f1, i), g(f1)]; if (m) tri(A, B, C); tri(A, C, D); } }
+    const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = this.sinar = new T.Mesh(o, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.name = 'jendela233-sinar'; m.renderOrder = 6; m.raycast = () => {}; m.visible = false; this.G.add(m); },
+  sync() { if (!this.sinar) return; const L = V3.lt101, on = !!(L && L.on), H = V3.hold122, lihat = on && !!H && H.visible && V3.hold122in.visible; if (this.sinar.visible !== lihat) this.sinar.visible = lihat; if (this.nyala === on && this.di === H) return; this.nyala = on; this.di = H; this.lens.material.color.setHex(on ? 0xFFFBEA : 0xB9C6CC);
+    /* dinding & lantai palka ikut terang samar oleh lampunya */
+    if (V3.hold122in) V3.hold122in.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshStandardMaterial && !m.map) { const u = m.userData; if (!u.e233) u.e233 = m.emissive.clone(); m.emissive.copy(u.e233); if (on) m.emissive.add(m.color.clone().multiplyScalar(0.07)); } }); },
+  semua(buka) { for (const w of this.W) if (buka) delete this.tutup[w.id]; else this.tutup[w.id] = 1; this.ui(); },
+  ui() { const r = document.getElementById('pon104'); if (!r) return; let b = document.getElementById('jdl233'); if (!b) { document.getElementById('pon104i').insertAdjacentHTML('beforebegin', '<button class="btn" id="jdl233" title="Tutup kedap 16 jendela angin-angin di dinding depan & belakang palka (membuka ke sisi luar). Lampu sorotnya menyala otomatis saat gelap.">Jendela palka</button>'); b = document.getElementById('jdl233'); b.addEventListener('click', () => { this.semua(b.getAttribute('aria-pressed') !== 'true'); setTimeout(uiCapture, 0); }); }
+    const n = Object.keys(this.tutup).length, t = n ? n < 16 ? `Jendela palka: ${16 - n} dari 16 terbuka` : 'Jendela palka: tertutup' : 'Jendela palka: terbuka'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', String(!n)); },
+  tik(dt) { if (!V3.inited || !this.co) return; if (this.siap !== this.co && this.co.parent && V3.hold122 && V3.pal203) this.bangun(V3.THREE); if (this.siap !== this.co) return; let g = false; for (const w of this.W) { const t = this.tutup[w.id] ? 0 : 1; if (w.f !== t) { w.f += Math.sign(t - w.f) * Math.min(Math.abs(t - w.f), dt / 1.4); g = true; } } if (g) this.pose(V3.THREE); this.sync(); } };
+(function () { let t0 = 0; const st = now => { requestAnimationFrame(st); const dt = Math.min(0.1, (now - t0) / 1000); t0 = now; try { JDL233.tik(dt); } catch (e) { if (!JDL233.salah) { JDL233.salah = 1; console.warn('v233', e); } } }; requestAnimationFrame(st);
+  const _u = update3; update3 = function () { _u.apply(this, arguments); try { JDL233.ui(); } catch (e) { console.warn('v233', e); } };
+  const _n = uiNow; uiNow = function () { const u = _n(); try { u.v3 = u.v3 || {}; u.v3.jdl = Object.keys(JDL233.tutup); } catch (e) {} return u; };
+  const muat = () => { const p = S.ui && S.ui.v3 && S.ui.v3.jdl; if (Array.isArray(p)) { JDL233.tutup = {}; for (const k of p) JDL233.tutup[k] = 1; } JDL233.ui(); }, _a = uiApply; uiApply = function () { _a.apply(this, arguments); try { muat(); } catch (e) {} }; try { muat(); } catch (e) {}
+  /* mode jalan: berdiri di depan jendela, tombol buka/tutup untuk jendela itu */
+  const _p = TEMU.pra; TEMU.pra = now => { const P = W174.p, Q = JDL233; let w = null, d = 1.3; if (P && !TEMU.d && !TEMU.sibuk && !TUN207.on && !LR183.walk) for (const q of Q.W) { const r = Math.hypot(P.x - q.x - q.n * 0.7, P.z - q.z), h = q.y - P.y; if (r < d && h > 0.2 && h < 2.3 && (P.x - q.x) * q.n > 0) { d = r; w = q; } } if (!w) return _p(now);
+    const L = [[Q.tutup[w.id] ? '🪟 Buka jendela palka' : '🪟 Tutup jendela palka', () => { if (Q.tutup[w.id]) delete Q.tutup[w.id]; else Q.tutup[w.id] = 1; Q.ui(); uiCapture(); }]], a = TEMU.aksi; let kena = false; TEMU.aksi = q => { kena = true; a(q.concat(L)); }; try { _p(now); } finally { TEMU.aksi = a; } if (!kena) a(L); }; })();
+</script>
+
 
 </body></html>
