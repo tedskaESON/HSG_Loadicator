@@ -15650,6 +15650,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
   W.freeAt = (x, y, z) => { const f = floor(x, z, y, 0.75); return f !== null && free(x, z, f); };
   W.prof = (x, z) => { const [i, k] = cell(x, z), o = []; for (let l = 0; l < NW * 32; l++) if (has(i, k, l)) o.push(Y0 + l * H); return o; };
   const SPOT = () => { const D = HULL.D, P = D + POOP105, B = P + 5 * 2.8; return [['Main deck kanan', 45, D, 9.6, 0], ['Main deck kiri', 45, D, -9.6, 0], ['Lorong rest boom kanan', 63, D, 9.6, 0], ['Tangga crossdeck Crane 1 (kiri)', 92.6, D, -9.45, 0], ['Rangka Bay 31-33 & SOPEP (kiri)', 23.2, D, -9.3, Math.PI], ['Buritan (poop deck)', -1.5, P, 5.5, Math.PI], ['Haluan (forecastle)', 116, D + 2.6, 2.5, 0], ['Plat deck anjungan kanan', 7.0, B, 9.9, 0], ['Plat deck anjungan kiri', 7.0, B, -9.9, 0], ...LR183.spot, ['Bengkel Bosun (Bay 03 kanan)', 101.2, D, 8.9, 0], ["Store's Lines (Bay 03 kiri)", 101.2, D, -8.9, 0], ['Topside anjungan (atap)', 6.0, B + 2.8, -4.5, 0], ...TUN207.spot]; };
+  W.spot = SPOT;
   /* yaw 0 = menghadap haluan (+x) */
   W.tick = now => { const dt = Math.min(0.05, Math.max(0, (now - (W.t0 || now)) / 1000)); W.t0 = now; if (!W.p) return; STORE201.gerak(W.p, dt); const T = V3.THREE, K = W.keys;
     let f = -W.joy[1] + (K.w ? 1 : 0) - (K.s ? 1 : 0), s = W.joy[0] + (K.d ? 1 : 0) - (K.a ? 1 : 0); const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
@@ -16690,5 +16691,47 @@ function haluan210(T, g) {
 { const _b = bicara193, AJAK = 'Ayo sholat jamaah?'; bicara193 = function (o, txt, marah, ms) { const s = KAB184.st[o.id], sr = s && s.j === 'sarung' && o.act !== 'salat'; if (!sr || txt === 'Coming!') return _b.apply(this, arguments);
     if (marah) { const i = TEMU.kini; TEMU.nanti(6000, () => { const h = TEMU.d && TEMU.kini === i && TEMU.huni(i).find(q => q.id === o.id); if (h && h.s && h.s.j === 'sarung' && h.act !== 'salat') _b(h, AJAK, false, 5000); }); return _b.apply(this, arguments); }
     return _b.call(this, o, txt === AJAK ? txt : txt.replace(/\s*Come in\.$/, '') + ' ' + AJAK, false, Math.max(6000, ms || 0)); }; }
+</script>
+<style>
+/* ====== v216: pilih titik awal mode jalan ====== */
+#mulai216{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(6,20,32,.72)}
+#mulai216.on{display:flex}
+#mulai216 .kt{box-sizing:border-box;width:min(760px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:#0E2A3F;color:#fff;border-radius:14px;padding:0 14px 14px;font:14px/1.4 system-ui,sans-serif;text-align:left}
+#mulai216 .hd{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 8px;background:#0E2A3F}
+#mulai216 .hd b{font-size:16px}
+#mulai216 .gr{margin:10px 0 6px;color:#9FD3EE;font-weight:600;font-size:13px}
+#mulai216 .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,46%),1fr));gap:7px}
+#mulai216 button{border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:10px 12px;min-height:42px;font:600 13.5px/1.25 system-ui,sans-serif;color:#fff;background:#164A6D;text-align:left;cursor:pointer}
+#mulai216 button:hover,#mulai216 button:focus-visible{background:#1C7F47;outline:none;border-color:#fff}
+#mulai216 .hd button{background:#56646F;min-height:36px;padding:7px 14px}
+#mulai216 .nt{color:#FFD27A;font-weight:600}
+#mulai216 .nt:empty{display:none}
+</style>
+<script>
+/* ====== v216 (Mas Eson): sebelum mode jalan dimulai, pilih dulu mulai dari area mana.
+   Daftarnya dibaca langsung dari pilihan "📍 Pindah ke…" setiap kali dibuka, jadi area baru cukup ditambahkan di sana (SPOT / LR183.spot / TUN207.spot). */
+const MULAI216 = {};
+(() => {
+  const M = MULAI216, W = W174, el = document.getElementById('v3d'), sel = document.querySelector('#w174 select'); if (!el || !sel) return;
+  el.insertAdjacentHTML('beforeend', '<div id="mulai216" role="dialog" aria-modal="true" aria-label="Pilih titik awal jalan"></div>');
+  const d = document.getElementById('mulai216');
+  M.daftar = () => { const G = { 'Deck luar & anjungan': [], 'Dalam akomodasi': [], 'Bawah deck: ECR, void, palka, tunnel': [] }, k = Object.keys(G), S = W.spot();
+    for (const o of sel.options) { if (o.value === '') continue; const s = S[+o.value], g = o.value.startsWith('ak:') ? k[1] : s && (s[5] || s[6]) ? k[2] : k[0]; G[g].push([o.value, o.textContent]); }
+    return Object.entries(G).filter(g => g[1].length); };
+  M.buka = pesan => { if (W.on || !V3.inited) return;
+    d.innerHTML = '<div class="kt"><div class="hd"><b>🚶 Mulai jalan dari mana?</b><button type="button" data-tutup>Batal</button></div><div class="nt" role="status"></div></div>'; d.querySelector('.nt').textContent = pesan || '';
+    const kt = d.firstElementChild; for (const [g, L] of M.daftar()) { const h = document.createElement('div'), ls = document.createElement('div'); h.className = 'gr'; h.textContent = g; ls.className = 'ls'; for (const [v, t] of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.m = v; b.textContent = t; ls.append(b); } kt.append(h, ls); }
+    d.classList.add('on'); d.querySelector('[data-m]').focus({ preventScroll: true }); };
+  M.tutup = () => { d.classList.remove('on'); d.innerHTML = ''; };
+  /* W.enter langsung dipanggil di dalam ketukan supaya layar penuh diizinkan browser */
+  M.mulai = v => { const nama = [...sel.options].find(o => o.value === v).textContent, ak = v.startsWith('ak:'); M.tutup(); W.enter(ak ? 0 : +v);
+    if (!W.on) { M.buka(nama + ': tertutup muatan atau lapisannya dimatikan. Pilih area lain.'); return; }
+    if (ak) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) d.addEventListener(t, e => e.stopPropagation(), { passive: true });
+  d.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-m]'); if (b) M.mulai(b.dataset.m); else if (e.target === d || e.target.closest('[data-tutup]')) M.tutup(); });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && d.classList.contains('on')) { e.stopImmediatePropagation(); M.tutup(); } }, true);
+  addEventListener('hashchange', () => { if (d.classList.contains('on')) M.tutup(); });
+  for (const id of ['go174', 'jl174']) { const b = document.getElementById(id); if (b) b.onclick = () => { if (W.on) W.exit(); else { if (id === 'go174') el.scrollIntoView({ block: 'center' }); M.buka(); } }; }
+})();
 </script>
 </body></html>
