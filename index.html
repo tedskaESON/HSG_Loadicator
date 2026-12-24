@@ -16685,4 +16685,10 @@ function haluan210(T, g) {
 { const _b = buildCranes; buildCranes = function (THREE, g) { _b.apply(this, arguments); try { haluan210(THREE, g); } catch (e) { console.warn('v210 haluan', e); } }; }
 { const _i = sea98Info; sea98Info = function () { _i.apply(this, arguments); const el = $('#s98Info'); if (el && S98.mode === 'sandar') el.textContent += ' · Tali haluan: head line dari winch, belok di roller, keluar panama ujung; breast dari bolder depan lewat panama samping; spring dari bolder belakang lewat lubang dinding ke panama Bay 01'; }; }
 </script>
+<script>
+/* ====== v215: kru di kabin yang memakai sarung mengajak "Ayo sholat jamaah?": sesudah diketuk, saat disapa, dan sesudah reda bila tadi ditegur karena nyelonong ====== */
+{ const _b = bicara193, AJAK = 'Ayo sholat jamaah?'; bicara193 = function (o, txt, marah, ms) { const s = KAB184.st[o.id], sr = s && s.j === 'sarung' && o.act !== 'salat'; if (!sr || txt === 'Coming!') return _b.apply(this, arguments);
+    if (marah) { const i = TEMU.kini; TEMU.nanti(6000, () => { const h = TEMU.d && TEMU.kini === i && TEMU.huni(i).find(q => q.id === o.id); if (h && h.s && h.s.j === 'sarung' && h.act !== 'salat') _b(h, AJAK, false, 5000); }); return _b.apply(this, arguments); }
+    return _b.call(this, o, txt === AJAK ? txt : txt.replace(/\s*Come in\.$/, '') + ' ' + AJAK, false, Math.max(6000, ms || 0)); }; }
+</script>
 </body></html>
