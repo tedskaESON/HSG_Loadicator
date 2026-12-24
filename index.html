@@ -5024,10 +5024,13 @@ function rkaRead(box, tgt) {
   box.querySelectorAll('[data-f]').forEach(el => { const f = el.dataset.f; if (f === 'ok') a.ok = el.checked; else a[f] = el.value; });
   if (tgt && tgt.type === 'radio') { const t = box.querySelector('[data-f=time]'), b = box.querySelector('[data-f=by]'); if (!a.time) { a.time = nowHM(); t.value = a.time; } if (!a.by) { a.by = (S.info && S.info.by) || ''; b.value = a.by; } }
   a.at = Date.now(); save();
-  const det = box.closest('details'), bd = det && det.querySelector('.rkas'); if (bd) { bd.className = 'rkas ' + (a.act || ''); bd.textContent = rkaBadge(a); }
+  /* v212: label status yang sama ada di Ringkasan dan Evaluasi, keduanya diperbarui */
+  $$('.rkas').forEach(bd => { if (bd.dataset.bid === rkId(id)) { bd.className = 'rkas ' + (a.act || ''); bd.textContent = rkaBadge(a); } });
   const g = rkaProg(rkEval(), 'temuan'), pr = $('#rkBoard .rkprog'); if (pr) { pr.className = 'rkprog' + (g.ok ? ' ok' : ''); pr.innerHTML = g.h; }
 }
 ['change', 'input'].forEach(ev => document.addEventListener(ev, e => { const box = e.target.closest && e.target.closest('.rkact'); if (box) rkaRead(box, e.target); }, true));
+/* v212: papan risiko digambar ulang tiap kali Ringkasan dibuka, supaya selalu sama dengan data tersimpan */
+window.addEventListener('hashchange', () => { if (ACTIVE() === 'ringkasan') try { rkRender(); } catch (e) { console.warn('v212', e); } });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ra="now"]'); if (!b) return; const box = b.closest('.rkact'); box.querySelector('[data-f=time]').value = nowHM(); rkaRead(box, null); });
 
 /* ====== v34: riwayat rinci dengan pilih-hapus ====== */
