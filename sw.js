@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   // Pemberitahuan pembaruan selalu dari jaringan, tidak dari cache.
   if (u.origin === location.origin && u.pathname.endsWith('/pembaruan.json')) return;
   // Video/foto galeri: langsung dari jaringan (berkas besar, permintaan Range), tidak disimpan di cache.
-  if (u.origin === location.origin && (u.pathname.includes('/galeri/') || u.pathname.includes('/panduan/') || u.pathname.includes('/privasi/') || u.pathname.includes('/hapus-akun/'))) return;
+  if (u.origin === location.origin && (u.pathname.includes('/galeri/') || u.pathname.includes('/panduan/') || u.pathname.includes('/edukasi/') || u.pathname.includes('/privasi/') || u.pathname.includes('/hapus-akun/'))) return;
   // Halaman aplikasi: jaringan dulu (versi terbaru), cadangan dari cache bila tanpa sinyal.
   if (u.origin === location.origin) {
     const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');
