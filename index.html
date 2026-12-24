@@ -14102,6 +14102,7 @@ function dalam147(THREE, g) {
       const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.1, 14), M(0x3a3d40, { metalness: 0.6 })); pile.position.set(116.35, 6.75, sd * 0.55); A.add(pile); }
     A.add(lbl147(THREE, 'CHAIN LOCKER P/S', 116.35, D + 0.5, 0, 3.0));
     room(112.9, 123.5, D + 0.02, fc - 0.05, -3.2, 3.2, 0x8a6d3b, 'BOSUN STORE'); }
+  try { EFP219.haluan(THREE, A); AREA = 'mesin'; EFP219.exit(THREE, A); } catch (e) { console.warn('v220 fire pump', e); }
   AREA = 'buritan';
   /* ---- steering gear room di bawah main deck ---- */
   { room(-4.4, 2.4, 7.95, D - 0.05, -2.55, 2.55, 0x8a3b3b, 'STEERING GEAR ROOM'); /* v186: di bawah main deck, di belakang sekat Fr 4 (GA & Mas Eson); dulu tergambar di atas main deck */
@@ -14172,7 +14173,7 @@ function rooms148(THREE, g) {
    "Tampilkan tidak dipisah": hanya area itu yang tampil, lambung/dinding penghalang tembus pandang, judul + panah ke area, kamera ke sisi luar terdekat.
    "Tampilkan dipisah": jendela 3D baru khusus area/lantai itu, judul deck di atas, gambar kapal utuh kecil dengan panah ke lokasi area. ====== */
 var DECK149 = [['main', 'Deck 1 · Main deck'], ['poop', 'Deck 2 · Poop deck'], ['boat', 'Deck 3 · Boat deck'], ['off1', "Deck 4 · Officer's deck I"], ['off2', "Deck 5 · Officer's deck II"], ['capt', "Deck 6 · Captain's deck"], ['bridge', 'Deck 7 · Bridge deck']];
-var AREA149 = { haluan: 'Haluan: chain locker, bosun store, rantai', palka: 'Palka & double bottom: pipa ballast, bilge, sounding, manhole', mesin: 'Kamar mesin & engine casing', lorong: 'Void kanan & kiri: di bawah main deck, crossdeck bawah crane, ruang merayap Bay 01-03', akom: 'Akomodasi', buritan: 'Buritan: steering gear, stern tube, kemudi' };
+var AREA149 = { haluan: 'Haluan: chain locker, bosun store, emergency fire pump, bow thruster', palka: 'Palka & double bottom: pipa ballast, bilge, sounding, manhole', mesin: 'Kamar mesin & engine casing', lorong: 'Void kanan & kiri: di bawah main deck, crossdeck bawah crane, ruang merayap Bay 01-03', akom: 'Akomodasi', buritan: 'Buritan: steering gear, stern tube, kemudi' };
 var S149 = { on: null };
 function grp149() { if (typeof LR183 !== 'undefined') LR183.siap(); return ['dalam147', 'rooms148', 'lorong183', 'mh191'].map(n => V3.inner && V3.inner.getObjectByName(n)).filter(Boolean); }
 function areaOf149(o) { if (o.userData.area) return o.userData.area; const b = new V3.THREE.Box3().setFromObject(o), c = V3.inner.worldToLocal(b.getCenter(new V3.THREE.Vector3())); return c.x > 112 ? 'haluan' : c.x > 23.8 ? 'palka' : c.x > 8.4 ? 'mesin' : 'buritan'; }
@@ -14733,7 +14734,7 @@ function kd150() { const h = typeof hdr114 === 'function' && hdr114(); if (!h ||
   if (typeof reloc114 === 'function') reloc114(); const cap = h.querySelector('[data-g114="kons.dalam"] .v3cap'); if (cap) cap.title = 'Konstruksi dalam kapal'; const sb = h.querySelector('[data-s114="dalam"]'); if (sb) sb.title = 'Konstruksi dalam kapal';
   const bx = h.querySelector('[data-g114="kons.dalam"] .b114'), tg = h.querySelector('[data-lay="dalam"]'); if (bx && tg && tg.parentNode === bx) bx.insertBefore(tg, bx.firstChild); pin150(); }
 function kdBody150() {
-  const items = [['haluan', null, '⚓ Haluan (chain locker, bosun store)'], ['palka', null, '🟩 Palka & double bottom (pipa ballast, sounding)'], ['palka', 'gading', '　Gading & lubang akses DB WBT 2-13'], ['mesin', null, '⚙️ Kamar mesin & engine casing'], ['mesin', 'ecr', '　ECR (ruang kendali mesin)'], ['lorong', null, '🚇 Void kanan & kiri, crossdeck, ruang merayap'], ['buritan', null, '🛞 Buritan (steering gear, kemudi)'], ['akom', '', '🏢 Akomodasi semua lantai'], ...DECK149.map(d => ['akom', d[0], '　' + d[1]])];
+  const items = [['haluan', null, '⚓ Haluan (chain locker, bosun store, emergency fire pump)'], ['palka', null, '🟩 Palka & double bottom (pipa ballast, sounding)'], ['palka', 'gading', '　Gading & lubang akses DB WBT 2-13'], ['mesin', null, '⚙️ Kamar mesin & engine casing'], ['mesin', 'ecr', '　ECR (ruang kendali mesin)'], ['lorong', null, '🚇 Void kanan & kiri, crossdeck, ruang merayap'], ['buritan', null, '🛞 Buritan (steering gear, kemudi)'], ['akom', '', '🏢 Akomodasi semua lantai'], ...DECK149.map(d => ['akom', d[0], '　' + d[1]])];
   return '<div class="kh"><small>👁 Di kapal = tampilkan tidak dipisah · 🪟 Jendela = tampilkan dipisah</small></div>' + items.map(([a, d, t]) => `<div class="kr"><span>${t}</span><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="in" title="Tampilkan tidak dipisah: ${t.trim()}">👁 Di kapal</button><button type="button" class="btn" data-ka="${a}" data-kd="${d || ''}" data-km="sep" title="Tampilkan dipisah (jendela baru): ${t.trim()}">🪟 Jendela</button>${d === 'ecr' || a === 'lorong' ? `<button type="button" class="btn" data-km="jalan" data-kw="${d || a}" title="Berjalan di dalamnya dengan sudut pandang orang">🚶 Jalan</button>` : ''}</div>`).join('') +
     '<div class="kr"><button type="button" class="btn" data-km="off" title="Kembalikan tampilan kapal utuh">↺ Kembalikan tampilan</button><button type="button" class="btn" data-km="cls" title="Tutup semua jendela terpisah">✕ Tutup semua jendela</button></div>'; }
 function kdAct150(e) { const b = e.target.closest('button[data-km]'); if (!b) return; const m2 = b.dataset.km, a = b.dataset.ka, d = b.dataset.kd || null;
@@ -15394,7 +15395,7 @@ var LR183 = { z1: 5.4, zm: 6.75, y: 7.6, walk: false, tg: { x0: 2.1, x1: 5.0, z:
     /* tank top & dinding bawah kamar mesin (mode jalan: yang tampak dari jendela ECR lewat bukaan) */
     for (let x = 6.5; x < 23.7; x += 1.1) { const x1 = Math.min(23.8, x + 1.1), hb = u => Math.max(1.5, Math.min(Q.W(u), hullSecHW(u, 3) - 0.12)); B(x, x1, 1.46, 1.5, -Math.max(hb(x), hb(x1)), Math.max(hb(x), hb(x1)), 0x5a6a70, a); for (const sd of [1, -1]) miring(x, hb(x), x1, hb(x1), 1.5, Y - 0.08, sd, C.krem, a); } B(23.76, 23.8, 1.5, Y - 0.08, -9, 9, C.krem, a); B(6.46, 6.5, 1.5, Y - 0.08, -6, 6, C.krem, a);
     /* sekat depan ruang kemudi & sekat depan kamar mesin (bukaan ke lorong kiri-kanan) */
-    dindX(x4 - 0.03, -2.68, 2.68, Y, top, C.din); { const w = Q.W(xA); for (const sd of [1, -1]) { const p = 9.62, dw = 0.42; dindX(xA, Math.min(sd * ZE, sd * w), Math.max(sd * ZE, sd * w), Y, top, C.din, [sd * p, 0.84, 2.1, 0.1]); Z(xA - 0.06, xA + 0.06, Y, Y + 1.6, sd, p - dw - 0.05, p - dw, C.kun); } dindX(xA, -ZE, ZE, Y, top, C.din); }
+    dindX(x4 - 0.03, -2.68, 2.68, Y, top, C.din); { const w = Q.W(xA); for (const sd of [1, -1]) { const p = 9.62, dw = 0.42; dindX(xA, Math.min(sd * ZE, sd * w), Math.max(sd * ZE, sd * w), Y, top, C.din, [sd * p, 0.84, 2.1, 0.1]); Z(xA - 0.06, xA + 0.06, Y, Y + 1.6, sd, p - dw - 0.05, p - dw, C.kun); } dindX(xA, -ZE, ZE, Y, top, C.din, [EFP219.ex.z, 0.72, top - Y, 0]); /* v220: lorong emergency exit menembus sekat ini */ }
     /* tangga sisi kiri -> koridor Deck 1, pintunya berhadapan dengan pintu store mesin (GA main deck: "DOWN") */
     { const t = Q.tg, n = 13, dx = (t.x1 - t.x0) / n, h = (D - Y) / n; for (let i = 0; i < n; i++) { k.b([t.x0 + dx * (i + 0.5), D - h * (i + 1), t.z], dx + 0.03, 0.03, 0.78, i === 0 ? C.kun : 0x14592F); k.b([t.x0 + dx * (i + 1) - 0.02, D - h * (i + 1) + 0.018, t.z], 0.03, 0.01, 0.78, C.put); }
       for (const e of [-0.41, 0.41]) { S([t.x0, D - 0.04, t.z + e], [t.x1, Y, t.z + e], 0.1, C.kun); S([t.x0 + 0.2, D + 0.7, t.z + e], [t.x1, Y + 0.9, t.z + e], 0.045, C.gel); for (const u of [0.35, 0.65, 0.97]) S([t.x0 + (t.x1 - t.x0) * u, D - (D - Y) * u, t.z + e], [t.x0 + (t.x1 - t.x0) * u, D - (D - Y) * u + 0.88, t.z + e], 0.035, C.gel); }
@@ -16780,4 +16781,49 @@ const MULAI216 = {};
   for (const id of ['go174', 'jl174']) { const b = document.getElementById(id); if (b) b.onclick = () => { if (W.on) W.exit(); else { if (id === 'go174') el.scrollIntoView({ block: 'center' }); M.buka(); } }; }
 })();
 </script>
+<script>
+/* ====== v220 (Mas Eson; Longitudinal Section 2/2, GA, Anode Plan, Bilge & Ballast): ruang depan Palka 1 (Fr 161-165) dan lorong emergency exit belakang Palka 4 (Fr 35-36).
+   Dari gambar: sekat Fr 161 & 165, geladak 8500 dan 5600, bukaan 2,0 x 1,2 m di kiri garis tengah dengan tangga tegak di sekat Fr 161, wrang Fr 162-164 (sel got), bow thruster, sea chest depan (kanan saja).
+   Perkiraan: letak emergency fire pump, lantai kerjanya (y 3,05), pipa & katup, tinggi wrang, lubang got; ujung bawah/atas lorong exit dan valve FO/DO. Bagian layer 'dalam'. Visual saja. ====== */
+var EFP219 = { x0: 111.82, x1: 114.1, bx: 113.33, bz: [-1.26, -0.05], yp: 3.05, yw: 1.15, ex: { x0: 23.82, x1: 24.45, z: -2.77, w: 0.77, y0: 1.5 },
+  /* label dengan huruf menyesuaikan panjang teks (lbl147 memotong teks panjang) */
+  lb(T, txt, x, y, z, w) { const o = lbl147(T, '', x, y, z, w); o.material.map = canvasTex(T, 512, 96, (c, W, H) => { c.fillStyle = 'rgba(10,20,30,.78)'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; let p = 46; do c.font = 'bold ' + p + 'px system-ui,sans-serif'; while (c.measureText(txt).width > W - 24 && --p > 20); c.fillText(txt, W / 2, H / 2 + 2); }); return o; },
+  kaca(T, c, o) { return new T.MeshStandardMaterial({ color: c, roughness: 0.7, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }); },
+  jala(T, A, P, m, n) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const o = new T.Mesh(g, m); o.name = n; A.add(o); return o; },
+  tangga(k, x, z, y0, y1) { for (const e of [-0.19, 0.19]) k.l([x, y0, z + e], [x, y1, z + e], 0.045, 0xE0A81C); for (let y = y0 + 0.25; y < y1; y += 0.3) k.l([x, y, z - 0.19], [x, y, z + 0.19], 0.03, 0xE0A81C); },
+  haluan(T, A) { const Q = this, { x0, x1, bx, bz, yp, yw } = Q, D = HULL.D, k = mg20(T), hw = (x, y) => Math.max(0.2, hullSecHW(x, y) - 0.06), S = (a, b, d, c) => k.l(a, b, d, c), kuad = (P, a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const AB = 0x8d969c, KN = 0xE0A81C, HJ = 0x2E8B57, MR = 0xC0241C, GL = 0x23282c;
+    /* sekat Fr 161 & Fr 165 mengikuti bentuk lambung */
+    const sk = [], lt = [], wr = []; for (const x of [x0, x1]) for (let y = 0.1; y < D - 0.01; y += 0.4) { const v = Math.min(D, y + 0.4), a = hw(x, y), b = hw(x, v); kuad(sk, [x, y, -a], [x, y, a], [x, v, b], [x, v, -b]); if (x === x1) for (const e of [-1, 1]) S([x, y, e * a], [x, v, e * b], 0.05, AB); }
+    /* geladak 8500 & 5600 dengan bukaan tangga; bibir kuning */
+    for (const y of [8.5, 5.6]) { const w = x => hw(x, y), N = 6; for (let i = 0; i < N; i++) { const a = x0 + (x1 - x0) * i / N, b = x0 + (x1 - x0) * (i + 1) / N; kuad(lt, [a, y, bz[1]], [b, y, bz[1]], [b, y, w(b)], [a, y, w(a)]); kuad(lt, [a, y, -w(a)], [b, y, -w(b)], [b, y, bz[0]], [a, y, bz[0]]); for (const e of [-1, 1]) S([a, y, e * w(a)], [b, y, e * w(b)], 0.05, AB); } kuad(lt, [bx, y, bz[0]], [x1, y, bz[0]], [x1, y, bz[1]], [bx, y, bz[1]]);
+      for (const x of [x0, x1]) S([x, y, -w(x)], [x, y, w(x)], 0.05, AB); }
+    for (const y of [D, 8.5, 5.6]) { for (const z of bz) k.b([(x0 + bx) / 2, y + 0.06, z], bx - x0, 0.12, 0.04, KN); k.b([bx, y + 0.06, (bz[0] + bz[1]) / 2], 0.04, 0.12, bz[1] - bz[0], KN); }
+    /* lantai kerja pompa, di atas terowongan bow thruster */
+    for (let i = 0; i < 9; i++) { const x = x0 + 0.1 + (x1 - x0 - 0.2) * i / 8; S([x, yp, -hw(x, yp)], [x, yp, hw(x, yp)], 0.03, AB); } for (const z of [-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5]) S([x0, yp, z], [x1, yp, z], 0.03, AB);
+    Q.tangga(k, x0 + 0.16, -0.9, yp, D + 0.9); Q.tangga(k, x1 - 0.14, -0.7, 0.3, yp + 0.9);
+    /* ruang got: wrang Fr 162, 163, 164 dengan lubang; got di garis tengah */
+    for (const f of [162, 163, 164]) { const x = frX(f); for (let i = 0; i < 4; i++) { const y = 0.08 + (yw - 0.08) * i / 4, v = 0.08 + (yw - 0.08) * (i + 1) / 4, a = hw(x, y), b = hw(x, v), t = i === 1 || i === 2 ? 0.24 : 0; for (const e of [-1, 1]) kuad(wr, [x, y, e * t], [x, y, e * a], [x, v, e * b], [x, v, e * t]); } S([x, yw, -hw(x, yw)], [x, yw, hw(x, yw)], 0.06, AB); }
+    k.b([112.35, 0.16, 0], 0.55, 0.1, 0.42, GL); S([112.35, 0.2, 0], [112.35, 0.95, 0], 0.07, GL); S([112.35, 0.95, 0], [x0, 0.95, 0], 0.07, GL);
+    /* bow thruster: terowongan melintang + motor tegak */
+    const B = AN159.bow, xb = frX(B.f), wb = hullSecHW(xb, B.y) + 0.02; { const m = new T.Mesh(new T.CylinderGeometry(B.r, B.r, 2 * wb, 28, 1, true), new T.MeshStandardMaterial({ color: 0x4F6D8A, roughness: 0.6, transparent: true, opacity: 0.55, side: T.DoubleSide })); m.rotation.x = Math.PI / 2; m.position.set(xb, B.y, 0); m.name = 'efp219-thruster'; A.add(m); }
+    S([xb, B.y, -0.28], [xb, B.y, 0.28], 0.36, KN); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; S([xb, B.y, 0.2], [xb + 0.7 * Math.cos(a), B.y + 0.7 * Math.sin(a), 0.24], 0.13, 0xB08A3A); } S([xb, B.y + B.r, 0], [xb, yp + 0.25, 0], 0.4, AB); S([xb, yp + 0.25, 0], [xb, yp + 1.2, 0], 0.56, 0x3b6ea5);
+    /* sea chest depan (kanan), katup, pipa isap, pompa, pipa tekan ke main deck */
+    const c = AN159.chest.find(q => q.f), xc = frX(c.f), zc = hullSecHW(xc, c.y); k.b([xc, c.y, zc - 0.38], c.w, c.h, 0.7, 0x1F7A6B); const zi = zc - 0.4, zp = 1.0, xp = 113.72, yq = yp + 0.32; S([xc, c.y + c.h / 2, zi], [xc, yq, zi], 0.15, HJ); k.s([xc, 1.75, zi], 0.3, 0.28, 0.3, HJ); S([xc, 1.75, zi], [xc, 1.75, zi - 0.32], 0.03, AB); S([xc, 1.75, zi - 0.3], [xc, 1.75, zi - 0.34], 0.26, MR); S([xc, yq, zi], [xp - 0.2, yq, zp], 0.15, HJ);
+    k.b([xp, yp + 0.06, zp - 0.1], 0.5, 0.12, 1.25, GL); S([xp, yq, zp - 0.12], [xp, yq, zp + 0.12], 0.46, MR); S([xp, yq, zp - 0.12], [xp, yq, zp - 0.24], 0.1, AB); S([xp, yq, zp - 0.24], [xp, yq, zp - 0.72], 0.36, 0x3b6ea5);
+    S([xp, yq, zp], [xp, 4.2, zp], 0.11, MR); S([xp, 4.2, zp], [xp, 4.2, zp + 0.55], 0.11, MR); S([xp, 4.2, zp + 0.55], [xp, D + 0.5, zp + 0.55], 0.11, MR); k.s([xp, 4.2, zp + 0.55], 0.12, 0.12, 0.12, MR);
+    const o = k.mesh(); o.name = 'efp219-haluan'; A.add(o); Q.jala(T, A, sk, Q.kaca(T, 0x9aa4ab, 0.14), 'efp219-sekat'); Q.jala(T, A, lt, Q.kaca(T, 0x5E7268, 0.5), 'efp219-geladak'); Q.jala(T, A, wr, Q.kaca(T, 0x8d6e4a, 0.75), 'efp219-got');
+    for (const [t, x, y, z, w] of [['EMERGENCY FIRE PUMP', xp, yp + 1.0, zp + 0.3, 2.6], ['BOW THRUSTER', xb, yp + 1.55, -0.1, 1.9], ['RUANG GOT FR 161-165', 113.4, 0.75, -2.3, 2.5], ['SEA CHEST DEPAN (KANAN)', xc - 0.2, c.y - 0.1, zc + 0.6, 2.6], ['TANGGA KE FIRE PUMP', x0 + 0.3, D + 1.15, -0.9, 2.4]]) A.add(EFP219.lb(T, t, x, y, z, w)); },
+  exit(T, A) { const { x0, x1, z, w, y0 } = this.ex, D = HULL.D, k = mg20(T), z0 = z - w / 2, z1 = z + w / 2, P = [], q = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (const e of [z0, z1]) q([x0, y0, e], [x1, y0, e], [x1, D, e], [x0, D, e]); q([x1, y0, z0], [x1, y0, z1], [x1, D, z1], [x1, D, z0]); q([x0, y0 + 1.9, z0], [x0, y0 + 1.9, z1], [x0, D, z1], [x0, D, z0]);
+    for (const x of [x0, x1]) for (const e of [z0, z1]) k.l([x, y0, e], [x, D, e], 0.05, 0x8d969c); for (const y of [y0, y0 + 1.9, 7.6, D]) { for (const e of [z0, z1]) k.l([x0, y, e], [x1, y, e], 0.05, 0x8d969c); for (const x of [x0, x1]) k.l([x, y, z0], [x, y, z1], 0.05, 0x8d969c); }
+    /* pintu bawah di sisi kamar mesin */ for (const e of [z0 + 0.04, z1 - 0.04]) k.b([x0 - 0.02, y0 + 0.95, e], 0.07, 1.9, 0.08, 0xE0A81C); k.b([x0 - 0.02, y0 + 1.9, z], 0.07, 0.08, w, 0xE0A81C);
+    this.tangga(k, x1 - 0.12, z, y0, D - 0.05);
+    /* valve FO/DO di dekat pintu bawah */ for (let i = 0; i < 4; i++) { const v = z0 - 0.45 - i * 0.4; k.l([x0 - 0.12, y0 + 0.1, v], [x0 - 0.12, y0 + 1.6, v], 0.08, 0x7a5a2c); k.s([x0 - 0.12, y0 + 1.0, v], 0.19, 0.18, 0.19, 0x7a5a2c); k.l([x0 - 0.2, y0 + 1.0, v], [x0 - 0.34, y0 + 1.0, v], 0.03, 0x8d969c); k.l([x0 - 0.33, y0 + 1.0, v], [x0 - 0.36, y0 + 1.0, v], 0.22, 0xC0241C); } k.l([x0 - 0.12, y0 + 0.14, z0 - 0.3], [x0 - 0.12, y0 + 0.14, z0 - 1.8], 0.1, 0x7a5a2c);
+    const o = k.mesh(); o.name = 'exit219'; A.add(o); this.jala(T, A, P, this.kaca(T, 0xC9D2C0, 0.3), 'exit219-dinding'); A.add(EFP219.lb(T, 'EMERGENCY EXIT', (x0 + x1) / 2, 6.6, z, 2.2)); A.add(EFP219.lb(T, 'VALVE FO/DO', x0 - 0.3, y0 + 1.95, z0 - 1.1, 1.7)); },
+  /* tutup manhole di main deck: selalu tampak */
+  tutup(T, g) { const k = mg20(T), x = 23.98, y = HULL.D; k.l([x, y, this.ex.z], [x, y + 0.14, this.ex.z], 0.66, 0xE0A81C); k.l([x, y + 0.14, this.ex.z], [x, y + 0.19, this.ex.z], 0.72, 0x2F6B48); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.b([x + 0.3 * Math.cos(a), y + 0.2, this.ex.z + 0.3 * Math.sin(a)], 0.04, 0.03, 0.04, 0xC0C4C8); } const o = k.mesh(); o.name = 'exit219-tutup'; g.add(o); } };
+{ const _b = buildCranes; buildCranes = function (THREE, g) { _b.apply(this, arguments); try { EFP219.tutup(THREE, g); } catch (e) { console.warn('v220 tutup', e); } }; }
+</script>
+
 </body></html>
