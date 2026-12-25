@@ -15204,8 +15204,9 @@ const S173 = { q: 'auto', rt: 'auto', or: 'l', one: 'putar' };
 const B173 = { on: true, group: null, nodes: [], items: [], batches: new Map(), dyn: new Map(), mats: new Map(), solo: new WeakSet(), chg: new WeakMap(), dirty: true, tScan: 0, live: false, sl: 0, stat: {} };
 const hp173 = () => { try { return matchMedia('(pointer:coarse)').matches || innerWidth <= 640; } catch (e) { return false; } };
 /* v176: Hemat = lebih ringan lagi; dipilih sendiri atau otomatis bila mutu Ringan masih di bawah ± 22 gambar/detik */
-const hemat173 = () => S173.q === 'hemat' || (S173.q === 'auto' && !!B173.slow && hp173());
-const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || (S173.q === 'auto' && hp173());
+/* v259: mutu Tajam di HP yang tersendat juga turun sendiri (B173.turun), pilihan pengguna tetap tersimpan */
+const hemat173 = () => S173.q === 'hemat' || ((S173.q === 'auto' || B173.turun) && !!B173.slow && hp173());
+const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 'auto' || !!B173.turun) && hp173());
 (function () {
   const B = B173;
   const SKIP = new Set(['uuid', 'id', 'name', 'version', 'userData', 'type', '_listeners', 'color', 'program', 'needsUpdate', 'vertexColors']);
@@ -15365,9 +15366,10 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
   B.quality = () => { if (!V3.inited) return; try { sea173(); } catch (e) { console.warn('v173 laut', e); } B.setPR(lite173() ? Math.min(prMx(), dprMax()) : dprMax()); touch173(); };
   /* penyesuai kecepatan: hanya mode Ringan */
   let ft = 0, fn = 0, last = 0, fps = 0, good = 0;
-  B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps); if (jalan()) { const q = document.getElementById('fps174'); if (q) q.textContent = `± ${Math.round(fps)} gambar/detik · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}`; }
-    if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(prMx(), dprMax()), mn = Math.min(hemat173() ? 0.6 : 0.75, mx); if (S173.q === 'auto' && !B.slow && fps < (jalan() ? 27 : 22) && (B.pr <= mn + 0.01 || (jalan() && fps < 18))) { if (++B.sl > (jalan() ? 1 : 2)) { B.slow = true; B.cap = 0; B.quality(); return; } } else B.sl = 0; if (fps < 40 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - (fps < 25 ? 0.35 : 0.2))); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
-  const info173 = f => `Kecepatan ± ${Math.round(f)} gambar/detik · ${V3.r.info.render.calls} perintah gambar · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}`;
+  B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps); if (jalan()) { const q = document.getElementById('fps174'); if (q) q.textContent = `± ${Math.round(fps)} gambar/detik · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}${B.turun ? ' (turun otomatis)' : ''}`; }
+    if (!lite173() && S173.q === 'tajam' && hp173() && !(typeof RC121 !== 'undefined' && RC121)) { if (fps >= 20) { B.tl = 0; return; } if (B.pr > 1.01) { B.setPR(Math.max(1, B.pr - 0.5)); return; } if ((B.tl = (B.tl || 0) + 1) >= 2) { B.turun = true; B.tl = 0; B.cap = 0; B.quality(); } return; }
+    if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(prMx(), dprMax()), mn = Math.min(hemat173() ? 0.6 : 0.75, mx); if ((S173.q === 'auto' || B.turun) && !B.slow && fps < (jalan() ? 27 : 22) && (B.pr <= mn + 0.01 || (jalan() && fps < 18))) { if (++B.sl > (jalan() ? 1 : 2)) { B.slow = true; B.cap = 0; B.quality(); return; } } else B.sl = 0; if (fps < 40 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - (fps < 25 ? 0.35 : 0.2))); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
+  const info173 = f => `Kecepatan ± ${Math.round(f)} gambar/detik · ${V3.r.info.render.calls} perintah gambar · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}${B.turun ? ' (turun otomatis)' : ''}`;
 
   /* ---------- putar kapal: satu jari lebih kalem, naik-turun dikurangi ---------- */
   function touch173() { const c = V3.ctl; if (!c) return; const T = V3.THREE, tc = hp173(); c.rotateSpeed = tc ? 0.5 : 0.9; c.kv173 = tc ? 0.35 : 0.7; c.touches.ONE = S173.one === 'geser' ? T.TOUCH.PAN : T.TOUCH.ROTATE; c.touches.TWO = T.TOUCH.DOLLY_PAN;
@@ -15393,7 +15395,7 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
     document.getElementById('one173').onclick = () => { S173.one = S173.one === 'geser' ? 'putar' : 'geser'; if (V3.inited) touch173(); rt173(); save(); };
     document.getElementById('fs173').onclick = () => B.full(); document.getElementById('or173').onclick = async () => { const p = innerHeight > innerWidth; try { await screen.orientation.lock(p ? 'landscape' : 'portrait'); } catch (e) { const o = document.getElementById('or173'); o.textContent = 'Putar HP sampean'; setTimeout(() => { o.textContent = '🔃 Miringkan'; }, 2500); } };
     document.getElementById('rt173').addEventListener('click', e => { const a = e.target.closest('[data-rt173]'), o = e.target.closest('[data-or173]'); if (a) S173.rt = a.dataset.rt173; else if (o) S173.or = o.dataset.or173; else return; rt173(); size3x(); save(); });
-    document.getElementById('q173').onchange = e => { S173.q = e.target.value; B.cap = 0; B.slow = false; B.quality(); save(); }; rt173(); }
+    document.getElementById('q173').onchange = e => { S173.q = e.target.value; B.cap = 0; B.slow = B.turun = false; B.tl = 0; B.quality(); save(); }; rt173(); }
   const size3x = () => { if (V3.inited) size3(); };
   const save = () => { try { localStorage.setItem('hsgV3173', JSON.stringify(S173)); } catch (e) {} };
   try { const v = JSON.parse(localStorage.getItem('hsgV3173') || 'null'); if (v) for (const k in S173) if (typeof v[k] === 'string') S173[k] = v[k]; } catch (e) {}
@@ -20764,7 +20766,7 @@ Kalau kapal ini punya nama panggilan, sampean pilih apa?|What nickname would you
    4) Ambient occlusion layar (SSAO) hanya mutu Tajam dengan WebGL2; memakai kedalaman gambar yang sudah ada, benda tidak digambar dua kali.
    Mutu Ringan (HP): cahaya per piksel sederhana, tekstur & bayangan hemat, tanpa SSAO. Mutu Hemat: tanpa bayangan matahari.
    Jendela 3D kecil lain (denah, tipe kontainer) tidak berubah: pintunya TONE_MAPPING, yang hanya menyala di V3.r. ====== */
-var R244 = { ok: false, on: true, aoOn: true, t: 0, ts: -1e9 };
+var R244 = { ok: false, on: true, aoOn: false, /* v259: gelap di sudut dinding dimatikan, bayangan hanya dari matahari dan lampu */ t: 0, ts: -1e9 };
 (function () {
   const Q = R244;
   const PARS = `
@@ -20844,9 +20846,9 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
   #ifdef USE_MAP
    rw*=0.45;
   #endif
-  float alir=0.0,gores=0.0;if(uQs.y>0.0)alir=(1.0-dat)*smoothstep(0.52,0.78,texture2D(uNz,vec2(rU.x*0.61,rU.y*0.028)).a);gores=smoothstep(0.62,0.8,n2.g)*dat;float dk=smoothstep(30.0,3.0,rJ);
-   float h=(n2.r*0.0016+n2.b*0.0004+gores*-0.0010)*dk+n1.r*0.05*smoothstep(4.0,14.0,rJ)*smoothstep(90.0,40.0,rJ)*(1.0-dat);
-   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h))*uQs.y;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));rNw=inverseTransformDirection(normal,viewMatrix);
+  float alir=0.0,gores=0.0;/* v259: garis aliran di dinding dihapus */float dk=smoothstep(30.0,3.0,rJ);
+   float h=(n2.r*0.0016+n2.b*0.0004+gores*-0.0010)*dk;
+   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h))*uQs.y;if(uQs.y>0.0&&abs(dt)>1e-12)/* v259: tanpa ini lantai kabin jadi hitam */normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));rNw=inverseTransformDirection(normal,viewMatrix);
   float lum=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
   float noda=smoothstep(0.55,0.8,n1.a)*0.6+(0.5-n1.r)*0.9+(0.5-n2.r)*0.5;
   diffuseColor.rgb*=1.0-rw*(noda*mix(0.10,0.40,dat)+alir*0.09);
@@ -20855,7 +20857,7 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
   if(roughnessFactor>0.3)roughnessFactor=clamp(roughnessFactor-0.06+rw*((n2.r-0.5)*0.35+(n1.r-0.5)*0.35+gores*0.1)-uQs.z*0.4*dat*smoothstep(0.35,0.6,n1.r),0.12,1.0);
   rAO=1.0-rw*0.25*(1.0-n2.r);
  #endif
- diffuseColor.rgb=clamp(rLin(diffuseColor.rgb),vec3(0.006),vec3(0.86));totalEmissiveRadiance=rLin(totalEmissiveRadiance)*1.4;
+ if(!(dot(normal,normal)>0.5))normal=vec3(0.0,0.0,1.0);diffuseColor.rgb=clamp(rLin(diffuseColor.rgb),vec3(0.006),vec3(0.86));totalEmissiveRadiance=rLin(totalEmissiveRadiance)*1.4;
  roughnessFactor=max(roughnessFactor,0.1);
 #endif
 `;
@@ -20930,9 +20932,9 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
   Q.arah = v => { const h = jamCahaya247(), ph = phase101(h); if (ph === 'malam') return v.set(-0.5, 0.72, 0.42).normalize(); const a = (h - 6) / 12 * Math.PI, y = Math.max(0.32, Math.sin(a) * 0.95); return v.set(Math.cos(a) * 0.85, y, 0.62).normalize(); };
   function cahaya() { const K = V3.sky101, U = Q.U, h = jamCahaya247(), ph = phase101(h), wx = S101.wx, cer = wx === 'cerah', dl = Q.dl, hm = Q.hemi, dlm = Q.dalam(); if (!dl) return;
     const X = { siang: [2.6, 0.85, 0.78], subuh: [2.8, 1.0, 0.9], sore: [5.2, 1.35, 0.95], senja: [1.4, 1.1, 0.6], malam: [0.9, 0.9, 0.36] }[ph]; let sun = X[0], amb = X[1], exp = X[2];
-    if (!cer) { sun *= 0.55; amb *= 1.45; } if (dlm) { sun = 1.0; amb = 1.1; exp = TEMU.d ? 0.92 : 0.72; }
+    if (!cer) { sun *= 0.55; amb *= 1.45; } if (dlm) { sun = 1.0; amb = 1.1; exp = 0.92; }
     V3.r.toneMappingExposure = exp; const sky = V3.sc.background && V3.sc.background.isColor ? lin(V3.sc.background) : [0.3, 0.55, 0.85], b = V135.under ? 0.4 : 1;
-    U.uQr.value.set(sun, amb, dlm ? 0 : Q.bay ? (cer ? 1 : 0.55) : 0, hemat173() ? 0 : dlm ? (TEMU.d ? 0.1 : 0.3) : 0.85); U.uQs.value.set(dlm ? 1 : 0, lite173() ? 0 : dlm ? 0.5 : 1, wx === 'hujan' ? 1 : 0, dlm ? 0.8 : 1);
+    /* v259: dinding & lantai di dalam ruangan polos bersih (tanpa noda, aliran, dan goresan); di luar noda cat tipis saja */ U.uQr.value.set(sun, amb, dlm ? 0 : Q.bay ? (cer ? 1 : 0.55) : 0, hemat173() || dlm ? 0 : 0.3); U.uQs.value.set(dlm ? 1 : 0, lite173() || dlm ? 0 : 0.35, wx === 'hujan' ? 1 : 0, dlm ? 0.8 : 1);
     U.uEH.value.set(sky[0] * 1.15 * b + 0.02, sky[1] * 1.15 * b + 0.02, sky[2] * 1.15 * b + 0.025); U.uEZ.value.set(sky[0] * 0.45 * b, sky[1] * 0.55 * b, sky[2] * 0.8 * b); U.uEG.value.set(0.02 + sky[0] * 0.09, 0.03 + sky[1] * 0.12, 0.035 + sky[2] * 0.13);
     const p = dlm || !cer ? [1, 1, 1] : ph === 'siang' ? [0.86, 0.96, 1.12] : ph === 'sore' || ph === 'subuh' ? [0.8, 0.95, 1.4] : [0.85, 0.95, 1.15]; U.uEA.value.set(p[0], p[1], p[2]);
     /* gambar matahari di langit ditaruh searah cahayanya, supaya bayangan jatuh menjauhi matahari */
