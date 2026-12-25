@@ -21059,6 +21059,8 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
    float h=(n2.r*0.0016+n2.b*0.0004+gores*-0.0010)*dk;
    vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h))*uQs.y;if(uQs.y>0.0&&abs(dt)>1e-12)/* v259: tanpa ini lantai kabin jadi hitam */normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));rNw=inverseTransformDirection(normal,viewMatrix);
   float lum=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
+  /* v263: sambungan panel dinding: garis tegak tiap 1 m di semua dinding ruangan (dikenali dari warna dindingnya) */
+  if(uQs.x>0.5&&abs(rNw.y)<0.35){float k=9.0;k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9098,0.8510,0.7098)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.7490,0.7725,0.7882)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9137,0.8863,0.8118)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9412,0.9098,0.8235)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9020,0.8706,0.7843)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9294,0.9294,0.9098)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.8157,0.7961,0.7333)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9020,0.8471,0.6824)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.8471,0.8275,0.7529)),vec3(1.0)));if(k<0.012){float u=abs(rNw.x)>abs(rNw.z)?vR.z:vR.x,fw=max(fwidth(u),0.0005),d=abs(fract(u)-0.5),w=max(0.004,fw*0.6),g=smoothstep(w+fw*0.6,w-fw*0.6,d)*mix(0.42,0.2,smoothstep(4.0,14.0,rJ)),t=smoothstep(w+0.004+fw,w,d-0.004)*(1.0-smoothstep(3.0,8.0,rJ));diffuseColor.rgb*=1.0+0.05*t;diffuseColor.rgb*=1.0-g;}}
   float noda=smoothstep(0.55,0.8,n1.a)*0.6+(0.5-n1.r)*0.9+(0.5-n2.r)*0.5;
   diffuseColor.rgb*=1.0-rw*(noda*mix(0.10,0.40,dat)+alir*0.09);
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.42,0.22,0.12),diffuseColor.rgb,0.55),rw*(alir*0.30*smoothstep(0.5,0.65,n1.g)+smoothstep(0.72,0.86,n2.a)*smoothstep(0.55,0.7,n1.a)*mix(0.35,0.75,dat)*(1.0-0.8*uQs.x)));
@@ -21629,7 +21631,7 @@ const KAR254 = { siap: false };
   /* o: {d, judul, selesai(d), batal()} */
   A.buka = o => { if (L || !V3.inited) return; o = o || {}; const T = V3.THREE, W = document.createElement('div'); W.id = 'kar254'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-modal', 'true'); W.setAttribute('aria-label', 'Buat karakter');
     W.innerHTML = `<div class="a"><b></b><button type="button" data-k="acak">🎲 Acak</button><button type="button" class="x" data-k="batal" aria-label="Tutup">✕</button></div><div class="isi"><div class="c"><canvas></canvas><div class="sb"><button type="button" data-k="dekat">🔍 Wajah</button></div><p class="st" role="status">Menyiapkan bahan karakter…</p></div><div class="p"><div class="t" role="tablist"></div><div class="l"></div></div></div><div class="f"><label>Kode <input type="text" spellcheck="false" autocomplete="off" aria-label="Kode karakter"></label><button type="button" class="ok" data-k="pakai">✓ Pakai</button></div>`;
-    W.querySelector('.a b').textContent = o.judul || 'Buat karakter'; document.body.appendChild(W); const cv = W.querySelector('canvas'), st = W.querySelector('.st'), tb = W.querySelector('.t'), ls = W.querySelector('.l'), kd = W.querySelector('input');
+    W.querySelector('.a b').textContent = o.judul || 'Buat karakter'; (document.querySelector('#v3d.fs173') || document.fullscreenElement || document.body).appendChild(W); /* v263: terlihat juga saat layar penuh */ for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) W.addEventListener(t, e => e.stopPropagation(), { passive: true }); const cv = W.querySelector('canvas'), st = W.querySelector('.st'), tb = W.querySelector('.t'), ls = W.querySelector('.l'), kd = W.querySelector('input');
     let r = null; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputEncoding = V3.r.outputEncoding; r.toneMapping = V3.r.toneMapping; r.toneMappingExposure = 0.95; } catch (e) { st.textContent = 'HP ini tidak bisa membuka gambar 3D kedua. Pilihan tetap bisa disimpan.'; }
     const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 30), dl = new T.DirectionalLight(0xffe2c4, 0.75); dl.position.set(3, 3.2, 2.2); sc.add(dl, dl.target, new T.HemisphereLight(0xffffff, 0x8a7a6a, 0.85)); const R = rangka182(); reset182(R, 0.92);
     L = { W, r, sc, cam, R, y: 0.45, dekat: 0, zz: 0, d: A.rapi(o.d || A.D || A.baca()), tab: 'G', bicara: 0 };
@@ -21842,4 +21844,85 @@ const GERAK258 = { kanan: [0, 0], lari: false, yaw: 0, dist: 0, tw: null, ad: nu
 })();
 </script>
 <!-- /GERAK258 -->
+<!-- LOBI263 -->
+<style>
+/* ====== v263: lobi SURVEY seperti game (poin 20) ====== */
+#mulai216.lb.on{padding:0;align-items:stretch;text-align:left;background:linear-gradient(90deg,#27465c,#0c2333 46%,#071824)}
+#mulai216 .kt.lb{width:100%;max-height:none;height:100%;border-radius:0;background:none;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,38%) minmax(0,1fr);gap:0 14px;padding:0 max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#mulai216 .lb .hd{grid-column:1/-1;position:static;background:none;padding:12px 0 8px}
+#mulai216 .lb .hd b{font:800 clamp(17px,2.6vw,24px)/1.1 system-ui,sans-serif;letter-spacing:.02em}#mulai216 .lb .hd small{display:block;font:500 12.5px/1.3 system-ui,sans-serif;color:#C9DCE8;margin-top:2px;letter-spacing:0}
+#mulai216 .lk{grid-row:2/4;position:relative;min-height:0;min-width:0}#mulai216 .lk canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#mulai216 .lk .kr254{position:absolute;left:0;right:0;bottom:4px;margin:0;justify-content:center;text-align:center}#mulai216 .lk .kr254 code{width:100%;text-shadow:0 1px 3px #000}#mulai216 .lk .kr254 button{background:#164A6D;border:1px solid rgba(255,255,255,.5)}
+#mulai216 .rk{min-height:0;min-width:0;display:flex;flex-direction:column}
+#mulai216 .tb{display:flex;gap:4px;overflow-x:auto;flex:none;border-bottom:2px solid rgba(255,255,255,.22)}#mulai216 .tb button{flex:none;border:0;border-radius:8px 8px 0 0;background:none;color:#C9DCE8;white-space:nowrap;min-height:44px;padding:8px 14px}#mulai216 .tb button[aria-selected=true]{background:#FFC83D;color:#1b1607}
+#mulai216 .pn{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 10px}#mulai216 .pn>section{display:none}#mulai216 .pn>section.on{display:block}#mulai216 .pn .sv-sim{border:0;padding:0;margin:0}#mulai216 .pn p{max-width:64ch}#mulai216 .lb .gr,#mulai216 .lb p{text-align:left}#mulai216 .sv-mt{display:flex;flex-wrap:wrap;gap:6px}#mulai216 .sv-mt button[aria-pressed=true]{background:#1C7F47;border-color:#fff}
+#mulai216 .kk{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding-top:8px}#mulai216 .kk span{flex:1;min-width:0;font-size:13px;color:#C9DCE8;overflow:hidden;text-overflow:ellipsis}
+#mulai216 .kk .go{flex:none;background:#FFC83D;color:#1b1607;border:0;border-radius:12px;min-height:56px;padding:0 34px;font:800 20px/1 system-ui,sans-serif;text-align:center}#mulai216 .kk .go:hover,#mulai216 .kk .go:focus-visible{background:#ffd977;outline:3px solid #fff}
+@media (orientation:portrait) and (max-width:819px){#mulai216 .kt.lb{grid-template:auto minmax(0,30%) minmax(0,1fr) auto/minmax(0,1fr)}#mulai216 .lk{grid-row:2}#mulai216 .kk .go{padding:0 24px}}
+/* setelan di dalam tour */
+@media (orientation:portrait) and (max-width:819px){#w174 .st263{top:178px!important}}
+#w174 .st263{position:absolute;left:8px;top:136px;border:0;border-radius:999px;min-height:40px;padding:9px 13px;font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(11,61,99,.86);cursor:pointer;pointer-events:auto}#w174 .st263:focus-visible{outline:3px solid #fff}#menu263{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,14,22,.6);pointer-events:auto}#menu263.on{display:flex}
+#menu263 .k{box-sizing:border-box;width:min(560px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:rgba(8,26,40,.96);color:#fff;border-radius:16px;padding:12px 16px 16px;font:14px/1.4 system-ui,sans-serif;text-align:left}#menu263 .h{display:flex;justify-content:space-between;align-items:center;gap:10px}#menu263 .h b{font-size:18px}#menu263 p{margin:4px 0;font-size:12.5px;color:#C9DCE8}
+#menu263 .g{margin:12px 0 6px;color:#FFC83D;font-weight:700;font-size:13px}#menu263 .s{display:flex;flex-wrap:wrap;gap:6px}#menu263 button{min-height:44px;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 14px;background:#164A6D;color:#fff;font:600 13.5px/1.2 system-ui,sans-serif;cursor:pointer}#menu263 button[aria-pressed=true],#menu263 .u{background:#FFC83D;color:#1b1607;border-color:#FFC83D}#menu263 button:focus-visible{outline:3px solid #fff}
+</style>
+<script>
+/* ====== v263 (Mas Eson, poin 20): SURVEY dibuka seperti game. Layar penuh dulu, lalu lobi: karakter di kiri, titik mulai / kegiatan / setelan / simpanan di kanan, dan tombol MULAI.
+   Isi dialog MULAI216 tetap dibuat oleh pemiliknya masing-masing; di sini hanya dipindah ke tab. Di dalam tour ada tombol ⚙ untuk mengubah setelan tanpa keluar. ====== */
+(() => {
+  const d = document.getElementById('mulai216'), M = MULAI216, W = W174, Q = SV241, A = typeof KAR254 !== 'undefined' ? KAR254 : null, w = document.getElementById('w174'), el = document.getElementById('v3d'); if (!d || !w || !el) return;
+  const MUTU = [['auto', 'Otomatis'], ['tajam', 'Tajam'], ['ringan', 'Ringan'], ['hemat', 'Hemat']], TAB = [['m', 'Mulai dari'], ['k', 'Kegiatan'], ['s', 'Setelan'], ['p', 'Simpanan']];
+  let tab = 'm', P = null, fs = false;
+  const mutu = v => { const s = document.getElementById('q173'); if (s) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const pilMutu = c => `<div class="${c}" data-mutu>${MUTU.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${S173.q === v}">${t}</button>`).join('')}</div>`;
+  const pilih = b => { for (const x of b.parentElement.children) x.setAttribute('aria-pressed', String(x === b)); };
+
+  /* ---------- karakter berdiri di kiri lobi ---------- */
+  function lepas() { if (!P) return; const p = P; P = null; cancelAnimationFrame(p.af); if (p.m) p.m.geometry.dispose(); p.r.dispose(); try { p.r.forceContextLoss(); } catch (e) {} }
+  function pajang(cv) { lepas(); if (!A || !A.muat || S173.q === 'hemat') return; const T = V3.THREE; let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return; } r.outputEncoding = V3.r.outputEncoding; r.toneMapping = V3.r.toneMapping; r.toneMappingExposure = 0.95;
+    const sc = new T.Scene(), dl = new T.DirectionalLight(0xffe2c4, 0.75); dl.position.set(3, 3.2, 2.2); sc.add(dl, dl.target, new T.HemisphereLight(0xffffff, 0x8a7a6a, 0.85)); const R = rangka182(), p = P = { r, cv, y: 0.4, t: 0 }; R.id = 1; const cam = new T.PerspectiveCamera(26, 1, 0.1, 30), D = A.rapi(A.D || A.baca());
+    A.muat().then(() => { if (P !== p) return; try { p.m = kulit182(geo182(T, A.spek(D), 2), R.sk); p.m.frustumCulled = false; sc.add(p.m); A.skala(R, D); } catch (e) { console.warn('v263 lobi', e); } }, () => {});
+    let dr = null; cv.onpointerdown = e => { dr = [e.clientX, p.y]; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }; cv.onpointermove = e => { if (dr) p.y = dr[1] + (e.clientX - dr[0]) * 0.01; }; cv.onpointerup = cv.onpointercancel = () => { dr = null; };
+    const g = t => { if (P !== p) return; if (!cv.isConnected || !d.classList.contains('on')) return lepas(); p.af = requestAnimationFrame(g); if (t - p.t < 33 || !p.m) return; p.t = t; const a = cv.parentElement.clientWidth, b = cv.parentElement.clientHeight; if (!a || !b) return; if (p.a !== a || p.b !== b) { p.a = a; p.b = b; r.setPixelRatio(Math.min(hp173() ? 1.5 : 2, devicePixelRatio || 1)); r.setSize(a, b, false); }
+      const as = a / b, tg = Math.tan(13 * Math.PI / 180), z = Math.max(1.12 / tg, 0.42 / (tg * as)), s = t / 1000, f = Math.sin(s * 0.55); cam.aspect = as; cam.position.set(z, 0.92, 0); cam.lookAt(0, 0.82, 0); cam.updateProjectionMatrix();
+      reset182(R, 0.92); raut182(R, 'idle', s); R.b.bd.rotation.z += 0.012 * Math.sin(s * 1.5); R.b.bd.rotation.x += 0.02 * f; R.b.hd.rotation.y += 0.14 * Math.sin(s * 0.41); R.arms[0].rotation.x -= 0.05; R.arms[1].rotation.x += 0.05; R.el[0].rotation.z = R.el[1].rotation.z = 0.2 + 0.03 * f; if (A.pose2) A.pose2(R, D, s); p.m.rotation.y = -p.y; p.m.updateMatrixWorld(true); R.b.rt.updateMatrixWorld(true); A.studio(r, sc, cam); };
+    p.af = requestAnimationFrame(g); }
+
+  /* ---------- menata isi dialog menjadi lobi ---------- */
+  const el$ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
+  const kaki = kt => { const u = kt.querySelector('.sv-sim [data-s=lanjut]'), s = kt.querySelector('.kk span'); if (!s) return; const a = kt.querySelector('.sv-ak'), m = u && a && /Posisi terakhir: (.*)\.$/.exec(a.textContent), p = !u && awal(); const t = khusus(kt) ? khusus(kt).textContent.replace(/^▶\s*/, '') : u ? 'Lanjut dari ' + (m ? m[1] : 'posisi terakhir') : p ? 'Mulai di ' + p[1] : ''; if (s.textContent !== t) s.textContent = t; };
+  const khusus = kt => kt.querySelector('.pn [data-mulai]'); /* tombol mulai milik mode SURVIVAL / STORY */
+  const awal = () => { for (const [, L] of M.daftar()) if (L.length) return L[0]; return null; };
+  function tata() { if (!d.classList.contains('on')) return; const kt = d.firstElementChild; if (!kt || !kt.classList.contains('kt')) return;
+    if (kt.classList.contains('lb')) { const s = kt.querySelector('.sv-sim'), t = kt.querySelector('[data-pn=p]'); if (s && t && s.parentElement !== t) { t.append(s); } const g = kt.querySelector('.sv-md'), h = kt.querySelector('[data-pn=m]'); if (g && h && g.parentElement !== h) h.prepend(g); kaki(kt); return; }
+    const hd = kt.querySelector('.hd'), nt = kt.querySelector('.nt'); if (!hd || !nt) return; const isi = [...kt.children].filter(e => e !== hd && e !== nt); d.classList.add('lb'); kt.classList.add('lb');
+    hd.querySelector('b').innerHTML = '⚓ TOUR KM HIJAU SEGAR<small>Siapkan karakter dan pilih tempat mulai</small>'; const lk = el$('div', 'lk', '<canvas aria-hidden="true"></canvas>'), rk = el$('div', 'rk'), tb = el$('div', 'tb', TAB.map(([k, t]) => `<button type="button" role="tab" data-tb="${k}">${t}</button>`).join('')), pn = el$('div', 'pn', TAB.map(([k]) => `<section data-pn="${k}"></section>`).join('')), kk = el$('div', 'kk', '<span></span><button type="button" class="go" data-go>▶ MULAI</button>'), S = k => pn.querySelector(`[data-pn=${k}]`); tb.setAttribute('role', 'tablist');
+    for (const e of isi) S(e.classList.contains('sv-sim') ? 'p' : e.classList.contains('sv-set') ? 's' : e.classList.contains('sv-kd') ? 'k' : 'm').append(e);
+    const kr = pn.querySelector('.kr254'); if (kr) { const g = kr.previousElementSibling; if (g && g.classList.contains('gr')) g.remove(); lk.append(kr); }
+    const st = pn.querySelector('.sv-set') || S('s'); st.insertAdjacentHTML('afterbegin', '<div class="gr">Mutu gambar</div>' + pilMutu('sv-mt') + '<p>Otomatis menyesuaikan kekuatan HP. Tajam paling bagus tetapi paling berat.</p>');
+    rk.append(nt, tb, pn); kt.append(lk, rk, kk); for (const [k] of TAB) if (!S(k).children.length) tb.querySelector(`[data-tb=${k}]`).hidden = true; buka(kt, tab); kaki(kt); pajang(lk.firstElementChild); kk.querySelector('.go').focus({ preventScroll: true }); }
+  const buka = (kt, k) => { const b = kt.querySelector(`[data-tb=${k}]`); if (!b || b.hidden) k = 'm'; tab = k; for (const x of kt.querySelectorAll('[data-tb]')) x.setAttribute('aria-selected', String(x.dataset.tb === k)); for (const x of kt.querySelectorAll('[data-pn]')) x.classList.toggle('on', x.dataset.pn === k); };
+  new MutationObserver(() => { tata(); if (!d.classList.contains('on') && d.classList.contains('lb')) { d.classList.remove('lb'); lepas(); setTimeout(tutupFs, 150); } }).observe(d, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tb) { e.stopPropagation(); buka(d.firstElementChild, b.dataset.tb); } else if (b.parentElement.dataset.mutu != null) { e.stopPropagation(); pilih(b); mutu(b.dataset.v); } else if (b.dataset.go != null) { e.stopPropagation(); const h = khusus(d), u = d.querySelector('.sv-sim [data-s=lanjut]'); if (h) h.click(); else if (u) u.click(); else { const p = awal(); if (p) M.mulai(p[0]); } } }, true);
+
+  /* ---------- layar penuh sejak lobi dibuka (HP) ---------- */
+  function tutupFs() { if (!fs || W.on || d.classList.contains('on') || document.getElementById('kar254') || document.querySelector('#pembuka250.on')) return; fs = false; B173.full(false); }
+  { const _b = M.buka; M.buka = function () { if (!W.on && V3.inited && hp173() && !el.classList.contains('fs173')) { fs = true; try { Promise.resolve(B173.full(true)).catch(() => {}); } catch (e) {} } return _b.apply(this, arguments); }; }
+  { const _x = W.exit; W.exit = function () { const r = _x.apply(this, arguments); tutupMenu(); setTimeout(tutupFs, 150); return r; }; }
+  if (A && A.tutup) { const _t = A.tutup; A.tutup = function () { const r = _t.apply(this, arguments); setTimeout(tutupFs, 300); return r; }; }
+
+  /* ---------- setelan di dalam tour ---------- */
+  const g = el$('button', 'st263', '⚙ Setelan'); g.type = 'button'; g.setAttribute('aria-haspopup', 'dialog'); w.append(g);
+  const m = el$('div'); m.id = 'menu263'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Setelan tour'); w.append(m);
+  const pil = (k, L) => `<div class="s" data-k="${k}">${L.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${Q.D[k] === v}">${t}</button>`).join('')}</div>`;
+  const bukaMenu = () => { W.joy = [0, 0]; W.keys = {}; m.innerHTML = `<div class="k"><div class="h"><b>⚙ Setelan tour</b><button type="button" class="u" data-x>Lanjut main</button></div><div class="g">Karakter</div><div class="s">${A ? '<button type="button" data-kar263>🧑‍✈️ Ubah karakter dan suara</button>' : ''}</div><div class="g">Mutu gambar</div>${pilMutu('s')}<p>Kalau jalannya tersendat, pilih Ringan atau Hemat.</p><div class="g">Bahasa percakapan</div>${pil('bhs', [['id', 'Indonesia'], ['en', 'English'], ['dua', 'Keduanya']])}<div class="g">Musik latar</div>${pil('musik', [['mati', 'Mati'], ['pelan', 'Pelan'], ['sedang', 'Sedang']])}${Q.D.mode && Q.D.mode !== 'bebas' ? '' : '<div class="g">Status kapal</div>' + pil('stat', [['auto', 'Otomatis'], ['sandar', 'Sandar'], ['layar', 'Berlayar'], ['labuh', 'Berlabuh']])}</div>`; m.classList.add('on'); m.querySelector('[data-x]').focus({ preventScroll: true }); };
+  function tutupMenu() { m.classList.remove('on'); m.innerHTML = ''; }
+  g.onclick = e => { e.stopPropagation(); bukaMenu(); };
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) m.addEventListener(t, e => e.stopPropagation(), { passive: true });
+  m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) { if (e.target === m) tutupMenu(); return; } const p = b.parentElement;
+    if (b.dataset.x != null) return tutupMenu(); if (b.dataset.kar263 != null) { tutupMenu(); if (document.pointerLockElement) document.exitPointerLock(); A.buka({ judul: 'Ubah karakter saya', selesai: s => A.simpan(s), batal: () => {} }); return; }
+    if (p.dataset.mutu != null) { pilih(b); mutu(b.dataset.v); return; } if (p.dataset.k) { Q.D[p.dataset.k] = b.dataset.v; Q.simpan(); pilih(b); if (p.dataset.k === 'stat') Q.pasangMode(); } });
+  addEventListener('keydown', e => { if (!m.classList.contains('on')) return; if (e.code === 'Escape') { e.preventDefault(); tutupMenu(); } e.stopImmediatePropagation(); }, true);
+})();
+</script>
+<!-- /LOBI263 -->
 </body></html>
