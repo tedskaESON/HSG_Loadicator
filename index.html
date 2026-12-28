@@ -15260,8 +15260,9 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
   const moved = (o, a) => { const p = o.position, q = o.quaternion, s = o.scale; return a[0] !== p.x || a[1] !== p.y || a[2] !== p.z || a[3] !== q.x || a[4] !== q.y || a[5] !== q.z || a[6] !== q.w || a[7] !== s.x || a[8] !== s.y || a[9] !== s.z; };
   function noUpd(f) { if (B.live) V3.THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
   function take(o) { o.layers.set(1); if (!o.children.length) o.updateMatrixWorld = noUpd; }
-  function give(o) { o.layers.set(0); if (o.updateMatrixWorld === noUpd) delete o.updateMatrixWorld; }
+  function give(o) { o.layers.set(0); o._u276 = 1; if (o.updateMatrixWorld === noUpd) delete o.updateMatrixWorld; }
 
+  const DM = {}, dalam = s => DM[s] || (DM[s] = new V3.THREE.MeshBasicMaterial({ colorWrite: false, side: s, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   function build(b) { /* menyusun satu gabungan dari benda-benda b.it (koordinat terhadap akar b.root) */
     const T = V3.THREE, line = b.line, m0 = b.it[0].m, live = b.k.startsWith('live:') || b.k.indexOf('live:') >= 0; let nv = 0, ni = 0;
     for (const t of b.it) { const g = t.g, c = g.attributes.position.count; nv += c; t.n = line ? (t.o.isLineSegments ? (g.index ? g.index.count : c) : ((g.index ? g.index.count : c) - 1) * 2) : (g.index ? g.index.count : c); ni += t.n; }
@@ -15281,8 +15282,10 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
     G.setIndex(new T.BufferAttribute(new Uint32Array(ni), 1)); G.computeBoundingSphere();
     let mt = m0; if (!live) { mt = m0.clone(); mt.vertexColors = true; mt.color.setRGB(1, 1, 1); }
     const o = line ? new T.LineSegments(G, mt) : new T.Mesh(G, mt); o.matrixAutoUpdate = false; o.renderOrder = b.ro; o.raycast = () => {}; o.updateMatrixWorld = () => {}; o.userData.b173 = true; o.userData.atas = /^\d+z-?\d+A#/.test(b.k); b.off = new T.Matrix4().makeTranslation(cx[0], cx[1], cx[2]); b.mesh = o; b.own = !live; B.group.add(o); b.ixd = true;
+    /* v279: kembaran kedalaman, digambar lebih dulu tanpa warna saat di dalam ruangan. Titik yang tertutup benda lain tidak lagi dihitung cahayanya. */
+    b.dp = null; if (!line && !live && mt.depthWrite && mt.depthTest && !mt.transparent && !mt.stencilWrite && !mt.polygonOffset && !(mt.alphaTest > 0) && !mt.wireframe && b.ro === 0) { const d = b.dp = new T.Mesh(G, dalam(mt.side)); d.matrixAutoUpdate = false; d.matrixWorld = o.matrixWorld; d.renderOrder = -999; d.raycast = () => {}; d.updateMatrixWorld = () => {}; d.userData = { b173: true, atas: o.userData.atas, dp: true }; d.visible = false; B.group.add(d); }
     for (const t of b.it) take(t.o); }
-  function drop(b) { if (b.mesh) { B.group.remove(b.mesh); b.mesh.geometry.dispose(); if (b.own) { const m = b.mt0 || b.mesh.material, w = TW.get(m); if (w) w.t.dispose(); m.dispose(); } b.mesh = null; } for (const t of b.it) if (t.b === b) give(t.o); }
+  function drop(b) { if (b.mesh) { B.group.remove(b.mesh); if (b.dp) { B.group.remove(b.dp); b.dp = null; } b.mesh.geometry.dispose(); if (b.own) { const m = b.mt0 || b.mesh.material, w = TW.get(m); if (w) w.t.dispose(); m.dispose(); } b.mesh = null; } for (const t of b.it) if (t.b === b) give(t.o); }
   function index(b) { const ix = b.mesh.geometry.index, a = ix.array; let n = 0; for (const t of b.it) if (t.v) { a.set(t.ix, n); n += t.n; } ix.needsUpdate = true; b.mesh.geometry.setDrawRange(0, n); b.n = n; b.ixd = false; }
 
   function scan(now) {
@@ -15303,8 +15306,11 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
     for (const b of old.values()) drop(b);
     for (const b of nw.values()) { for (const t of b.it) t.b = b; if (!b.mesh) build(b); else for (const t of b.it) take(t.o); }
     B.batches = nw; B.nodes = nodes; B.items = items.filter(t => t.b); B.um = [...new Set(B.items.map(t => t.m))];
-    B.sol = nodes.filter(n => !(n.t && n.t.b) && n.o.isMesh && (Array.isArray(n.o.material) ? n.o.material : [n.o.material]).some(m => m && m.isMeshStandardMaterial)).map(n => n.o);
+    B.sol = nodes.filter(n => !(n.t && n.t.b) && n.o.isMesh && (Array.isArray(n.o.material) ? n.o.material : [n.o.material]).some(m => m && m.isMeshStandardMaterial)).map(n => n.o); dpLepas();
   }
+  /* v279: benda lepas yang besar dan padat juga dapat kembaran kedalaman */
+  function dpLepas() { for (const d of B.dl || []) B.group.remove(d); B.dl = []; const T = V3.THREE; for (const o of B.sol || []) { const m = o.material, g = o.geometry; if (o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(m) || !m || m.transparent || !m.depthWrite || !m.depthTest || m.stencilWrite || m.polygonOffset || m.alphaTest > 0 || m.wireframe || m.skinning || o.renderOrder || !g || !g.attributes.position || g.attributes.position.count < 200 || (m.clippingPlanes && m.clippingPlanes.length) || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) continue;
+      const d = new T.Mesh(g, dalam(m.side)); d.matrixAutoUpdate = false; d.matrixWorld = o.matrixWorld; d.renderOrder = -999; d.raycast = () => {}; d.updateMatrixWorld = () => {}; d.userData = { b173: true, dp: true, src: o, m }; d.visible = false; B.group.add(d); B.dl.push(d); } }
   function eject(t) { if (!t || !t.b) return; t.v = false; t.b.ixd = true; t.x = true; give(t.o); }
   function check(now) {
     let re = false, late = false; const N = B.nodes;
@@ -15326,9 +15332,9 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
   const LT = { t: 0, list: [] };
   function lamps(now) { const T = V3.THREE; if (now - LT.t > 1000 || !LT.list.length) { LT.t = now; LT.list = []; V3.sc.traverse(o => { if (o.isPointLight || o.isSpotLight) LT.list.push(o); }); }
     const cam = V3.cam.position, L = lite173(), p = new T.Vector3(), on = { p: [], s: [] };
-    for (const o of LT.list) { if (!(o.intensity > 0.001)) { o.layers.set(1); continue; } o.userData.d173 = L ? p.setFromMatrixPosition(o.matrixWorld).distanceTo(cam) : 0; (o.isSpotLight ? on.s : on.p).push(o); }
+    for (const o of LT.list) { if (!(o.intensity > 0.001)) { o.layers.set(1); continue; } o.userData.d173 = L || hp173() ? p.setFromMatrixPosition(o.matrixWorld).distanceTo(cam) : 0; (o.isSpotLight ? on.s : on.p).push(o); }
     B.lampOn = on.p.length + on.s.length > 0;
-    for (const [k, n] of [['p', L ? 3 : 99], ['s', L ? 2 : 99]]) { if (on[k].length > n) on[k].sort((a, b) => a.userData.d173 - b.userData.d173); on[k].forEach((o, i) => o.layers.set(i < n ? 0 : 1)); } }
+    for (const [k, n] of [['p', L ? 3 : hp173() ? 4 : 99], ['s', L ? 2 : hp173() ? 3 : 99]]) { if (on[k].length > n) on[k].sort((a, b) => a.userData.d173 - b.userData.d173); on[k].forEach((o, i) => o.layers.set(i < n ? 0 : 1)); } }
   /* benda yang di layar < ambang piksel dilewati */
   /* v199: saat berjalan, benda yang pasti tertutup tidak digambar. B.ud = orangnya di bawah main deck: laut, jejak air, lashing, dan benda lepas di atas deck
      (kecuali dekat tangga ke Deck 1, x < 12). B.er = di kamar mesin/ECR: kontainer juga tertutup sekat. Anoda selalu di bawah air. */
@@ -15339,12 +15345,13 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
     const _is = F.intersectsSprite; F.intersectsSprite = function (o) { if (B.px) { if (!(o.material.opacity > 0.004)) return false; if (B.jl && tutup(o)) return false; if (B.lt && (B.hm || (o.id & 1)) && V3.sky101 && o.parent === V3.sky101.cloud) return false; const e = o.matrixWorld.elements, h = Math.hypot(e[4], e[5], e[6]), d = Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z); if (o.material.sizeAttenuation && Math.max(h, Math.hypot(e[0], e[1], e[2])) * B.px < d * B.min) return false; } return _is.call(this, o); };
     const R = T.Raycaster.prototype, sync = r => { r.layers.enable(1); if (B.on && B.group) { B.live = true; V3.sc.updateMatrixWorld(); B.live = false; } };
     for (const k of ['intersectObject', 'intersectObjects']) { const f = R[k]; R[k] = function () { if (!(arguments[0] && arguments[0].isInstancedMesh)) sync(this); return f.apply(this, arguments); }; } }
+  { const P = window.THREE && window.THREE.Object3D.prototype, K = new WeakMap(); const pasang = P => { if (P.n276) return; P.n276 = 1; const _g = P.getObjectByName; P.getObjectByName = function (n) { let k = K.get(this); if (k) { const o = k[n]; if (o && o.name === n) for (let p = o; p; p = p.parent) if (p === this) return o; } const r = _g.call(this, n); if (r) { if (!k) K.set(this, k = Object.create(null)); k[n] = r; } return r; }; }; if (P) pasang(P); else { const _i = initV3; initV3 = function () { if (window.THREE) pasang(window.THREE.Object3D.prototype); return _i.apply(this, arguments); }; } }
   B.cull = cullPatch;
   /* v176: mode Ringan siang hari memakai bahan sederhana (Lambert: cahaya dihitung per titik sudut, bukan per piksel) dan laut dengan rumus pendek.
      Bahan asli dipasang kembali begitu bingkai selesai digambar, jadi kode lain tidak terpengaruh. Malam dengan lampu menyala tetap memakai bahan asli. */
   const TW = new WeakMap(), SW = [];
   function twin(m) { if (!m || !m.isMeshStandardMaterial || m.flatShading || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || m.normalMap || m.bumpMap || m.envMap || m.alphaMap || m.aoMap || m.lightMap || m.displacementMap || (m.clippingPlanes && m.clippingPlanes.length)) return m;
-    let w = TW.get(m); if (w && sameM(m, w.s)) return w.t; const t = w ? w.t : new V3.THREE.MeshLambertMaterial(), k = 1 - 0.7 * (m.metalness || 0);
+    let w = TW.get(m); if (w && ((B.bk + m.id & 7) || sameM(m, w.s))) return w.t; const t = w ? w.t : new V3.THREE.MeshLambertMaterial(), k = 1 - 0.7 * (m.metalness || 0);
     for (const q of ['map', 'skinning', 'emissiveMap', 'emissiveIntensity', 'opacity', 'transparent', 'side', 'depthWrite', 'depthTest', 'depthFunc', 'alphaTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'vertexColors', 'blending', 'fog', 'visible', 'colorWrite', 'wireframe', 'stencilWrite', 'stencilWriteMask', 'stencilFunc', 'stencilRef', 'stencilFuncMask', 'stencilFail', 'stencilZFail', 'stencilZPass']) if (m[q] !== undefined) t[q] = m[q];
     t.color.copy(m.color).multiplyScalar(k); t.emissive.copy(m.emissive); if (w) t.needsUpdate = true; TW.set(m, { t, s: snapM(m) }); return t; }
   function seaLite() { const w = V3.wat, m = w && w.material, U = m && m.userData.u; if (!U || !m.userData.v135) return null; if (B.sea && B.sea.userData.src === m) return B.sea;
@@ -15365,20 +15372,28 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
  float al=clamp(mix(uOp,0.97,fr)+fo*0.85,0.0,1.0);float hz=smoothstep(350.0,1700.0,dist);e=mix(e,uSkyH*0.9*uDay,hz);d*=1.0-hz;al=mix(al,1.0,hz);
  gl_FragColor=vec4(d*uLs+e,al); }` });
     t.userData.src = m; t.userData.u = U; t.userData.v135 = true; return B.sea = t; }
-  function swapIn() { SW.length = 0; const lt = lite173(), sun = lt && !B.lampOn; B.lam = sun;
+  B.bk = 0; function swapIn() { SW.length = 0; B.bk++; const lt = lite173(), sun = lt; B.lam = sun;
     for (const b of B.batches.values()) if (b.own) { if (!b.mt0) b.mt0 = b.mesh.material; b.mesh.material = sun ? twin(b.mt0) : b.mt0; }
     if (!lt) return; const put = (o, m) => { if (m !== o.material) { SW.push(o, o.material); o.material = m; } };
     if (sun) for (const o of B.sol || []) { const m = o.material; if (Array.isArray(m)) { let a = o.userData.l176; if (!a || a.src !== m) { a = o.userData.l176 = m.slice(); a.src = m; } for (let i = 0; i < m.length; i++) a[i] = twin(m[i]); put(o, a); } else put(o, twin(m)); }
     if (!V135.under && !S135.dive) { const t = seaLite(); if (t) { const m = V3.wat.material; for (const q of ['stencilWrite', 'stencilWriteMask', 'stencilFunc', 'stencilRef', 'stencilFuncMask', 'stencilFail', 'stencilZFail', 'stencilZPass', 'visible']) t[q] = m[q]; let L = 0; for (const o of V3.sc.children) if (o.isHemisphereLight) L += o.intensity * 0.95; else if (o.isDirectionalLight) L += o.intensity * 0.75; else if (o.isAmbientLight) L += o.intensity; t.uniforms.uLs.value = L; put(V3.wat, t); if (V135.far && V135.far.material === m) put(V135.far, t); } } }
   function swapOut() { for (let i = 0; i < SW.length; i += 2) SW[i].material = SW[i + 1]; SW.length = 0; }
+  /* v279: hitungan letak benda tiap bingkai. Cabang yang disembunyikan dilewati (dihitung ulang begitu tampak lagi), dan benda yang tidak bergerak tidak disusun ulang. */
+  let UM = null; function maju(o, f) { if (!o.visible) { o._u276 = 1; return; } if (o._u276) { o._u276 = 0; f = true; }
+    if (o.updateMatrixWorld !== UM) { o.updateMatrixWorld(f); return; }
+    if (o.matrixAutoUpdate) { let a = o._t276; if (o._p276 !== o.parent) { o._p276 = o.parent; f = true; } if (!a) { a = o._t276 = trs(o, new Float64Array(10)); o.updateMatrix(); } else if (moved(o, a)) { trs(o, a); o.updateMatrix(); } }
+    if (o.matrixWorldNeedsUpdate || f) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; f = true; }
+    const c = o.children; for (let i = 0; i < c.length; i++) maju(c[i], f); }
   function pre(cam) {
     const now = performance.now(), T = V3.THREE; if (!B.group) { B.group = new T.Group(); B.group.name = 'B173'; V3.sc.add(B.group); cullPatch(); B.cp = new T.Vector3(); }
     if (B.group.parent !== V3.sc) V3.sc.add(B.group);
     if (typeof LR183 !== 'undefined' && B.lw !== LR183.walk) { B.lw = LR183.walk; B.nodes = []; }
-    if (!B.nodes.length) { B.t0 = now; scan(now); } else if (!(lite173() && typeof W174 !== 'undefined' && W174.on) || (B.nc = (B.nc || 0) + 1) % 3 === 0) check(now); /* v199: saat berjalan cukup tiap 3 bingkai */
-    V3.sc.updateMatrixWorld(); if (!cam.parent) cam.updateMatrixWorld();
+    if (!B.nodes.length) { B.t0 = now; scan(now); } else if (!((lite173() || hp173()) && typeof W174 !== 'undefined' && W174.on) || (B.nc = (B.nc || 0) + 1) % 3 === 0) check(now); /* v199: saat berjalan cukup tiap 3 bingkai */
+    if (!UM) UM = V3.THREE.Object3D.prototype.updateMatrixWorld; if (B.umOff) V3.sc.updateMatrixWorld(); else maju(V3.sc, false); if (!cam.parent) cam.updateMatrixWorld();
     lamps(now);
-    for (const b of B.batches.values()) { if (b.ixd) index(b); const o = b.mesh; let v = b.n > 0; for (let r = b.root; v && r; r = r.parent) if (!r.visible) v = false; o.visible = v; if (v) { o.matrixWorld.multiplyMatrices(b.root.matrixWorld, b.off); } }
+    const dpOn = B.dpOff || lite173() ? false : typeof W174 !== 'undefined' && W174.on && (typeof TEMU !== 'undefined' && !!TEMU.d || !!(W174.p && W174.p.y < HULL.D - 0.5));
+    for (const b of B.batches.values()) { if (b.ixd) index(b); const o = b.mesh; let v = b.n > 0; for (let r = b.root; v && r; r = r.parent) if (!r.visible) v = false; o.visible = v; if (b.dp) b.dp.visible = v && dpOn; if (v) { o.matrixWorld.multiplyMatrices(b.root.matrixWorld, b.off); } }
+    for (const d of B.dl || []) { const o = d.userData.src; let v = dpOn && o.material === d.userData.m && o.layers.mask === 1; for (let p = o; v && p; p = p.parent) if (!p.visible) v = false; if (v) d.geometry = o.geometry; d.visible = v; }
     B.cp.setFromMatrixPosition(cam.matrixWorld); B.px = cam.isPerspectiveCamera ? V3.r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)) : 0; B.lt = lite173(); B.hm = hemat173(); B.min = B.hm ? 1.8 : B.lt ? 0.9 : 0.45;
     B.jl = typeof W174 !== 'undefined' && W174.on; B.ud = B.jl && W174.p && W174.p.y < HULL.D - 0.5; if (B.ud) { B.er0 = W174.p.x < 12; B.er = !B.er0 && W174.p.x < 24; B.yd = B.cp.y + (HULL.D - W174.p.y); } if (B.jl && B.lt) B.min *= 1.6;
   }
@@ -15394,11 +15409,11 @@ void main(){ vec2 sp=vP+vec2(uU*uT,0.);vec3 V=cameraPosition-vWp;float dist=leng
   function sea173() { const w = V3.wat; if (!w || !w.geometry.parameters) return; const L = lite173(), H = hemat173(), sx = H ? 90 : L ? 150 : 300; if (w.geometry.parameters.widthSegments === sx || w.geometry.parameters.width !== 900) return; w.geometry.dispose(); w.geometry = new V3.THREE.PlaneGeometry(900, 520, sx, H ? 52 : L ? 86 : 174); }
   function tex173() { if (!lite173()) return; const seen = B.tx || (B.tx = new WeakSet()); V3.sc.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'emissiveMap']) { const t = m[k], i = t && t.image; if (!t || seen.has(t) || !i || !i.width || !(i instanceof HTMLCanvasElement || i instanceof HTMLImageElement)) continue; if (i instanceof HTMLImageElement && !i.complete) continue; seen.add(t);
       const f = Math.min(1, 1024 / Math.max(i.width, i.height), Math.sqrt(300000 / (i.width * i.height))); if (f >= 0.9 || t.isVideoTexture || t.isDataTexture) continue; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.width * f)); c.height = Math.max(1, Math.round(i.height * f)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; B.stat.tx = (B.stat.tx || 0) + 1; } }); }
-  B.quality = () => { if (!V3.inited) return; try { sea173(); } catch (e) { console.warn('v173 laut', e); } B.setPR(lite173() ? Math.min(prMx(), dprMax()) : dprMax()); touch173(); };
+  B.quality = () => { if (!V3.inited) return; try { sea173(); } catch (e) { console.warn('v173 laut', e); } B.setPR(lite173() ? Math.min(prMx(), dprMax()) : hp173() ? Math.min(1.4, dprMax()) : dprMax()); touch173(); };
   /* penyesuai kecepatan: hanya mode Ringan */
   let ft = 0, fn = 0, last = 0, fps = 0, good = 0;
   B.tick = now => { const d = now - last; last = now; if (d > 250 || d <= 0) { ft = fn = 0; return; } ft += d; fn++; if (ft < 1500) return; const a = ft / fn; fps = 1000 / a; ft = fn = 0; const i = document.getElementById('nf173'); if (i && !document.hidden) i.textContent = info173(fps); if (jalan()) { const q = document.getElementById('fps174'); if (q) q.textContent = `± ${Math.round(fps)} gambar/detik · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}${B.turun ? ' (turun otomatis)' : ''}`; }
-    if (!lite173() && S173.q === 'tajam' && hp173() && !(typeof RC121 !== 'undefined' && RC121)) { if (fps >= 20) { B.tl = 0; return; } if (B.pr > 1.01) { B.setPR(Math.max(1, B.pr - 0.5)); return; } if ((B.tl = (B.tl || 0) + 1) >= 2) { B.turun = true; B.tl = 0; B.cap = 0; B.quality(); } return; }
+    if (!lite173() && S173.q === 'tajam' && hp173() && !(typeof RC121 !== 'undefined' && RC121)) { /* v279: resolusi mulai dari 1,4 lalu naik atau turun mengejar 30 gambar/detik */ if (fps >= 28) { B.tl = 0; const mx = Math.min(dprMax(), B.cap || 9); if (fps > 50 && B.pr < mx - 0.01) { if (++good > 2) { good = 0; B.setPR(Math.min(mx, B.pr + 0.2)); } } else good = 0; return; } good = 0; if (B.pr > 0.91) { B.cap = Math.max(0.9, B.pr - 0.05); B.setPR(Math.max(0.9, B.pr * Math.max(0.65, Math.sqrt(fps / 32)))); return; } if (fps >= 20) return; if ((B.tl = (B.tl || 0) + 1) >= 2) { B.turun = true; B.tl = 0; B.cap = 0; B.quality(); } return; }
     if (!lite173() || (typeof RC121 !== 'undefined' && RC121)) return; const mx = Math.min(prMx(), dprMax()), mn = Math.min(hemat173() ? 0.6 : 0.75, mx); if ((S173.q === 'auto' || B.turun) && !B.slow && fps < (jalan() ? 27 : 22) && (B.pr <= mn + 0.01 || (jalan() && fps < 18))) { if (++B.sl > (jalan() ? 1 : 2)) { B.slow = true; B.cap = 0; B.quality(); return; } } else B.sl = 0; if (fps < 40 && B.pr > mn) { good = 0; B.cap = B.pr - 0.2; B.setPR(Math.max(mn, B.pr - (fps < 25 ? 0.35 : 0.2))); } else if (fps > 50 && B.pr < Math.min(mx, B.cap || mx)) { if (++good > 3) { good = 0; B.setPR(Math.min(mx, B.pr + 0.15)); } } else good = 0; };
   const info173 = f => `Kecepatan ± ${Math.round(f)} gambar/detik · ${V3.r.info.render.calls} perintah gambar · mutu ${hemat173() ? 'Hemat' : lite173() ? 'Ringan' : 'Tajam'}${B.turun ? ' (turun otomatis)' : ''}`;
 
@@ -21606,7 +21621,12 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
    rAO=1.0-0.42*exp(-pow((vK.y-1.535)/0.035,2.0))*(1.0-0.5*kain)-0.35*exp(-pow((vK.y-0.86)/0.07,2.0))*exp(-pow(vK.z/0.05,2.0))-0.3*exp(-pow((ax-0.155)/0.02,2.0))*smoothstep(1.0,1.1,vK.y)*smoothstep(1.4,1.3,vK.y)-0.25*smoothstep(0.12,0.0,vK.y);
    rSpec=1.0-0.45*kain-0.2*kulit;rPita=pita; }
  #else
-  float rw=uQr.w; vec2 rU=rUV(rNw);vec4 n1=texture2D(uNz,rU*0.071),n2=texture2D(uNz,rU*0.77+n1.rg*0.06);float dat=smoothstep(0.7,0.95,abs(rNw.y));
+  float rw=uQr.w; vec2 rU=rUV(rNw);vec4 n1=vec4(0.5),n2=vec4(0.5);bool luar=uQr.w>0.0||uQs.y>0.0;/* v279 */
+  #ifdef BHN
+   luar=true;
+  #endif
+  if(luar){n1=texture2D(uNz,rU*0.071);n2=texture2D(uNz,rU*0.77+n1.rg*0.06);}
+  float dat=smoothstep(0.7,0.95,abs(rNw.y));
   #ifdef USE_MAP
    rw*=0.45;
   #endif
@@ -21614,7 +21634,7 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
    /* v269: struktur hijau di luar ruangan: lapisan cat tebal bergelombang (foto lorong geladak) */
    float hj=(1.0-uQs.x)*uQr.w*smoothstep(1.30,1.55,diffuseColor.g/max(0.01,max(diffuseColor.r,diffuseColor.b*0.93)))*step(diffuseColor.g,0.62);vec4 n3=vec4(0.5);if(hj>0.01)n3=texture2D(uNz,rU*1.9+n1.gb*0.05);
    float h=(n2.r*0.0016+n2.b*0.0004+gores*-0.0010+hj*(n3.r*0.0050+n3.g*0.0016))*dk;
-   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h))*uQs.y;if(uQs.y>0.0&&abs(dt)>1e-12)/* v259: tanpa ini lantai kabin jadi hitam */normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));rNw=inverseTransformDirection(normal,viewMatrix);
+   if(uQs.y>0.0){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h))*uQs.y;if(abs(dt)>1e-12)/* v259: tanpa ini lantai kabin jadi hitam */normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));rNw=inverseTransformDirection(normal,viewMatrix);}
   float lum=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
   /* v263: sambungan panel dinding: garis tegak tiap 1 m di semua dinding ruangan (dikenali dari warna dindingnya) */
   if(uQs.x>0.5&&abs(rNw.y)<0.35){float k=9.0;k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9255,0.8353,0.6510)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.8667,0.8000,0.6510)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9451,0.8627,0.6902)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9333,0.8510,0.6745)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9176,0.8431,0.6863)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9294,0.9294,0.9098)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.8157,0.7961,0.7333)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.9020,0.8471,0.6824)),vec3(1.0)));k=min(k,dot(abs(diffuseColor.rgb-vec3(0.8471,0.8275,0.7529)),vec3(1.0)));if(k<0.012){float u=abs(rNw.x)>abs(rNw.z)?vR.z:vR.x,fw=max(fwidth(u),0.0005),d=abs(fract(u)-0.5),w=max(0.004,fw*0.6),g=smoothstep(w+fw*0.6,w-fw*0.6,d)*mix(0.42,0.2,smoothstep(4.0,14.0,rJ)),t=smoothstep(w+0.004+fw,w,d-0.004)*(1.0-smoothstep(3.0,8.0,rJ));diffuseColor.rgb*=1.0+0.05*t;diffuseColor.rgb*=1.0-g;}}
@@ -21693,6 +21713,17 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
  #if NUM_DIR_LIGHTS > 0
   float nl=max(0.0,dot(lN,directionalLights[0].direction));vec3 sn=directionalLights[0].color*uQr.x*nl;if(nl>0.0)sn*=RSH(getShadowMask());lE+=sn;float sp=max(0.0,dot(lN,normalize(lV+directionalLights[0].direction)));sp*=sp;sp*=sp;sp*=sp;sp*=sp;lS+=sn*0.12*sp*sp;
  #endif
+ /* v279: lampu ruangan & lampu dek untuk bahan sederhana */
+ #if NUM_POINT_LIGHTS > 0
+  #pragma unroll_loop_start
+  for(int i=0;i<NUM_POINT_LIGHTS;i++){{vec3 q=pointLights[i].position+vVl;float qd=length(q);q/=max(qd,0.001);lE+=pointLights[i].color*max(0.0,dot(lN,q))*punctualLightIntensityToIrradianceFactor(qd,pointLights[i].distance,pointLights[i].decay);}}
+  #pragma unroll_loop_end
+ #endif
+ #if NUM_SPOT_LIGHTS > 0
+  #pragma unroll_loop_start
+  for(int i=0;i<NUM_SPOT_LIGHTS;i++){{vec3 q=spotLights[i].position+vVl;float qd=length(q);q/=max(qd,0.001);float ac=dot(q,spotLights[i].direction);if(ac>spotLights[i].coneCos)lE+=spotLights[i].color*max(0.0,dot(lN,q))*smoothstep(spotLights[i].coneCos,spotLights[i].penumbraCos,ac)*punctualLightIntensityToIrradianceFactor(qd,spotLights[i].distance,spotLights[i].decay);}}
+  #pragma unroll_loop_end
+ #endif
  float nv=clamp(dot(lN,lV),0.0,1.0),fk=(1.0-nv)*(1.0-nv);lS+=mix(uEG,uEH,0.5+0.35*lW.y)*(0.03+0.08*fk*fk)*uQs.w;
  { vec3 c=(diffuseColor.rgb*lE*(1.0-lw*0.2*(1.0-n2.r))+lS+totalEmissiveRadiance)*toneMappingExposure*0.98;gl_FragColor=vec4(sqrt(clamp(c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14),0.0,1.0)),diffuseColor.a); }
 #else
@@ -21724,13 +21755,13 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
   function tandai(now) { const L = lite173(), B = B173; if (B.on && B.batches.size) { for (const b of B.batches.values()) if (b.mesh && b.mesh.userData.r244 === undefined) { const o = b.mesh; o.userData.r244 = 1; o.receiveShadow = true; o.castShadow = o.isMesh && lempar(o); }
       if (Q.sol !== B.sol) { Q.sol = B.sol; for (const o of B.sol || []) { if (o === V3.wat || o === V135.far) continue; o.receiveShadow = true; o.castShadow = (!o.isSkinnedMesh || !L) && lempar(o); } } }
     else if (now - (Q.ta || 0) > 2000) { Q.ta = now; V3.sc.traverse(o => { if (o.isMesh && o !== V3.wat && o !== V135.far) { o.receiveShadow = true; o.castShadow = lempar(o); } }); } }
-  function matahari(cam, now) { const T = V3.THREE, dl = Q.dl, B = B173, L = lite173(); if (!Q.v) Q.v = { d: new T.Vector3(), f: new T.Vector3(), a: new T.Vector3(), i: new T.Matrix4(), M0: new T.Matrix4(), S0: new T.Matrix4(), F: new T.Vector3(1e9, 0, 0), D: new T.Vector3() }; const v = Q.v, S = V3.inner.matrixWorld, r = V3.r;
+  function matahari(cam, now) { const T = V3.THREE, dl = Q.dl, B = B173, L = lite173(), hp = hp173(); if (!Q.v) Q.v = { d: new T.Vector3(), f: new T.Vector3(), a: new T.Vector3(), i: new T.Matrix4(), M0: new T.Matrix4(), S0: new T.Matrix4(), F: new T.Vector3(1e9, 0, 0), D: new T.Vector3() }; const v = Q.v, S = V3.inner.matrixWorld, r = V3.r;
     Q.arah(v.d); const mau = !hemat173() && Q.on && !Q.dalam() && !V135.under && phase101(jamCahaya247()) !== 'malam' && r.capabilities.maxTextures > 8; /* di dalam ruangan peta lama dibiarkan, kekuatannya 0 */
     const hidup = !hemat173() && Q.on; if (dl.castShadow !== hidup) { dl.castShadow = hidup; Q.ts = -1e9; } Q.bay = mau;
     const jl = B.jl || cam.position.distanceTo(v.a.set(Math.max(-62, Math.min(62, cam.position.x)), Math.max(0, Math.min(25, cam.position.y)), Math.max(-10, Math.min(10, cam.position.z)))) < 34, R = jl ? (L ? 20 : 28) : 78;
     if (jl) { cam.getWorldDirection(v.a); v.f.setFromMatrixPosition(cam.matrixWorld).addScaledVector(v.a, R * 0.55); } else v.f.set(0, 8, 0).applyMatrix4(v.i.copy(V3.outer.matrixWorld));
     const tn = (now - Q.ts), geser = v.f.distanceTo(v.F) > (jl ? R * 0.22 : 1) || R !== Q.R || v.D.distanceTo(v.d) > 0.002; let sig = B.stat.scan || 0; for (const b of B.batches.values()) sig += b.n || 0; sig += V3.inst ? V3.inst.count * 7 : 0;
-    const perlu = mau && (geser && tn > (L ? 350 : 60) || sig !== Q.sig && tn > (L ? 400 : 60) || tn > (L ? 6000 : jl ? 90 : 900)) || Q.ts < 0 && mau;
+    const perlu = mau && (geser && tn > (L ? 350 : hp ? 200 : 60) || sig !== Q.sig && tn > (L ? 400 : hp ? 300 : 60) || tn > (L ? 6000 : jl ? hp ? 300 : 90 : 900)) || Q.ts < 0 && mau;
     if (perlu) { Q.ts = now; Q.sig = sig; Q.R = R; v.F.copy(v.f); v.D.copy(v.d); const c = dl.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 420; c.updateProjectionMatrix(); dl.shadow.bias = jl ? -0.00012 : -0.0003; dl.shadow.normalBias = jl ? 0.03 : 0.09; r.shadowMap.needsUpdate = true; }
     dl.target.position.copy(v.F.x > 1e8 ? v.f : v.F); dl.position.copy(dl.target.position).addScaledVector(v.d, 200); dl.updateMatrixWorld(true); dl.target.updateMatrixWorld(true);
     if (!perlu && Q.ada) dl.shadow.matrix.copy(v.M0).multiply(v.S0).multiply(v.i.copy(S).invert()); /* kapal bergoyang: peta lama ikut kapal */
@@ -21772,7 +21803,7 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
       for (const x of L) for (const e of [-1, 1]) { const a = v.set(x, h / 2, e * (d / 2 - 0.07)).applyMatrix4(o.matrixWorld).applyMatrix4(I).toArray(); k.l([a[0], a[1], a[2]], [a[0], a[1] + 0.012, a[2]], 0.085, 0x3a4045, s8); k.l([a[0], a[1] + 0.01, a[2]], [a[0], a[1] + 0.045, a[2]], 0.05, 0x6b7378, s6); n++; } });
     if (n) { const b = k.mesh(); b.name = 'baut244'; b.userData.lay = 'rail'; b.userData.lewat203 = true; V3.inner.add(b); } }
   function siap() { if (Q.r || !Q.ok || !V3.inited) return; const T = V3.THREE, r = Q.r = V3.r, R0 = Q.R0polos = r.render; r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.shadowMap.type = lite173() ? T.BasicShadowMap : T.PCFSoftShadowMap;
-    V3.sc.traverse(o => { if (o.isDirectionalLight) Q.dl = o; if (o.isHemisphereLight) Q.hemi = o; }); const n = lite173() ? 2048 : Math.min(4096, r.capabilities.maxTextureSize); Q.dl.shadow.mapSize.set(n, n);
+    V3.sc.traverse(o => { if (o.isDirectionalLight) Q.dl = o; if (o.isHemisphereLight) Q.hemi = o; }); const n = lite173() || hp173() ? 2048 : Math.min(4096, r.capabilities.maxTextureSize); Q.dl.shadow.mapSize.set(n, n);
     { const s0 = r.shadowMap.render; r.shadowMap.render = function () { const p = B173.px; B173.px = 0; try { return s0.apply(this, arguments); } finally { B173.px = p; } }; }
     try { lilit(T); } catch (e) { console.warn('v244 tali', e); }
     r.render = function (sc, cam) { if (sc !== V3.sc) return R0.call(r, sc, cam); let p = false; const now = performance.now(); try { for (const w of [V3.wat, V135.far]) { const m = w && w.material; if (m && m.toneMapped && m.isMeshStandardMaterial) { m.toneMapped = false; m.needsUpdate = true; } } tandai(now); p = matahari(cam, now); cahaya(); Q.U.uShip.value.copy(V3.inner.matrixWorld).invert(); telapak(); } catch (e) { if (!Q.g1) { Q.g1 = 1; console.warn('v244 cahaya', e); } }
