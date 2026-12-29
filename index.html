@@ -11954,7 +11954,7 @@ function ang118() {
   for (const c of V3.cr) {
     if (!c.a118) { c.a118 = new THREE.Group(); c.a118.userData.lay = 'crane'; V3.inner.add(c.a118); }
     const G = c.a118; while (G.children.length) { const o = G.children.pop(); o.geometry && o.geometry.dispose(); }
-    G.position.set(c.cx, y, 0); G.visible = !!S118.ang;
+    G.position.set(c.cx, y, 0); G.visible = !!S118.ang && !(typeof W174 !== 'undefined' && W174.on);
     if (c.lb) c.lb.visible = !!S118.ang;
     if (!S118.ang) continue;
     const az = bmAzE(c.i), col = c.i ? 0xF59E0B : 0x38BDF8, R0 = 6.2, pk = bmPk(), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
@@ -15263,6 +15263,7 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
   function give(o) { o.layers.set(0); o._u276 = 1; if (o.updateMatrixWorld === noUpd) delete o.updateMatrixWorld; }
 
   const DM = {}, dalam = s => DM[s] || (DM[s] = new V3.THREE.MeshBasicMaterial({ colorWrite: false, side: s, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  function kosong() { this.array = new this.array.constructor(0); }
   function build(b) { /* menyusun satu gabungan dari benda-benda b.it (koordinat terhadap akar b.root) */
     const T = V3.THREE, line = b.line, m0 = b.it[0].m, live = b.k.startsWith('live:') || b.k.indexOf('live:') >= 0; let nv = 0, ni = 0;
     for (const t of b.it) { const g = t.g, c = g.attributes.position.count; nv += c; t.n = line ? (t.o.isLineSegments ? (g.index ? g.index.count : c) : ((g.index ? g.index.count : c) - 1) * 2) : (g.index ? g.index.count : c); ni += t.n; }
@@ -15279,7 +15280,7 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
       t.ix = s; v += c; }
     const cx = lo.map((a, i) => (a + hi[i]) / 2); for (let i = 0; i < nv; i++) { P[i * 3] -= cx[0]; P[i * 3 + 1] -= cx[1]; P[i * 3 + 2] -= cx[2]; }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); if (N) G.setAttribute('normal', new T.BufferAttribute(N, 3)); if (U) G.setAttribute('uv', new T.BufferAttribute(U, 2)); if (C) G.setAttribute('color', new T.BufferAttribute(C, 3));
-    G.setIndex(new T.BufferAttribute(new Uint32Array(ni), 1)); G.computeBoundingSphere();
+    G.setIndex(new T.BufferAttribute(new Uint32Array(ni), 1)); G.computeBoundingSphere(); for (const k in G.attributes) G.attributes[k].onUpload(kosong); /* v285: sesudah dikirim ke GPU, salinan di RAM dilepas; titik aslinya tetap ada di benda sumber */
     let mt = m0; if (!live) { mt = m0.clone(); mt.vertexColors = true; mt.color.setRGB(1, 1, 1); }
     const o = line ? new T.LineSegments(G, mt) : new T.Mesh(G, mt); o.matrixAutoUpdate = false; o.renderOrder = b.ro; o.raycast = () => {}; o.updateMatrixWorld = () => {}; o.userData.b173 = true; o.userData.atas = /^\d+z-?\d+A#/.test(b.k); b.off = new T.Matrix4().makeTranslation(cx[0], cx[1], cx[2]); b.mesh = o; b.own = !live; B.group.add(o); b.ixd = true;
     /* v279: kembaran kedalaman, digambar lebih dulu tanpa warna saat di dalam ruangan. Titik yang tertutup benda lain tidak lagi dihitung cahayanya. */
@@ -15338,7 +15339,8 @@ const lite173 = () => S173.q === 'hemat' || S173.q === 'ringan' || ((S173.q === 
   /* benda yang di layar < ambang piksel dilewati */
   /* v199: saat berjalan, benda yang pasti tertutup tidak digambar. B.ud = orangnya di bawah main deck: laut, jejak air, lashing, dan benda lepas di atas deck
      (kecuali dekat tangga ke Deck 1, x < 12). B.er = di kamar mesin/ECR: kontainer juga tertutup sekat. Anoda selalu di bawah air. */
-  function tutup(o) { const p = o.parent, k = p ? p.userData.lay || p.name : ''; if (k === 'anode' || k === 'dline') return true; if (!B.ud) return false; if (o === V3.wat || o === V135.far || k === 'v135' || k === 'lashing') return true;
+  function teknis(o, k) { let j = o.userData.jr285; if (j === undefined) { const pp = o.parent && o.parent.parent, kp = pp ? pp.userData.lay || pp.name : ''; j = o.userData.jr285 = o.userData.txt !== undefined || k === 'crane' && o.material.map && o.material.map.image && o.material.map.image.width > 128 ? -1 : k === 'lbl191' || kp === 'hold122' ? 9 : 0; } if (!j) return false; if (j < 0) return true; const e = o.matrixWorld.elements; return Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z) > j; }
+  function tutup(o) { const p = o.parent, k = p ? p.userData.lay || p.name : ''; if (k === 'anode' || k === 'dline' || k === 'draft') return true; /* v285: papan keterangan teknis (nama crane, tangki, got) hanya digambar dari dekat */ if (o.isSprite && teknis(o, k)) return true; if (!B.ud) { /* v285: tulisan di dalam palka tidak tampak dari atas dek, kecuali palkanya dekat */ if (B.cp && o.isMesh && !o.userData.b173 && o.material.transparent && o.material.map && o.geometry.attributes.position && o.geometry.attributes.position.count < 9) { let h = o.userData.hd285; if (h === undefined) { h = 0; for (let q = p; q; q = q.parent) if (q.name === 'hold122') h = 1; o.userData.hd285 = h; } if (h) { const e = o.matrixWorld.elements; return Math.hypot(e[12] - B.cp.x, e[13] - B.cp.y, e[14] - B.cp.z) > 16; } } return false; } if (o === V3.wat || o === V135.far || k === 'v135' || k === 'lashing') return true;
     if (o.isInstancedMesh) return B.er && !k; if (B.er0) return false; if (o.userData.b173) return !!o.userData.atas; if ( o.isSkinnedMesh || !o.geometry.boundingSphere) return false; const g = o.geometry.boundingSphere, e = o.matrixWorld.elements, r = g.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])), y = e[1] * g.center.x + e[5] * g.center.y + e[9] * g.center.z + e[13]; return y - r > B.yd; }
   function cullPatch() { const T = V3.THREE, F = T.Frustum.prototype; if (F.__b173) return; F.__b173 = true; const s = new T.Sphere(), _io = F.intersectsObject;
     F.intersectsObject = function (o) { if (!B.px) return _io.call(this, o); if (B.jl && tutup(o)) return false; const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!o.isInstancedMesh && !o.isPoints) { const d = s.center.distanceTo(B.cp); const mt = o.material; if (d > s.radius && s.radius * B.px < d * (B.lt && !o.userData.b173 && mt && mt.transparent && mt.map ? 3.5 : B.min)) return false; } return this.intersectsSphere(s); };
@@ -21776,7 +21778,7 @@ vec3 rLin(vec3 c){return pow(max(c,vec3(0.0)),vec3(2.2));}
     const f0 = L.physical.fragmentShader, l0 = L.lambert.fragmentShader; if (!f0.includes('#include <lights_physical_fragment>') || !l0.includes('#include <lightmap_fragment>') || !C.lights_fragment_begin.includes('getShadow( directionalShadowMap')) return;
     const U = Q.U = { uNz: bagi(derau(T)), uShip: bagi(new T.Matrix4()), uQr: bagi(new T.Vector4(2.2, 0.8, 0, 0.8)), uQs: bagi(new T.Vector4(0, 1, 0, 1)), uEH: bagi(V3f(0.6, 0.75, 0.9)), uEZ: bagi(V3f(0.2, 0.4, 0.75)), uEG: bagi(V3f(0.06, 0.1, 0.12)), uEA: bagi(V3f(1, 1, 1)), uAoT: bagi((Q.rtA = new T.WebGLRenderTarget(512, 512, { minFilter: T.LinearFilter, magFilter: T.LinearFilter })).texture), uAoP: bagi(new T.Vector4(0, 0, 0.05, 0)), uAoK: bagi(new T.Vector2(0, 0)), uSd: bagi(new T.Vector3(0, 1, 0)) };
     const vp = '\nuniform mat4 uShip;uniform vec3 uSd;varying vec3 vR;\n#ifdef KRU\nattribute vec4 aK;varying vec4 vMk;varying vec3 vK;varying vec2 vU;\n#endif\n', vm = '\n{ vec4 rp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nrp=instanceMatrix*rp;\n#endif\nvR=(uShip*(modelMatrix*rp)).xyz; }\n#ifdef KRU\nvMk=aK;vK=position;vU=uv;\n#endif\n';
-    for (const k of ['physical', 'standard', 'lambert']) { const s = L[k]; if (!s) continue; for (const u in U) s.uniforms[u] = U[u]; if (s.vertexShader.includes('uShip')) continue; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + vp).replace('#include <project_vertex>', '#include <project_vertex>' + vm).replace('#include <shadowmap_vertex>', () => C.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * (dot(shadowWorldNormal,uSd)<0.0?-1.0:1.0) * directionalLightShadows[ i ].shadowNormalBias')); /* v282: pelat yang arah permukaannya terbalik dulu bergaris bila kena matahari */ }
+    for (const k of ['physical', 'standard', 'lambert']) { const s = L[k]; if (!s) continue; for (const u in U) s.uniforms[u] = U[u]; if (s.vertexShader.includes('uShip')) continue; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + vp).replace('#include <project_vertex>', '#include <project_vertex>' + vm).replace('#include <shadowmap_vertex>', () => C.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'shadowWorldNormal * (dot(shadowWorldNormal,uSd)<0.0?-1.0:1.0) * (1.0 + 2.0 * pow(1.0 - abs(dot(shadowWorldNormal,uSd)), 3.0)) * directionalLightShadows[ i ].shadowNormalBias')); /* v282: pelat yang arah permukaannya terbalik dulu bergaris bila kena matahari */ }
     const fk = '\n#ifdef KRU\nvarying vec4 vMk;varying vec3 vK;varying vec2 vU;uniform sampler2D uKl,uKn,uRb;uniform float uPt;uniform vec2 uKs,uMo;uniform vec3 uC2,uC3;\n#endif\n', lipat = '', ujung = s => s.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=rOut(gl_FragColor.rgb);');
     const phys = ujung(f0).replace('#include <common>', '#include <common>' + PARS + fk + lipat).replace('#include <lights_physical_fragment>', SURF + '#include <lights_physical_fragment>').replace('#include <aomap_fragment>', '#include <aomap_fragment>' + AKHIR);
     L.physical.fragmentShader = phys; if (L.standard) L.standard.fragmentShader = phys;
@@ -23791,4 +23793,43 @@ const MISI272 = { K: null };
 })();
 </script>
 <!-- /MISI272 -->
+<script>
+/* ====== v285 (Fase 1, poin 1): TOUR lebih ringan.
+   a. Garis draft & garis air (lapisan teknis) dilepas selama TOUR dan dikembalikan saat keluar. Garis tangki & potongan lambung sudah dimatikan W174.enter.
+   b. Awan (puluhan sprite) digambar sebagai satu benda.
+   c. Penyapu: geometri & tekstur yang tidak tampak > 12 detik dilepas dari memori GPU (dispose). Data aslinya tetap ada, jadi three.js mengirim ulang sendiri bila benda itu tampak lagi. ====== */
+const RAM285 = { on: true, buang: 0, stat: {} };
+(() => {
+  const Q = RAM285, W = W174;
+  /* ---------- a. lapisan teknis ---------- */
+  const TK = ['dl134', 'wl100'];
+  function teknis() { const on = W.on; for (const c of V3.cr || []) if (c.a118) c.a118.visible = !on && !!S118.ang; /* lingkaran putar crane */ for (const k of TK) { const o = V3[k]; if (!o) continue; if (on) { if (o.visible) o.visible = false; } else if (Q.tk) o.visible = (V3.lay || {})[o.userData.lay] !== false; } Q.tk = on; }
+  { const _l = lay3Apply; lay3Apply = function () { const r = _l.apply(this, arguments); if (W.on) teknis(); return r; }; }
+
+  /* ---------- b. awan ---------- */
+  let AW = null; function awan() { const K = V3.sky101, T = V3.THREE; if (!K || !K.cloud || !K.cloud.children.length) return; const S = K.cloud.children;
+    if (!AW) { const n = S.length, g = new T.InstancedBufferGeometry(), a = (k, s) => { const q = new T.InstancedBufferAttribute(new Float32Array(n * s), s); g.setAttribute(k, q); return q; }; g.setAttribute('position', new T.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const iP = a('iP', 3), iS = a('iS', 4), iC = a('iC', 3);
+      const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: S[0].material.map } }, vertexShader: 'attribute vec3 iP;attribute vec4 iS;attribute vec3 iC;varying vec2 u;varying vec4 c;void main(){u=position.xy+0.5;c=vec4(iC,iS.z);vec4 p=modelViewMatrix*vec4(iP,1.0);p.xy+=position.xy*iS.xy;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform sampler2D map;varying vec2 u;varying vec4 c;void main(){gl_FragColor=texture2D(map,u)*c;}' }); m.toneMapped = false;
+      const o = new T.Mesh(g, m); o.name = 'awan285'; o.frustumCulled = false; o.renderOrder = -1; o.raycast = () => {}; o.matrixAutoUpdate = false; o.onBeforeRender = (r, s, c) => { o.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, o.matrixWorld.copy(K.cloud.matrixWorld)); }; K.G.add(o); AW = { o, g, iP, iS, iC }; }
+    const L = lite173(), H = hemat173(); let n = 0; S.forEach((s, i) => { if (!s.visible || H || L && i & 1) return; const p = s.position, c = s.material.color; AW.iP.setXYZ(n, p.x, p.y, p.z); AW.iS.setXYZW(n, s.scale.x, s.scale.y, s.material.opacity, 0); AW.iC.setXYZ(n, c.r, c.g, c.b); n++; }); for (const q of [AW.iP, AW.iS, AW.iC]) q.needsUpdate = true; AW.g.instanceCount = n; AW.o.visible = n > 0; K.cloud.visible = false; }
+  let jd = 0; const nanti = () => { if (!jd) jd = setTimeout(() => { jd = 0; try { awan(); } catch (e) { if (AW) AW.o.visible = false; if (V3.sky101) V3.sky101.cloud.visible = true; console.warn('v285 awan', e); } }, 0); };
+  { const _s = sky101Sync; sky101Sync = function () { const r = _s.apply(this, arguments); nanti(); return r; }; const _q = B173.quality; B173.quality = function () { const r = _q.apply(this, arguments); nanti(); return r; }; }
+
+  /* ---------- c. penyapu memori GPU ---------- */
+  const terkirim = o => !!(o && o._listeners && o._listeners.dispose && o._listeners.dispose.length), umur = new WeakMap(), TUA = 3;
+  const tekstur = (m, f) => { for (const k in m) { const t = m[k]; if (t && t.isTexture) f(t); } if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k] && m.uniforms[k].value; if (t && t.isTexture) f(t); } };
+  Q.sapu = () => { if (!V3.inited || !B173.on) return 0; const aG = new Set(), aA = new Set(), aT = new Set(), xG = new Set(), xT = new Set(); let n = 0;
+    const walk = (o, v) => { const s = v && (o.visible || !!(o.parent && o.parent.isLOD)), g = o.geometry; if (g && o.parent !== B173.group) { const pakai = s && (o.layers.mask & 1); if (g.isBufferGeometry) (pakai ? aG : xG).add(g); /* tekstur benda yang digabung tetap dipakai gabungannya */ for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) tekstur(m, t => (s ? aT : xT).add(t)); } for (const c of o.children) walk(c, s); }; walk(V3.sc, true); if (V3.sc.background && V3.sc.background.isTexture) aT.add(V3.sc.background);
+    for (const g of aG) { for (const k in g.attributes) aA.add(g.attributes[k]); if (g.index) aA.add(g.index); }
+    const tua = o => { const u = (umur.get(o) || 0) + 1; umur.set(o, u); return u >= TUA; };
+    for (const g of aG) umur.delete(g); for (const t of aT) umur.delete(t);
+    for (const g of xG) { if (aG.has(g) || !terkirim(g)) continue; let b = false; for (const k in g.attributes) if (aA.has(g.attributes[k])) b = true; if (b || g.index && aA.has(g.index)) continue; if (tua(g)) { g.dispose(); umur.delete(g); n++; } }
+    for (const t of xT) { if (aT.has(t) || !terkirim(t) || !t.image) continue; if (tua(t)) { t.dispose(); umur.delete(t); n++; } }
+    Q.buang += n; Q.stat = { g: V3.r.info.memory.geometries, t: V3.r.info.memory.textures }; return n; };
+  setInterval(() => { if (!Q.on || document.hidden || !V3.inited) return; try { if (W.on !== !!Q.tk) teknis(); if (W.on) Q.sapu(); } catch (e) { Q.on = false; console.warn('v285 sapu', e); } }, 4000);
+  { const _e = W.enter, _x = W.exit; W.enter = function () { const r = _e.apply(this, arguments); if (W.on) teknis(); return r; }; W.exit = function () { const r = _x.apply(this, arguments); if (!W.on) teknis(); return r; }; }
+  /* layar HP yang kehilangan konteks gambar: gabungan disusun ulang dari benda aslinya */
+  { const _i = initV3; const pasang = () => { if (V3.inited && !Q.ps) { Q.ps = 1; V3.r.domElement.addEventListener('webglcontextrestored', () => { try { B173.reset(); } catch (e) {} }); nanti(); } }; initV3 = function () { const r = _i.apply(this, arguments); pasang(); return r; }; pasang(); }
+})();
+</script>
 </body></html>
