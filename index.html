@@ -643,7 +643,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 314, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 315, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -10997,6 +10997,58 @@ function ui108() {
   const _ua = uiApply; uiApply = function () { _ua.apply(this, arguments); try { const p = S.ui && S.ui.v3 && S.ui.v3.pl; if (p) PL108.s = p; ui108(); sync108(); } catch (e) {} }; }
 </script>
 <script>
+/* ====== v315 (Mas Eson, 11 foto berlabel): winch haluan & buritan, capstan, kopling gigi, rem jangkar, stopper, drum manual. Letak dari GA; ukuran perkiraan dari foto ====== */
+var WIN315 = { KR: 0xDADB9C, MR: 0x7A2A22, KN: 0xF2B90C, HT: 0x1A1C20, HJ: 0xA3CF84, HD: 0x86B268, BS: 0x23282B, MH: 0xC8202A,
+  c28(T) { return this._c || (this._c = new T.CylinderGeometry(0.5, 0.5, 1, 28)); },
+  /* pelat datar dari titik [a, y], tebal t, di bidang tegak lurus sumbu x (sx = 1) atau z */
+  pelat(T, k, P, t, pos, c, lub, ry) { const S = new T.Shape(P.map(p => new T.Vector2(p[0], p[1]))); if (lub) { const h = new T.Path(); h.absarc(lub[0], lub[1], lub[2], 0, Math.PI * 2, true); S.holes.push(h); } const g = new T.ExtrudeGeometry(S, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); k.x(g, pos, 1, 1, 1, c, ry); g.dispose(); },
+  busur(cx, cy, r, a0, a1, n) { const P = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return P; },
+  roda(T, k, p, r, c, tegak) { const g = new T.TorusGeometry(r, r * 0.11, 6, 22); if (!tegak) g.rotateX(Math.PI / 2); k.x(g, p, 1, 1, 1, c); g.dispose(); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, u = r * Math.cos(a), v = r * Math.sin(a); k.l(p, tegak ? [p[0] + u, p[1] + v, p[2]] : [p[0] + u, p[1], p[2] + v], r * 0.16, c); } },
+  /* setempat: poros = sumbu x di y 0,75; +x = gearbox & jangkar, -x = capstan */
+  winch(T, hal, sd) { const Q = this, k = mg20(T), C = this.c28(T), B = hal ? Q.KR : Q.HJ, TP = hal ? Q.MR : Q.HD, Y = 0.75, W = (a, b, d, c) => k.l([a, Y, 0], [b, Y, 0], d, c, C);
+    for (const z of [-0.36, 0.36]) k.b([0.24, 0.06, z], 2.5, 0.12, 0.13, Q.BS); for (const x of [-0.9, -0.2, 0.5, 1.35]) k.b([x, 0.05, 0], 0.1, 0.09, 0.72, Q.BS);
+    W(-0.52, 0.52, 0.42, B);
+    for (const e of [-1, 1]) { W(e * 0.5, e * 0.54, 1.34, TP); W(e * 0.497, e * 0.546, 1.22, B); for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.6; k.l([e * 0.49, Y + 0.5 * Math.cos(a), 0.5 * Math.sin(a)], [e * 0.549, Y + 0.5 * Math.cos(a), 0.5 * Math.sin(a)], 0.075, Q.HT); } }
+    if (!hal) { /* sekat tengah drum dengan celah tempat tali pindah (foto buritan kiri) */ const P = Q.busur(0, 0, 0.63, -0.35, Math.PI * 2 - 1.25, 26); P.push([0.2 * Math.cos(-1.25), 0.2 * Math.sin(-1.25)], [0.2 * Math.cos(-0.35), 0.2 * Math.sin(-0.35)]); Q.pelat(T, k, P, 0.03, [-0.16, Y, 0], B, null, Math.PI / 2); }
+    /* dudukan ujung berkaki A di kedua sisi drum */
+    for (const x of [-0.62, 0.62]) { Q.pelat(T, k, [[-0.4, 0.16], [0.4, 0.16], [0.13, 0.9], [-0.13, 0.9]], 0.04, [x, 0, 0], B, null, Math.PI / 2); for (const e of [-1, 1]) k.l([x, 0.17, e * 0.41], [x, 0.88, e * 0.13], 0.075, TP); k.b([x, 0.14, 0], 0.2, 0.06, 0.96, TP); W(x - 0.05, x + 0.05, 0.28, TP); }
+    /* capstan: gulungan hitam di ujung poros, bagian dalam berongga dengan rusuk kuning */
+    { const g = new T.LatheGeometry([[0.1, 0], [0.3, 0], [0.315, 0.035], [0.27, 0.07], [0.205, 0.17], [0.19, 0.26], [0.205, 0.34], [0.265, 0.44], [0.31, 0.475], [0.305, 0.51], [0.25, 0.51], [0.17, 0.36], [0.02, 0.35]].map(p => new T.Vector2(p[0], p[1])), 28); g.rotateZ(Math.PI / 2); k.x(g, [-0.68, Y, 0], 1, 1, 1, hal ? Q.HT : 0x24222A); g.dispose(); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; k.l([-1.05, Y + 0.17 * Math.cos(a), 0.17 * Math.sin(a)], [-1.16, Y + 0.23 * Math.cos(a), 0.23 * Math.sin(a)], 0.05, Q.KN); } }
+    /* gearbox bulat, kopling hitam ke drum, motor hidrolik mendatar di atasnya */
+    const K = hal ? Q.KN : Q.HJ, KD = hal ? 0xD9A108 : Q.HD; W(0.64, 0.8, 0.3, Q.HT); W(0.67, 0.72, 0.38, Q.HT); W(0.8, 1.18, 0.94, K); W(0.77, 0.81, 0.86, KD); W(1.17, 1.21, 0.8, KD);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.l([0.76, Y + 0.17 * Math.cos(a), 0.17 * Math.sin(a)], [0.76, Y + 0.41 * Math.cos(a), 0.41 * Math.sin(a)], 0.05, K); k.l([0.75, Y + 0.44 * Math.cos(a + 0.4), 0.44 * Math.sin(a + 0.4)], [0.83, Y + 0.44 * Math.cos(a + 0.4), 0.44 * Math.sin(a + 0.4)], 0.05, KD); }
+    k.b([0.99, 0.26, 0], 0.34, 0.3, 0.62, K); k.b([0.99, 0.14, 0], 0.52, 0.06, 0.84, KD); k.b([0.99, 1.2, 0], 0.34, 0.12, 0.36, K);
+    k.l([0.78, 1.36, 0], [1.2, 1.36, 0], 0.26, K, C); for (const x of [0.76, 1.22]) k.l([x - 0.05, 1.36, 0], [x + 0.05, 1.36, 0], 0.32, KD, C);
+    /* rem drum: pita, kotak kuning, tuas berulir, handwheel merah di sisi tengah kapal */
+    const n = sd * (hal ? 1 : -1); W(0.4, 0.485, 1.06, 0x8C8A62); k.b([0.6, 0.62, n * 0.62], 0.24, 0.72, 0.22, K); k.b([0.6, 1.0, n * 0.62], 0.3, 0.05, 0.28, KD); k.b([0.6, 0.17, n * 0.62], 0.34, 0.06, 0.34, KD); k.l([0.6, 0.98, n * 0.62], [0.6, 1.1, n * 0.62], 0.06, Q.HT); k.l([0.6, 1.12, n * 0.86], [0.44, 1.14, n * 0.1], 0.035, 0xC9C6A0); Q.roda(T, k, [0.6, 1.13, n * 0.88], 0.17, Q.MH, 1);
+    return k.mesh(); },
+  /* rangka poros windlass: u = sepanjang poros ke arah drum, w = melintang (+sd = luar kapal) */
+  jangkar(T, x, fc, z, sd) { const Q = this, k = mg20(T), C = this.c28(T), Y = 0.62, p = (u, y, w) => [x + u, fc + y, z + w], W = (a, b, d, c, y) => k.l(p(a, y || Y, 0), p(b, y || Y, 0), d, c, C), KR = Q.KR, A = (P, t, u, c, l) => Q.pelat(T, k, P, t, p(u, 0, 0), c, l, Math.PI / 2);
+    /* selubung besar kabelaring: pipi melengkung berlubang + atap; blok bantalan di tengah */
+    const pipi = [[-0.56, 0.22], [-0.66, 0.6], ...Q.busur(0, 0.62, 0.68, Math.PI, 0, 18), [0.66, 0.6], [0.56, 0.22]]; A(pipi, 0.05, 0.3, KR, [0, 0.62, 0.36]); { const a = sd > 0 ? 0.16 : 0.32, b = a + 0.52, PI = Math.PI; A([...Q.busur(0, 0.62, 0.7, a * PI, b * PI, 14), ...Q.busur(0, 0.62, 0.665, b * PI, a * PI, 14)], 0.62, 0.02, KR); }
+    k.b(p(0.36, 0.5, 0), 0.16, 0.7, 0.3, KR); k.b(p(0.36, 0.88, 0), 0.2, 0.06, 0.36, KR); for (const e of [-1, 1]) k.l(p(0.36, 0.9, e * 0.12), p(0.36, 0.97, e * 0.12), 0.05, 0x6B6A4A);
+    /* tromol rem + kampas, dua lengan melengkung ke arah handwheel di tengah kapal */
+    W(0.5, 0.66, 0.98, 0x5A4030); W(0.53, 0.63, 1.08, KR); { const n = -sd, L = [...Q.busur(0.4, 0.4, 0.74, Math.PI / 2 + 0.25, 0.05, 12), ...Q.busur(0.4, 0.4, 0.54, 0.05, Math.PI / 2 + 0.25, 12)].map(q => [-n * q[0], q[1]]); A(n > 0 ? L : L.slice().reverse(), 0.11, 0.58, KR); k.l(p(0.48, 0.4, n * 1.04), p(0.68, 0.4, n * 1.04), 0.17, KR, C); k.l(p(0.46, 0.4, n * 1.04), p(0.7, 0.4, n * 1.04), 0.09, Q.HT, C); k.b(p(0.58, 0.34, n * 0.72), 0.06, 0.24, 0.8, KR); }
+    /* poros + kopling gigi: bantalan kuning, dua rahang berhadapan, corong hitam, corong kedua di gearbox */
+    W(0.6, 2.1, 0.14, 0x3A3F42, 0.68); k.b(p(0.82, 0.62, 0), 0.2, 0.34, 0.36, Q.KN); W(0.93, 0.99, 0.24, 0x8D969C, 0.68); W(1.0, 1.06, 0.42, 0x5B3A2A, 0.68); W(1.1, 1.17, 0.44, Q.HT, 0.68); { const g = new T.LatheGeometry([[0.05, 0], [0.22, 0], [0.21, 0.06], [0.13, 0.17], [0.12, 0.34], [0.05, 0.34]].map(v => new T.Vector2(v[0], v[1])), 24), a = g.clone().rotateZ(-Math.PI / 2), b = g.clone().rotateZ(Math.PI / 2); k.x(a, p(1.17, 0.68, 0), 1, 1, 1, Q.HT); k.x(b, p(1.98, 0.68, 0), 1, 1, 1, Q.HT); g.dispose(); }
+    for (const e of [-1, 1]) for (const u of [1.05, 1.12]) for (const a of [0.5, 2.1]) k.b(p(u, 0.68 + 0.15 * Math.sin(a) * e, 0.15 * Math.cos(a) * e), 0.08, 0.07, 0.07, 0x4A332A);
+    k.b(p(0.82, 0.32, 0), 0.34, 0.24, 0.6, 0x3A3F2E); for (const e of [-1, 1]) A([[e * 0.3, 0.2], [e * 0.62, 0.0], [e * 0.3, 0.0]].slice()[e > 0 ? 'slice' : 'reverse'](), 0.04, 0.95, Q.HT);
+    k.l(p(1.1, 0.78, sd * 0.2), p(1.0, 1.25, sd * 0.42), 0.045, Q.KN); k.s(p(1.0, 1.27, sd * 0.42), 0.08, 0.08, 0.08, Q.MH); /* tuas kopling */
+    return k.mesh(); },
+  /* stopper rantai: dua pelat tegak hitam bersirip, palang kuning di atas rantai (model lama), pengikat berulir */
+  stopper(T, sd) { const Q = this, k = mg20(T); for (const e of [-1, 1]) { Q.pelat(T, k, [[-0.4, 0.18], [0.4, 0.18], [0.34, 0.5], [0.12, 0.86], [-0.1, 0.86], [-0.3, 0.55]], 0.06, [0, 0, e * 0.28], Q.HT); for (const x of [-0.24, 0.02, 0.26]) k.b([x, 0.36, e * 0.36], 0.05, 0.42 - Math.abs(x) * 0.4, 0.13, Q.HT); k.l([-0.0, 0.78, e * 0.25], [-0.0, 0.78, e * 0.37], 0.1, Q.KN); k.l([0.12, 0.74, e * 0.38], [0.42, 0.06, e * 0.44], 0.028, 0x9AA0A3); k.l([0.2, 0.56, e * 0.4], [0.34, 0.24, e * 0.43], 0.055, 0x7D8487); } k.l([0.42, 0.62, sd * 0.4], [0.5, 0.05, sd * 0.42], 0.05, 0xB05A54); return k.mesh(); },
+  /* drum roll manual haluan: sumbu melintang, piringan luar krem berkaki A, piringan dalam krem (kanan) dan kuning (kiri) */
+  roll(T, G, x, y) { const Q = this, k = mg20(T), C = this.c28(T), m = new T.MeshStandardMaterial({ color: 0xC9BE9C, roughness: 0.92 });
+    for (const s of [-1, 1]) { const L = (a, b, d, c) => k.l([x, y + 0.8, s * a], [x, y + 0.8, s * b], d, c, C); L(0.1, 0.14, 1.2, s > 0 ? Q.KR : Q.KN); L(1.12, 1.15, 1.2, Q.KR); L(0.06, 1.3, 0.09, 0x4A4E50); for (const w of [1.24]) { for (const e of [-1, 1]) k.b([x + e * 0.24, y + 0.42, s * w], 0.09, 0.9, 0.05, Q.KR, 0, e * 0.5); k.b([x, y + 0.82, s * w], 0.2, 0.2, 0.07, Q.KR); k.b([x, y + 0.06, s * w], 1.1, 0.09, 0.08, Q.KR); }
+      const r = new T.Mesh(new T.CylinderGeometry(0.44, 0.44, 0.96, 24), m); r.rotation.x = Math.PI / 2; r.position.set(x, y + 0.8, s * 0.63); G.add(r); k.l([x + 0.44, y + 0.68, s * 0.9], [x + 0.56, y + 0.03, s * 0.98], 0.07, 0xBDB18E); }
+    for (const e of [-0.46, 0.46]) k.b([x + e, y + 0.07, 0], 0.08, 0.09, 2.5, Q.KR); G.add(k.mesh()); },
+  /* dua drum manual buritan: sumbu memanjang kapal, piringan belakang kuning, depan hijau, rangka kaki A */
+  buritan(T, g) { const Q = this, k = mg20(T), C = this.c28(T), y = HULL.D + 2.8, xa = -1.62, xf = -0.86, h = 0.72, r = 0.56, HJ = 0x8FBF6A, HF = 0xA6D08A; const gg = new T.TorusGeometry(0.07, 0.011, 5, 10);
+    for (const z of [2.0, 3.3]) { const L = (a, b, d, c) => k.l([a, y + h, z], [b, y + h, z], d, c, C); L(xa, xa + 0.025, r * 2, Q.KN); L(xf - 0.025, xf, r * 2, HJ); L(xa, xf, 0.17, HJ); L(xa - 0.12, xf + 0.1, 0.06, 0x6A6E60);
+      for (const [x, c] of [[xa + 0.012, Q.KN], [xf - 0.012, HJ]]) for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.4, q = gg.clone(); q.rotateY(Math.PI / 2); k.x(q, [x, y + h + (r + 0.02) * Math.sin(a), z + (r + 0.02) * Math.cos(a)], 1, 1, 1, c); q.dispose(); }
+      for (const x of [xa - 0.07, xf + 0.06]) { for (const e of [-1, 1]) k.l([x, y + 0.03, z + e * 0.36], [x, y + h + 0.02, z + e * 0.05], 0.065, HF); k.b([x, y + h + 0.02, z], 0.07, 0.13, 0.18, HF); k.b([x, y + 0.14, z], 0.05, 0.05, 0.62, HF); } for (const e of [-0.33, 0.33]) k.b([(xa + xf) / 2, y + 0.14, z + e], xf - xa + 0.13, 0.05, 0.05, HF); }
+    gg.dispose(); const o = k.mesh(); o.name = 'drum315'; g.add(o); } };
+{ const _b = buildCranes; buildCranes = function (THREE, g) { _b.apply(this, arguments); try { WIN315.buritan(THREE, g); } catch (e) { console.warn('v315 drum', e); } }; }
 /* ====== v109: mooring winch & bollard double haluan/buritan kiri-kanan, ujung tali di drum winch atau angka 8 di bollard; tombol gulir ke rincian manifest vs bayplan ====== */
 function bB109() { return [[122.3, 'fb'], [116.45, 'fs']]; } /* v211 (foto): dua pasang per sisi; depan = breast, belakang = spring */ /* v194: tidak ada bolder di belakang dinding melintang */ /* v146: GA forecastle (bollard double Fr 167) */
 var MOOR109 = { fc: () => HULL.D + 2.6, pp: () => HULL.D + 2.8,
@@ -11020,17 +11072,8 @@ function moor109(THREE, g) {
   const M = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r || 0.55 }, o || {}));
   const mach = M(0x01796F), dk = M(0x2a2f33), steel = M(0x8d969c, 0.35, { metalness: 0.5 }), blk = M(0x15181f), rope = M(0xF2F2EE, 0.8), yel = M(0xE3B23C);
   const G = new THREE.Group(); g.add(G);
-  const krem = M(0xCFC27A), oranye = M(0xE39A1E), mach0 = mach; const winch = (x, y, z, th, hal) => { const mach = hal ? krem : mach0, q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = th; G.add(q); /* v137: arah dari moorW137 */ /* v110: drum melintang, tali keluar tegak lurus drum (memanjang) */
-    const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.3), dk); b.position.y = 0.125; q.add(b);
-    for (const dx of [-0.62, 0.62]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 0.9), mach); st.position.set(dx, 0.62, 0); q.add(st); }
-    const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16), mach); dr.rotation.z = Math.PI / 2; dr.position.y = 0.75; q.add(dr);
-    for (const dx of [-0.52, 0.52]) { const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 20), mach); fl.rotation.z = Math.PI / 2; fl.position.set(dx, 0.75, 0); q.add(fl); }
-    const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.96, 16), rope); rp.rotation.z = Math.PI / 2; rp.position.y = 0.75; q.add(rp); /* tali tergulung */
-    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.8), mach); gb.position.set(0.95, 0.6, 0); q.add(gb);
-    const mo = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.6, 14), hal ? oranye : M(0x51606b)); mo.rotation.x = Math.PI / 2; mo.position.set(0.95, 0.55, 0.6); q.add(mo);
-    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.35, 14), steel); wh.rotation.z = Math.PI / 2; wh.position.set(-0.85, 0.75, 0); q.add(wh); /* warping head */
-    const bk = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 18, Math.PI), yel); bk.rotation.y = Math.PI / 2; bk.position.set(0.42, 0.75, 0); q.add(bk); /* rem pita */
-    const hw = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 14), M(0xd0141e)); hw.position.set(0.95, 1.05, 0.3); q.add(hw); };
+  const winch = (x, y, z, th, hal, sd) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = th; G.add(q); q.add(WIN315.winch(THREE, hal, sd)); /* v137: arah dari moorW137; v315: bentuk menurut foto */
+    if (hal || sd > 0) { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.96, 24), rope); rp.rotation.z = Math.PI / 2; rp.position.y = 0.75; q.add(rp); } /* tali tergulung; winch buritan kiri kosong (foto) */ };
   const boll = (x, y, z, ry) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry || 0; G.add(q);
     const bp = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.55), blk); bp.position.y = 0.04; q.add(bp);
     for (const dx of [-0.4, 0.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.62, 16), blk); p.position.set(dx, 0.39, 0); q.add(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 16), blk); c.position.set(dx, 0.72, 0); q.add(c); } };
@@ -11039,7 +11082,7 @@ function moor109(THREE, g) {
     for (const dy of [0.5, 0.95]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), blk); f.position.y = dy; q.add(f); } }; /* pedestal roller */
   const fc = MOOR109.fc(), pp = MOOR109.pp();
   for (const sd of [1, -1]) {
-    for (const k of ['hd', 'st']) { const w = moorW137(k, sd); winch(w.x, w.y, w.z, w.th, k === 'hd'); }
+    for (const k of ['hd', 'st']) { const w = moorW137(k, sd); winch(w.x, w.y, w.z, w.th, k === 'hd', sd); }
     proll(-0.4, pp, sd * 8.9); /* v146: pedestal roller samping poop deck (GA) */
     for (const [x, k, z] of MOOR109.bS) boll(x, pp, sd * z, bollRy137(k, x, sd * z, sd));
   }
@@ -11118,7 +11161,6 @@ function breakwater110(THREE, g) {
   for (let i = 0; i < Q.lv.length - 1; i++) { const a = Q.lv[i], b = Q.lv[i + 1], pan = (z0a, z0b, z1a, z1b) => { const n = Math.max(1, Math.round(Math.abs(z1a - z0a) / 1.5)); for (let j = 0; j < n; j++) { const m = (u, v, t) => u + (v - u) * t; L.q(P(m(z0a, z1a, j / n), a), P(m(z0a, z1a, (j + 1) / n), a), P(m(z0b, z1b, (j + 1) / n), b), P(m(z0b, z1b, j / n), b), W); } };
     pan(-(zc - ow), -(zc - ow), 0, 0); pan(0, 0, zc - ow, zc - ow); for (const sd of [1, -1]) { pan(sd * (zc + ow), sd * (zc + ow), sd * ujung(a), sd * ujung(b)); if (a >= oh - 1e-6) pan(sd * (zc - ow), sd * (zc - ow), sd * (zc + ow), sd * (zc + ow)); } }
   /* bibir atas, penegar tegak dan mendatar di sisi belakang */
-  k.b([Q.x(0) + Q.p(2.8) + 0.07, D + 2.8, 0], 0.12, 0.42, 1.0, W); /* pelat penguat di depan tiang */
   const zt = ujung(3.5); for (let j = 0; j < 12; j++) { const u = -zt + 2 * zt * j / 12, v = -zt + 2 * zt * (j + 1) / 12; for (const [h, d] of [[3.5, 0], [3.42, 0]]) L.q(P(u, 3.5, 0.05), P(v, 3.5, 0.05), [P(v, 3.5, -0.32)[0], D + h, v], [P(u, 3.5, -0.32)[0], D + h, u], W); }
   for (let z = -7.8; z <= 7.81; z += 1.2) { if (Math.abs(Math.abs(z) - zc) < ow + 0.12) continue; /* tidak ada penegar di depan pondasi engsel: jalur orang */ for (let i = 0; i < Q.lv.length - 1; i++) { const a = Q.lv[i], b = Q.lv[i + 1]; L.q(P(z, a), P(z, b), P(z, b, -0.3), P(z, a, -0.3), S); } }
   for (const [h, w] of [[0.74, zc - ow], [2.36, 8.6]]) for (const sd of [1, -1]) L.q(P(0, h), P(sd * w, h), P(sd * w, h, -0.26), P(0, h, -0.26), S);
@@ -11149,9 +11191,6 @@ function windlass111(THREE, g) {
     /* v138d: windlass diputar 90° di sekitar gypsy: rantai keluar ke SAMPING menuju ulup jangkar di sisi luar (sketsa tampak atas Mas Eson); gypsy tegak lurus arah rantai */
     const rot = (P) => { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = -sd * Math.PI / 2; P.add(r); const l = new THREE.Group(); l.position.set(-x, 0, -z); r.add(l); return l; };
     const G = rot(G0), CH = rot(CH0);
-    { const x1 = x + WL146.L - 1.25, sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, x1 - (x + 0.3), 12), steel); sh.rotation.z = Math.PI / 2; sh.position.set((x1 + x + 0.3) / 2, fc + 0.68, z); G0.add(sh);
-      for (const xx of [x + 1.85, x1 - 0.1]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), dk); cp.rotation.z = Math.PI / 2; cp.position.set(xx, fc + 0.68, z); G0.add(cp); }
-      const pb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.4), mach); pb.position.set(x + 1.85, fc + 0.3, z); G0.add(pb); } /* v138e: as poros bersama windlass ↔ mooring winch (kopling + bantalan) */
     /* badan windlass */
     add(G, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2.2), dk), x, fc + 0.11, z - sd * 0.75);
     for (const dz of [-0.4, 0.4]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.12), mach), x, fc + 0.5, z + dz);
@@ -11159,16 +11198,12 @@ function windlass111(THREE, g) {
     for (const dz of [-0.24, 0.24]) { const f = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 20), mach), x, gy, z + dz); f.rotation.x = Math.PI / 2; }
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, w = add(G, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.44), dk), x + Math.cos(a) * 0.42, gy + Math.sin(a) * 0.42, z); w.rotation.z = a; } /* kantong rantai */
     const bd = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.2, 18), mach), x, gy, z - sd * 0.42); bd.rotation.x = Math.PI / 2; /* tromol rem */
-    { const bb = add(G, new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.035, 6, 18, Math.PI * 1.4), yel), x, gy, z - sd * 0.42); }
-    { const hd = add(G, new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 14), red), x - 0.5, fc + 1.1, z - sd * 0.42); hd.rotation.y = Math.PI / 2; } /* roda rem */
-    add(G, new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.7, 0.55), mach), x, fc + 0.55, z - sd * 1.15); /* gearbox */
-    { const mo = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.65, 14), M(0xE39A1E)), x, fc + 0.55, z - sd * 1.65); mo.rotation.x = Math.PI / 2; } /* motor */
-    { const cl = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), yel), x + 0.35, fc + 0.95, z - sd * 0.72); cl.rotation.x = sd * 0.5; } /* tuas kopling */
+    G0.add(WIN315.jangkar(THREE, x, fc, z, sd)); /* v315: selubung kabelaring, lengan rem, kopling gigi ke gearbox */
     /* hawse pipe di geladak (ulup jangkar) */
     { const hp = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, 0.35, 18), blk), WL111.hx, fc + 0.17, sd * WL111.hz); const hl = add(G, new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: 0x050608 })), WL111.hx, fc + 0.36, sd * WL111.hz); hl.rotation.x = -Math.PI / 2; hl.userData.tembus = { d: 0.6, ke: 'ulup', sd, tb: hp }; TEMBUS227.baru(hl); }
     /* chain roller guide / stopper */
     { const xr = WL111.gx, zr = sd * (WL111.hz + WL111.z) / 2; add(G, new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.2, 0.7), blk), xr, fc + 0.1, zr);
-      for (const dz of [-0.28, 0.28]) add(G, new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.08), blk), xr, fc + 0.4, zr + dz);
+      { const st = WIN315.stopper(THREE, sd); st.position.set(xr, fc, zr); G.add(st); }
       const rl = add(G, new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 12), steel), xr + 0.15, fc + 0.5, zr); rl.rotation.x = Math.PI / 2;
       const bar = add(G, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.62), yel), xr - 0.2, fc + 0.68, zr); }
     /* lubang spurling pipe ke chain locker */
@@ -17330,13 +17365,28 @@ function haluan210(T, g) {
     for (let x = bowMast108() + 0.6; x < 124.6; x += 0.4) if (!lub(x) && !lub(x + 0.4)) { const y = D + 0.62, a = at(x, 0.62), b = at(x + 0.4, 0.62); L.q([x, y, sd * a], [x + 0.4, y, sd * b], [x + 0.4, y, sd * (b - 0.28)], [x, y, sd * (a - 0.28)], GR); }
     /* ventilasi jamur hijau dekat bulwark depan */
     { const x = 123.9, z = sd * (at(x, 0) - 0.45); if (sd < 0) { tabung(x, D, D + 0.55, z, 0.2, GR); tabung(x, D + 0.5, D + 0.85, z, 0.42, 0x3A7A56); } }
-    /* katup beroda tangan kuning di belakang windlass */
-    tabung(115.98, D, D + 0.75, sd * 0.42, 0.13, KR); tabung(115.98, D + 0.75, D + 1.1, sd * 0.42, 0.05, BK); tabung(115.98, D + 1.1, D + 1.13, sd * 0.42, 0.42, KN); }
-  /* pijakan hijau di antara dua windlass */
-  for (const [x, w, z] of [[116.9, 0.9, 0], [118.3, 0.7, 0.55], [118.3, 0.7, -0.55]]) { k.b([x, D + 0.32, z], w, 0.04, 0.9, 0x2E8B4F); for (const a of [-1, 1]) for (const b of [-1, 1]) k.b([x + a * (w / 2 - 0.06), D + 0.15, z + b * 0.38], 0.05, 0.3, 0.05, BK); }
-  /* gulungan tali cadangan (dua bagian) dan kotak bertutup merah */
-  { const x = 121.3; for (const z of [-1.05, -0.06, 0.1, 1.05]) S([x, D + 0.78, z - 0.02], [x, D + 0.78, z + 0.02], 1.1, Math.abs(z) < 0.5 ? KN : KR); for (const s of [-1, 1]) { S([x, D + 0.78, s * 0.1], [x, D + 0.78, s * 1.0], 0.82, RP); for (const e of [-0.4, 0.4]) S([x + e, D, s * 1.12], [x, D + 0.78, s * 1.12], 0.07, KR); } for (const e of [-0.4, 0.4]) S([x + e, D + 0.12, -1.12], [x + e, D + 0.12, 1.12], 0.07, KR); }
-  k.b([122.55, D + 0.3, 0], 0.7, 0.6, 1.05, KR); k.b([122.55, D + 0.63, 0], 0.76, 0.07, 1.11, MR);
+    /* v315 (foto): handwheel kampas rem jangkar: kotak roda gigi cacing, batang hitam, roda kuning mendatar, batang ulir ke lengan rem; kanan merah bata, kiri krem */
+    { const x = 116.0, z = sd * 0.82, c = sd > 0 ? 0x8A3B2E : 0xDADB9C, w = WL146, u = 0.58, n = 1.04, X = w.gx + u * Math.cos(w.phi) - n * Math.sin(w.phi), Z = sd * (w.gz - u * Math.sin(w.phi) - n * Math.cos(w.phi)), a = Math.atan2(-(Z - z), X - x);
+      k.b([x, D + 0.38, z], 0.26, 0.3, 0.24, c, a); for (const e of [-0.09, -0.03, 0.03, 0.09]) k.b([x + e * Math.cos(a), D + 0.4, z - e * Math.sin(a)], 0.02, 0.24, 0.27, c, a); k.b([x, D + 0.2, z], 0.34, 0.05, 0.3, c, a); k.b([x, D + 0.58, z], 0.13, 0.12, 0.13, c, a); k.b([x, D + 0.66, z], 0.28, 0.04, 0.24, c, a); for (const e of [-1, 1]) S([x + e * 0.1 * Math.cos(a), D + 0.52, z - e * 0.1 * Math.sin(a)], [x + e * 0.1 * Math.cos(a), D + 0.7, z - e * 0.1 * Math.sin(a)], 0.035, BK);
+      S([x, D + 0.02, z], [x, D + 0.24, z], 0.14, BK); S([x, D + 0.62, z], [x, D + 1.1, z], 0.095, BK); S([x, D + 1.08, z], [x, D + 1.17, z], 0.11, KN); WIN315.roda(T, k, [x, D + 1.17, z], 0.24, KN, 0);
+      S([x, D + 0.4, z], [X, D + 0.4, Z], 0.05, 0x33383B); S([x, D + 0.4, z], [x + (X - x) * 0.35, D + 0.4, z + (Z - z) * 0.35], 0.075, sd > 0 ? 0x9AA0A3 : 0x8A3B2E); k.b([(x + X) / 2 - 0.13, D + 0.38, (z + Z) / 2], Math.hypot(X - x, Z - z) + 0.2, 0.26, 0.035, 0xDADB9C, a); } }
+  /* pijakan di antara dua windlass: merah berstrip abu-abu di depan handwheel, hijau di depannya */
+  k.b([116.98, D + 0.37, 0], 0.5, 0.035, 1.25, 0xC8232A); k.b([116.6, D + 0.37, 0], 0.26, 0.035, 1.25, 0x8E928C); for (const a of [116.52, 117.18]) for (const b of [-0.58, 0.58]) k.b([a, D + 0.18, b], 0.035, 0.36, 0.035, 0x1F7A3C);
+  for (const [x, w, z] of [[118.3, 0.7, 0.55], [118.3, 0.7, -0.55]]) { k.b([x, D + 0.32, z], w, 0.04, 0.9, 0x2E8B4F); for (const a of [-1, 1]) for (const b of [-1, 1]) k.b([x + a * (w / 2 - 0.06), D + 0.15, z + b * 0.38], 0.05, 0.3, 0.05, BK); }
+  /* v315 (foto): dua drum roll manual, lalu manhole ke lantai bawah forecastle: peti krem, tutup merah berengsel, dua pengunci */
+  WIN315.roll(T, G, 121.45, D);
+  k.b([122.6, D + 0.32, 0], 0.72, 0.64, 1.12, 0xD2CD8E); k.b([122.6, D + 0.02, 0], 0.86, 0.04, 1.26, 0x2F6B48); k.b([122.6, D + 0.665, 0], 0.8, 0.06, 1.2, MR); for (const z of [-0.36, 0.36]) { k.b([122.985, D + 0.56, z], 0.03, 0.18, 0.05, 0x8E8A6A); S([122.99, D + 0.6, z - 0.05], [122.99, D + 0.6, z + 0.05], 0.03, 0x8E8A6A); S([122.2, D + 0.65, z - 0.09], [122.2, D + 0.65, z + 0.09], 0.05, 0x5A2A24); }
+  /* jalur merah menyeberang di ujung haluan (foto) */
+  { const y = D + 0.022, q = (x0, x1, c, d) => L.q([x0, y + d, -1.3], [x0, y + d, 1.3], [x1, y + d, 1.3], [x1, y + d, -1.3], c); q(124.3, 125.0, 0xF2A81C, 0); q(124.4, 124.9, 0xC81E1E, 0.004); }
+  /* sisi depan dinding melintang: bawah hijau tua, atas hijau pudar (foto); panel merah daya hidrolik winch di atas handwheel kiri; selubung kaki tiang */
+  { const Q = BW210, P = (z, h) => [Q.x(z) + Q.p(h) + 0.012, D + h, z], uj = h => LN203.atas(Q.tepi(h), D + h) - 0.03, UP = 0x7FA08A, lb = Q.zc; for (let i = 0; i < Q.lv.length - 1; i++) { const a = Q.lv[i], b = Q.lv[i + 1], c = b <= 1.35 ? 0x1C5538 : UP, N = 14; const lem = (z0a, z0b, z1a, z1b, n) => { for (let j = 0; j < n; j++) { const m = (u, v, t) => u + (v - u) * t; L.q(P(m(z0a, z1a, j / n), a), P(m(z0b, z1b, j / n), b), P(m(z0b, z1b, (j + 1) / n), b), P(m(z0a, z1a, (j + 1) / n), a), c); } }; const e0 = lb - 0.6, e1 = lb + 0.6; lem(-e0, -e0, 0, 0, N / 2); lem(0, 0, e0, e0, N / 2); for (const s of [-1, 1]) { lem(s * e1, s * e1, s * uj(a), s * uj(b), 3); if (a >= 2.09) lem(s * e0, s * e0, s * e1, s * e1, 1); } }
+    const pz = [-1.75, -0.8], ph = [1.62, 2.42], X = h => Q.x(-1.3) + Q.p(h), r = Math.atan2(X(ph[0]) - X(ph[1]), ph[1] - ph[0]), hm = (ph[0] + ph[1]) / 2; k.b([X(hm) + 0.12, D + hm, (pz[0] + pz[1]) / 2], 0.22, ph[1] - ph[0], pz[1] - pz[0], 0xB8242C, 0, r); k.b([X(hm) + 0.24, D + hm + 0.02, (pz[0] + pz[1]) / 2], 0.02, ph[1] - ph[0] - 0.1, pz[1] - pz[0] - 0.1, 0xD0333A, 0, r); k.b([X(ph[1]) + 0.12, D + ph[1] + 0.03, (pz[0] + pz[1]) / 2], 0.3, 0.03, pz[1] - pz[0] + 0.06, 0xB8242C, 0, r); k.b([X(hm) + 0.255, D + hm, pz[1] - 0.12], 0.02, 0.12, 0.03, 0xE5E5DF, 0, r);
+    /* tiang haluan: selubung kaki di dinding, cincin sambungan, bagian bawah warna dinding, tabung & pipa, lampu jalan kuning, braket (foto) */
+    const xm = bowMast108(), C = WIN315.c28(T); { const g = new T.CylinderGeometry(0.72, 0.72, 0.95, 20); k.x(g, [xm, D + 2.62, 0], 1, 1, 1, UP); g.dispose(); const f = new T.SphereGeometry(0.72, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); k.x(f, [xm, D + 2.15, 0], 1, 0.55, 1, UP); f.dispose(); }
+    { const g = new T.CylinderGeometry(0.29 + 0.29 * (1 - 4.4 / MAST169.y) + 0.012, 0.592, 4.4, 8); g.rotateY(Math.PI / 8); k.x(g, [xm, D + 2.2, 0], 1, 1, 1, 0xA9BC9C); g.dispose(); k.l([xm, D + 4.38, 0], [xm, D + 4.46, 0], 1.08, 0xA9BC9C, C); }
+    k.l([xm + 0.5, D + 7.55, 0.3], [xm + 0.5, D + 8.25, 0.3], 0.34, 0xD98A4A, C); S([xm + 0.5, D + 7.55, 0.3], [xm + 0.42, D + 7.2, 0.24], 0.05, 0xC9A24A); S([xm + 0.42, D + 7.2, 0.24], [xm + 0.44, D + 4.6, 0.3], 0.04, 0x9AA08A); S([xm - 0.1, D + 4.6, 0.52], [xm - 0.06, D + 8.4, 0.4], 0.04, 0x9AA08A); k.b([xm + 0.62, D + 4.95, -0.2], 0.4, 0.05, 0.05, 0xA9BC9C); k.b([xm + 0.86, D + 4.92, -0.2], 0.16, 0.12, 0.22, 0x5A5F58); k.s([xm + 0.9, D + 4.84, -0.2], 0.13, 0.09, 0.17, 0xFFC86A); }
+  /* kotak lampu kecil hijau di penyangga bulwark depan kiri (foto) */
+  { const x = 124.35, z = -(LN203.atas(x, D + 0.7) - 0.34); k.b([x, D + 0.72, z], 0.3, 0.3, 0.2, 0x2E8B57, 0.6); S([x - 0.03, D + 0.72, z + 0.09], [x + 0.05, D + 0.72, z + 0.13], 0.13, 0x12301F); }
   /* tangga kuning ke pelat ujung haluan */
   { const a = [125.7, D], b = [126.65, D + 1.2], m = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (const z of [0.36, 0.84]) S([...a, z], [...b, z], 0.07, KN); for (let i = 1; i < 5; i++) { const p = m(i / 5); k.b([p[0], p[1], 0.6], 0.18, 0.03, 0.46, KN); } S([a[0], D + 0.1, 0.88], [a[0] + 0.1, D + 0.75, 0.88], 0.05, KN); S([a[0] + 0.1, D + 0.75, 0.88], [b[0], D + 1.95, 0.88], 0.05, KN); S([b[0], D + 1.95, 0.88], [b[0], D + 1.2, 0.88], 0.05, KN); }
   G.add(k.mesh()); G.add(L.mesh()); }
@@ -18183,7 +18233,7 @@ var ST231 = { G: null,
 var EH241 = { T: 0.8, h: 0.39,
   P: { '1': { x: 113.28, z: [6.45, 7.16], y: 2.6 } /* Palka 1: z digeser ke dalam (perkiraan) supaya jalan ke haluan di z ± 7,5-8,5 tetap terbuka */, '2-A': { x: 96.69, z: [8.16, 8.87], y: 0 }, '2-B': { x: 68.68, z: [6.75, 7.46], y: 0 }, '3-A': { x: 67.85, z: [8.16, 8.87], y: 0 }, '3-B': { x: 39.85, z: [8.16, 8.87], y: 0 }, '4': { x: 22.98, z: [8.16, 8.87], y: 0 } },
   /* celah sempit di antara coaming Palka 1 dan pondasi engselnya: dilewati menyamping */
-  ramp(add) { const y = HULL.D + 2.6; for (const s of [-1, 1]) { const a = s * 5.9, b = s * 7.7; add(112.4, 112.8, Math.min(a, b), Math.max(a, b), 'z', a, y, b, y); } add(120.25, 120.65, -1.7, 1.7, 'x', 120.25, y, 120.65, y); /* v312: celah di belakang gulungan tali, jalan ke sela dua windlass */ },
+  ramp(add) { const y = HULL.D + 2.6; for (const s of [-1, 1]) { const a = s * 5.9, b = s * 7.7; add(112.4, 112.8, Math.min(a, b), Math.max(a, b), 'z', a, y, b, y); } add(119.55, 119.85, -1.9, 1.9, 'x', 119.55, y, 119.85, y); /* v312: celah di belakang gulungan tali, jalan ke sela dua windlass */ },
   /* pelat cembung di bidang x-y pada z, dua muka */
   pel(B, P, z, t = 0.02) { for (const n of [-1, 1]) for (let i = 1; i < P.length - 1; i++) B.tri([P[0][0], P[0][1], z + n * t], [P[i][0], P[i][1], z + n * t], [P[i + 1][0], P[i + 1][1], z + n * t], [0, 0, n]); },
   bangun(T, HC) { const D = HULL.D, GR = PON179, BS = 0x9aa3a8, KN = 0xE8C21A, F = pad179(T, 1), G = new T.Group(); G.name = 'engsel241'; G.userData.lay = 'coam'; HC.parent.add(G); this.G = G; const old = HC.getObjectByName('silinder241'); if (old) HC.remove(old); const S = new T.Group(); S.name = 'silinder241'; HC.add(S);
