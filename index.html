@@ -643,7 +643,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 309, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 310, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -1877,25 +1877,26 @@ const _upd3b = update3; update3 = function () {
   const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), yel = M(0xE3B23C), grey = M(0x555b60), brown = M(0x6b4a2b), steel = M(0x7c8a90);
   const add = (geo, mat, x, y, z, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rz) m.rotation.z = rz; V3.xg.add(m); return m; };
   const mi = new THREE.Matrix4(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), ss = new THREE.Vector3(), cl = new THREE.Color();
-  const HCM = hcOffMap(true); const mode = V3.mode; let i = 0, n = 0; if (!V3.lv) mkLogo(); V3.instSlots = [[], []]; let i4 = 0; const LK = { l20: 0, r20: 0, l40: 0, r40: 0, dd: 0 }, Yax = new THREE.Vector3(0, 1, 0), QR = new THREE.Quaternion().setFromAxisAngle(Yax, Math.PI), QP = new THREE.Quaternion().setFromAxisAngle(Yax, Math.PI / 2), QM = new THREE.Quaternion().setFromAxisAngle(Yax, -Math.PI / 2), lp = new THREE.Vector3(), ls = new THREE.Vector3(), lm = new THREE.Matrix4();
+  const HCM = hcOffMap(true); const mode = V3.tur308 && V3.tur308.warna() || V3.mode, nDet = V3.tur308 ? 1200 : 260; let i = 0, n = 0; if (!V3.lv) mkLogo(); V3.instSlots = [[], []]; let i4 = 0; const LK = { l20: 0, r20: 0, l40: 0, r40: 0, dd: 0 }, Yax = new THREE.Vector3(0, 1, 0), QR = new THREE.Quaternion().setFromAxisAngle(Yax, Math.PI), QP = new THREE.Quaternion().setFromAxisAngle(Yax, Math.PI / 2), QM = new THREE.Quaternion().setFromAxisAngle(Yax, -Math.PI / 2), lp = new THREE.Vector3(), ls = new THREE.Vector3(), lm = new THREE.Matrix4();
   for (const sl of R.cargo.slots) {
     if (sl.w == null || sl.w <= 0) continue;
     const mt = (S.meta && S.meta[sl.cell]) || {}, ty = hcAutoT(sl, mt.h3 ? cType('') : cType(mt.t, mt.c)), len = sl.size === 40 ? 12.19 : (ty.f21 ? 6.4 : 6.06), x = (sl.span ? (sl.span[0] + sl.span[1]) / 2 : sl.lcg) + (ty.f21 && sl.size !== 40 ? -0.17 : 0);
     const hgt = ty.hc ? 2.9 : 2.59, y = sl.vcg + (HCM[sl.cell] || 0) + (ty.hc ? 0.155 : 0), bot = y - hgt / 2;
-    const dAft = doorAft(ty, sl), xHide = (ty.iso || ty.ftmt) && n <= 260;
+    const dAft = doorAft(ty, sl), xHide = (ty.iso || ty.ftmt) && n <= nDet;
     if (xHide) { pp.set(x, y, sl.tcg); ss.set(0.001, 0.001, 0.001); } else if (ty.fr) { pp.set(x, bot + 0.2, sl.tcg); ss.set(len - 0.18, 0.36, 2.4); } else { pp.set(x, y, sl.tcg); ss.set(len - 0.18, hgt - 0.09, 2.4); }
     mi.compose(pp, dAft ? QR : q, ss);
     if (!ty.fr && !ty.rf && !ty.iso && !ty.off) { const is4 = sl.size === 40, lw = len - 0.45, lh = hgt - 0.28; ls.set(lw, lh, 1);
       for (const sd of [1, -1]) { const k = ((sd > 0) !== !!sl.deck ? 'r' : 'l') + (is4 ? '40' : '20'); lp.set(x, y, sl.tcg + sd * 1.214); lm.compose(lp, sd < 0 ? QR : q, ls); V3.lv[k].setMatrixAt(LK[k]++, lm); }
       ls.set(2.2, lh, 1); lp.set(x + (sl.deck ? -1 : 1) * (len / 2 - 0.09 + 0.012), y, sl.tcg); lm.compose(lp, sl.deck ? QM : QP, ls); V3.lv.dd.setMatrixAt(LK.dd++, lm); }
-    if (mode === 'd') cl.set(mt.d ? dcol(mt.d) : '#9AA5A8');
+    if (mode === 'b') cl.set(V3.tur308.sel(sl, mt, ty));
+    else if (mode === 'd') cl.set(mt.d ? dcol(mt.d) : '#9AA5A8');
     else if (mode === 'j') cl.set(ty.col);
     else if (mode === 'g') cl.set(ty.rf ? '#E9EEF0' : ty.fr ? '#5B7A99' : sl.w <= 5 ? '#58C474' : '#2E9E4F');
     else if (mode === 's') cl.set(sl.size === 40 ? '#2F7FB8' : '#E3A93B');
     else if (mode === 't') cl.set(sl.deck ? '#3CBDAE' : '#8E5BB5');
     else { const t = Math.min(1, sl.w / 30); cl.set('#A8DCCF').lerp(new THREE.Color('#0E6B62'), Math.min(1, t * 2)).lerp(new THREE.Color('#062A26'), Math.max(0, t * 2 - 1)); }
     { const is4 = sl.size === 40, IM = is4 ? V3.inst4 : V3.inst, ii = is4 ? i4 : i; IM.setMatrixAt(ii, mi); IM.setColorAt(ii, cl); V3.instSlots[is4 ? 1 : 0][ii] = sl; if (is4) i4++; else i++; }
-    if (n > 260) continue;
+    if (n > nDet) continue;
     if (ty.fr && !ty.ftmt && !ty.ftl) {
       for (const e of [-1, 1]) add(new THREE.BoxGeometry(0.15, 2.0, 2.3), steel, x + e * (len / 2 - 0.1), bot + 1.2, sl.tcg);
       const bx = bot + 0.4;
@@ -23455,14 +23456,14 @@ const GERAK258 = { kanan: [0, 0], lari: false, yaw: 0, dist: 0, tw: null, ad: nu
   /* ---------- setelan di dalam tour ---------- */
   const g = el$('button', 'st263', '⚙ Setelan'); g.type = 'button'; g.setAttribute('aria-haspopup', 'dialog'); w.append(g);
   const m = el$('div'); m.id = 'menu263'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Setelan tour'); w.append(m);
-  const pil = (k, L) => `<div class="s" data-k="${k}">${L.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${Q.D[k] === v}">${t}</button>`).join('')}</div>`;
-  const bukaMenu = () => { W.joy = [0, 0]; W.keys = {}; m.innerHTML = `<div class="k"><div class="h"><b>⚙ Setelan tour</b><button type="button" class="u" data-x>Lanjut main</button></div><div class="g">Karakter</div><div class="s">${A ? '<button type="button" data-kar263>🧑‍✈️ Ubah karakter dan suara</button>' : ''}</div><div class="g">Pengaturan grafis</div>${pilMutu('s')}<p>${GRAFIS.ket}</p><div class="g">Bahasa percakapan</div>${pil('bhs', [['id', 'Indonesia'], ['en', 'English'], ['dua', 'Keduanya']])}<div class="g">Musik latar</div>${pil('musik', [['mati', 'Mati'], ['pelan', 'Pelan'], ['sedang', 'Sedang']])}${Q.D.mode && Q.D.mode !== 'bebas' ? '' : '<div class="g">Status kapal</div>' + pil('stat', [['auto', 'Otomatis'], ['sandar', 'Sandar'], ['layar', 'Berlayar'], ['labuh', 'Berlabuh']])}<p>Versi ${VERSI.nama()}</p></div>`; m.classList.add('on'); m.querySelector('[data-x]').focus({ preventScroll: true }); };
+  const pil = (k, L) => `<div class="s" data-k="${k}">${L.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${(Q.D[k] || (k === 'kon' ? 'bay' : '')) === v}">${t}</button>`).join('')}</div>`;
+  const bukaMenu = () => { W.joy = [0, 0]; W.keys = {}; m.innerHTML = `<div class="k"><div class="h"><b>⚙ Setelan tour</b><button type="button" class="u" data-x>Lanjut main</button></div><div class="g">Karakter</div><div class="s">${A ? '<button type="button" data-kar263>🧑‍✈️ Ubah karakter dan suara</button>' : ''}</div><div class="g">Pengaturan grafis</div>${pilMutu('s')}<p>${GRAFIS.ket}</p><div class="g">Warna kontainer</div>${pil('kon', [['bay', 'Seperti Bayplan'], ['hijau', 'Hijau SPIL']])}<div class="g">Bahasa percakapan</div>${pil('bhs', [['id', 'Indonesia'], ['en', 'English'], ['dua', 'Keduanya']])}<div class="g">Musik latar</div>${pil('musik', [['mati', 'Mati'], ['pelan', 'Pelan'], ['sedang', 'Sedang']])}${Q.D.mode && Q.D.mode !== 'bebas' ? '' : '<div class="g">Status kapal</div>' + pil('stat', [['auto', 'Otomatis'], ['sandar', 'Sandar'], ['layar', 'Berlayar'], ['labuh', 'Berlabuh']])}<p>Versi ${VERSI.nama()}</p></div>`; m.classList.add('on'); m.querySelector('[data-x]').focus({ preventScroll: true }); };
   function tutupMenu() { m.classList.remove('on'); m.innerHTML = ''; }
   g.onclick = e => { e.stopPropagation(); bukaMenu(); };
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) m.addEventListener(t, e => e.stopPropagation(), { passive: true });
   m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) { if (e.target === m) tutupMenu(); return; } const p = b.parentElement;
     if (b.dataset.x != null) return tutupMenu(); if (b.dataset.kar263 != null) { tutupMenu(); if (document.pointerLockElement) document.exitPointerLock(); A.buka({ judul: 'Ubah karakter saya', selesai: s => A.simpan(s), batal: () => {} }); return; }
-    if (p.dataset.mutu != null) { pilih(b); mutu(b.dataset.v); return; } if (p.dataset.k) { Q.D[p.dataset.k] = b.dataset.v; Q.simpan(); pilih(b); if (p.dataset.k === 'stat') Q.pasangMode(); } });
+    if (p.dataset.mutu != null) { pilih(b); mutu(b.dataset.v); return; } if (p.dataset.k) { Q.D[p.dataset.k] = b.dataset.v; Q.simpan(); pilih(b); if (p.dataset.k === 'stat') Q.pasangMode(); if (p.dataset.k === 'kon') update3(); } });
   addEventListener('keydown', e => { if (!m.classList.contains('on')) return; if (e.code === 'Escape') { e.preventDefault(); tutupMenu(); } e.stopImmediatePropagation(); }, true);
 })();
 </script>
@@ -25274,4 +25275,39 @@ const TANGKI301 = {};
 })();
 </script>
 <!-- /TANGKI301 -->
+<!-- MUATAN308 -->
+<script>
+/* ====== v308: kontainer di TOUR sama dengan isian Bayplan. Hanya MEMBACA R.cargo.slots dan S.meta; isian, V3.mode, dan S.ui tidak diubah.
+   - warna = tujuan (sama dengan sel bayplan: 40 kaki lebih gelap), tanpa tujuan = hijau
+   - papan kecil di 2 ujung dan 2 sisi tiap kontainer: jenis, posisi, tujuan, berat (satu gambar untuk semua papan)
+   - penanda melayang yang tembus dinding dan label tujuan disembunyikan selama TOUR ====== */
+(() => {
+  const W = W174, Q = SV241; let on = null, papan = null;
+  const T8 = { warna: () => Q.D.kon === 'hijau' ? 'g' : 'b', sel: (sl, mt, ty) => { if (ty.fr) return '#5B7A99'; if (!mt.d) return ty.rf ? '#E9EEF0' : '#2E9E4F'; const c = new V3.THREE.Color(dcol(mt.d)); if (sl.size === 40) c.multiplyScalar(0.8); return c; } };
+  const lepas = () => { if (!papan) return; if (papan.parent) papan.parent.remove(papan); papan.geometry.dispose(); papan.material.map.dispose(); papan.material.dispose(); papan = null; };
+  const nomor = b => String(b || '').replace(/\D/g, '');
+  const buat = () => { lepas(); const L = R.cargo.slots.filter(s => s.w > 0); if (!L.length) return; const T = V3.THREE, k = GRAFIS.mutu() === 'low' ? 0.5 : 1, KW = 128, KH = 64, NC = 16, NR = Math.ceil(L.length / NC);
+    const map = canvasTex(T, NC * KW * k, NR * KH * k, c => { c.scale(k, k); c.textBaseline = 'middle'; c.textAlign = 'center'; L.forEach((sl, i) => { const X = i % NC * KW, Y = (i / NC | 0) * KH, m = (S.meta && S.meta[sl.cell]) || {}, kode = cellCodes(m.t), sp = kode ? specOf(kode) : null;
+      c.fillStyle = '#fff'; c.fillRect(X, Y, KW, KH); c.fillStyle = sp ? sp.c : '#26323a'; c.fillRect(X, Y, KW, 24); c.fillStyle = '#fff'; c.font = 'bold 18px Arial'; c.fillText((sp ? kode + ' · ' : '') + (sl.size === 40 ? "40'" : /\b21\b/.test(kode) ? "21'" : "20'"), X + KW / 2, Y + 13, KW - 8);
+      c.fillStyle = '#10181d'; c.font = 'bold 17px Arial'; c.fillText(nomor(sl.bay) + ' ' + rowT(sl.row) + ' T' + (nomor(sl.tier) || sl.tier || ''), X + KW / 2, Y + 35, KW - 8); c.font = '15px Arial'; c.fillText((m.d ? pCode(m.d) + ' · ' : '') + f(sl.w, 1) + ' t', X + KW / 2, Y + 53, KW - 8); }); });
+    map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter; map.anisotropy = 4;
+    const P = [], N = [], U = [], I = [], a = 0.62, b = 0.31;
+    L.forEach((sl, i) => { const g = slotGeo(sl); if (g.ty.fr || g.ty.iso || g.ty.ftmt) return; const u0 = (i % NC) / NC, u1 = (i % NC + 1) / NC, v1 = 1 - (i / NC | 0) / NR, v0 = 1 - ((i / NC | 0) + 1) / NR, y = g.y + 0.25, hx = g.len / 2 - 0.05, hz = 1.235;
+      const pl = (cx, cz, dx, dz, nx, nz) => { const s = P.length / 3; for (const [h, q, uu, vv] of [[-a, -b, u0, v0], [a, -b, u1, v0], [a, b, u1, v1], [-a, b, u0, v1]]) { P.push(cx + dx * h, y + q, cz + dz * h); N.push(nx, 0, nz); U.push(uu, vv); } I.push(s, s + 1, s + 2, s, s + 2, s + 3); };
+      pl(g.x + hx, sl.tcg, 0, -1, 1, 0); pl(g.x - hx, sl.tcg, 0, 1, -1, 0); pl(g.x, sl.tcg + hz, 1, 0, 0, 1); pl(g.x, sl.tcg - hz, -1, 0, 0, -1); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    papan = new T.Mesh(g, new T.MeshStandardMaterial({ map, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); papan.name = 'papan308'; V3.inner.add(papan); };
+  const rapi = () => { if (!on) return; if (V3.mg) V3.mg.visible = false; if (V3.pg) V3.pg.visible = false; };
+  { const _u = update3; update3 = function () { const r = _u.apply(this, arguments); if (on && V3.inited) try { buat(); rapi(); } catch (e) { console.warn('v308 papan', e); } return r; }; }
+  { const _p = pLabUpdate; pLabUpdate = function () { const r = _p.apply(this, arguments); rapi(); return r; }; }
+  { const _n = uiNow; uiNow = function () { const u = _n.apply(this, arguments); if (on && u && u.v3) u.v3.showCont = on.c; return u; }; }
+  const mulai = () => { on = { c: V3.showCont }; V3.tur308 = T8; V3.showCont = true; try { update3(); } catch (e) { console.warn('v308', e); } };
+  const usai = () => { if (!on) return; const c = on.c; on = null; V3.tur308 = null; lepas(); V3.showCont = c; try { update3(); } catch (e) { console.warn('v308', e); } };
+  { const _e = W.enter; W.enter = function () { if (W.on || !V3.inited) return _e.apply(this, arguments); mulai(); const r = _e.apply(this, arguments); if (!W.on) usai(); return r; }; }
+  { const _x = W.exit; W.exit = function () { const a = W.on, r = _x.apply(this, arguments); if (a && !W.on) usai(); return r; }; }
+  GRAFIS.saat(() => { if (on) try { buat(); } catch (e) {} });
+  W.papan308 = () => papan;
+})();
+</script>
+<!-- /MUATAN308 -->
 </body></html>
