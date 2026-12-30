@@ -643,7 +643,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 325, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 326, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -967,7 +967,8 @@ let R = null, V = null;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const f = (x, d = 3) => (x == null || !isFinite(x)) ? '—' : (+x).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+const FMT326 = {}; /* v326: pemformat angka dipakai ulang */
+const f = (x, d = 3) => (x == null || !isFinite(x)) ? '—' : (FMT326[d] || (FMT326[d] = new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(+x);
 const sg = x => x > 0 ? '+' : '';
 const D2R = Math.PI / 180;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -980,7 +981,7 @@ for (const b of DATA.bays) for (const t of b.tiers) for (const [c, r, tcg] of t.
 
 /* ---------- recompute ---------- */
 let rt = null;
-function schedule() { clearTimeout(rt); rt = setTimeout(recompute, 120); }
+function schedule(ms) { clearTimeout(rt); rt = setTimeout(recompute, typeof ms === 'number' ? ms : 120); }
 function recompute() {
   R = LC.compute(DATA, S); V = LC.survey(DATA, S, R);
   save();
@@ -1210,7 +1211,7 @@ function bayCard(b) {
   return `<div class="bay"><h3>${b.name}<small id="bf-${b.name.replace(' ', '')}"></small></h3><div class="scroll"><table class="bt">${hdr(dc)}${sec(deckT, dc)}${holdT.length ? `<tr class="hatch"><td colspan="${Math.max(dc.length, hc.length) + 1}"></td></tr>${hdr(hc)}${sec(holdT, hc)}` : ''}</table></div></div>`;
 }
 function parseCell(v) { v = v.trim(); if (v === '') return null; const n = v.replace(',', '.'); if (isFinite(+n)) return +n; return v.toUpperCase(); }
-function onCell(e) { const c = e.target.dataset.c; const v = parseCell(e.target.value); if (v == null) delete S.slots[c]; else S.slots[c] = v; paintCell(e.target); schedule(); }
+function onCell(e) { const c = e.target.dataset.c; const v = parseCell(e.target.value); if (v == null) delete S.slots[c]; else S.slots[c] = v; paintCell(e.target); schedule(500); }
 function paintCell(inp) {
   const v = S.slots[inp.dataset.c]; inp.classList.toggle('x', v === 'X'); inp.classList.toggle('tx', typeof v === 'string' && v !== 'X');
   if (typeof v === 'number' && v > 0) { const p = Math.min(1, v / 30); inp.style.background = `color-mix(in srgb, var(--heat) ${Math.round(12 + p * 58)}%, var(--panel))`; inp.style.color = p > 0.55 ? 'var(--accent-ink)' : ''; }
@@ -2447,10 +2448,13 @@ function alarmEval() {
 }
 let AC = null, lastAl = new Set();
 function beep() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.35); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+/* v326: tinggi kepala halaman diingat dan diperbarui saat ukurannya berubah, supaya tata letak tidak dihitung paksa di tiap isian sel */
+const HD326 = { h: null };
+function tinggi326(hd, bar) { if (HD326.h == null || !window.ResizeObserver) { HD326.h = hd.offsetHeight; if (window.ResizeObserver && !HD326.ro) { HD326.ro = new ResizeObserver(() => { HD326.h = hd.offsetHeight; bar.style.top = HD326.h + 'px'; }); HD326.ro.observe(hd, { box: 'border-box' }); } } return HD326.h; }
 function renderAlarms() {
   const A = alCfg(), L = alarmEval(); let bar = $('#alarmBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'alarmBar'; document.querySelector('header.top').insertAdjacentElement('afterend', bar); }
-  const hd = document.querySelector('header.top'); bar.style.top = (hd ? hd.offsetHeight : 0) + 'px';
+  const hd = document.querySelector('header.top'); { const t = hd ? tinggi326(hd, bar) : 0; if (bar.style.top !== t + 'px') bar.style.top = t + 'px'; }
   if (L.length) { bar.style.display = 'block'; bar.innerHTML = `<b>ALARM ${L.length}</b> · ${L.map(x => esc(x.t)).join(' · ')} <a href="#setelan">atur</a> <button id="alMute" class="alm" aria-label="Bunyi alarm">${A.sound ? 'Bunyi: ON' : 'Bunyi: OFF'}</button>`; $('#alMute').onclick = () => { A.sound = !A.sound; save(); renderAlarms(); }; } else { bar.style.display = 'none'; bar.innerHTML = ''; }
   const now = new Set(L.map(x => x.id)); if (A.sound && L.some(x => !lastAl.has(x.id))) beep(); lastAl = now;
   document.title = (L.length ? '⚠ ' : '') + (document.title || '').replace(/^⚠ /, '');
@@ -3526,10 +3530,17 @@ function fitPages() {
 }
 /* ---- PDF buatan sendiri (tanpa mesin cetak) ---- */
 function allCss() { let c = ''; for (const ss of document.styleSheets) { try { for (const r of ss.cssRules) c += r.cssText + '\n'; } catch (e) {} } return c.replace(/\]\]>/g, ']] >'); }
+/* v326: aturan CSS untuk PDF disusun sekali per laporan; aturan yang tidak mengenai satu pun bagian laporan dilewati */
+let CSS326 = null;
+function cssLaporan326() {
+  const rp = $('#rpt'), kena = q => { if (/[:*]|svg/i.test(q)) return true; try { return rp.matches(q) || !!rp.querySelector(q); } catch (e) { return true; } }; let c = '';
+  for (const ss of document.styleSheets) { try { for (const r of ss.cssRules) if (!r.selectorText || !rp || kena(r.selectorText)) c += r.cssText + '\n'; } catch (e) {} }
+  return c.replace(/\]\]>/g, ']] >');
+}
 async function pageToJpeg(el, scale) {
   const w = el.offsetWidth, h = el.offsetHeight, ff = (getComputedStyle(document.body).fontFamily || 'Arial').replace(/"/g, "'"), clone = el.cloneNode(true);
   const xml = new XMLSerializer().serializeToString(clone);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" id="rpt" style="display:block!important;position:static!important;overflow:hidden;width:${w}px;height:${h}px;margin:0;padding:0;background:#fff;font-family:${ff}"><style><![CDATA[${allCss()}]]></style>${xml}</div></foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" id="rpt" style="display:block!important;position:static!important;overflow:hidden;width:${w}px;height:${h}px;margin:0;padding:0;background:#fff;font-family:${ff}"><style><![CDATA[${CSS326 || (CSS326 = cssLaporan326())}]]></style>${xml}</div></foreignObject></svg>`;
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), img = new Image();
   await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('gambar halaman gagal dimuat')); img.src = url; });
   const cv = document.createElement('canvas'); cv.width = Math.round(w * scale); cv.height = Math.round(h * scale); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
@@ -3549,7 +3560,7 @@ function jpegPdf(pages) {
   push(x + `trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`); return new Blob(chunks, { type: 'application/pdf' });
 }
 async function makePdf(setMsg) {
-  const els = $$('#rpt .pg'), pages = [];
+  const els = $$('#rpt .pg'), pages = []; CSS326 = null;
   for (let i = 0; i < els.length; i++) { setMsg && setMsg(`Membuat halaman ${i + 1} dari ${els.length}…`); await new Promise(r => setTimeout(r, 30)); const r = await pageToJpeg(els[i], 2); r.land = els[i].classList.contains('ls'); pages.push(r); }
   return jpegPdf(pages);
 }
@@ -15057,7 +15068,7 @@ if (typeof pose119 === 'function') { const _p = pose119; pose119 = function (K) 
   /* manifest, tujuan, atau sel berubah: cache temuan dikosongkan supaya langsung diperbarui */
   const sig = () => { try { return JSON.stringify([S.pod, S.kh && S.kh.rows, (S.survey || {}).stat, bayByDest()]); } catch (e) { return ''; } };
   let last = null, tm = 0;
-  { const _r = renderPod; renderPod = function () { const o = _r.apply(this, arguments), s = sig(); if (s !== last) { last = s; RKC.r = null; clearTimeout(tm); tm = setTimeout(() => { try { renderAlarms(); } catch (e) { console.warn('v153', e); } }, 60); } return o; }; }
+  { const _r = renderPod; renderPod = function () { const o = _r.apply(this, arguments), s = sig(); if (s !== last) { last = s; RKC.r = null; clearTimeout(tm); if (!(window.CEPAT326 && CEPAT326.hitung)) /* v326: recompute() memanggil renderAlarms sendiri sesudah ini */ tm = setTimeout(() => { try { renderAlarms(); } catch (e) { console.warn('v153', e); } }, 60); } return o; }; }
   { const _g = goTo; goTo = function (go) { _g(go); if (go && go.sel) setTimeout(() => { const d = $(go.sel), h = $('header.top'); if (d) scrollTo({ top: Math.max(0, d.getBoundingClientRect().top + scrollY - (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) - 10), behavior: 'smooth' }); }, 650); }; }
   /* bilah "Perbaiki" memakai daftar pop-up (mulai level tertentu); temuan yang masih ada tidak boleh dinyatakan sudah terkoreksi */
   { const _x = fixBar; fixBar = function (items) { const k = POP.fix && String(POP.fix.key || ''), f = k && k.startsWith('rk:') && !(items || []).some(i => i && i.key === k) && rkEval().find(x => 'rk:' + x.id === k); return _x(f ? [...(items || []), { key: k }] : items); }; }
@@ -26203,4 +26214,34 @@ window.LANGKAH325 = (() => {
   return X; })();
 </script>
 <!-- /LANGKAH325 -->
+<script>/* ====== v326: input sel, Ringkasan, dan laporan lebih cepat ======
+   Hasil hitungan tidak diubah. Dalam satu putaran recompute(), hitungan yang sama tidak diulang dan tiap sel serta tabel manifest digambar satu kali saja.
+   Gambar 3D laporan dipakai lagi bila isian dan setelan belum berubah. */
+var CEPAT326 = { hitung: 0, P: null, foto: new Map(), sejak: 0 };
+(function () {
+  const Q = CEPAT326;
+  const putaran = fn => function () { if (Q.P) return fn.apply(this, arguments); Q.P = new Map(); try { return fn.apply(this, arguments); } finally { Q.P = null; } };
+  { const _r = recompute; recompute = putaran(function () { Q.kotor = 0; Q.hitung = 1; try { return _r.apply(this, arguments); } finally { Q.hitung = 0; } }); }
+  renderActive = putaran(renderActive);
+  /* save() dapat mengubah isian (pasangan 40', larangan muat): ingatan putaran ini dikosongkan */
+  { const _s = save; save = function () { try { return _s.apply(this, arguments); } finally { if (Q.P) Q.P.clear(); } }; }
+  const ingat = (nm, fn, kunci, salin) => function () { const P = Q.P; if (!P) return fn.apply(this, arguments); const k = nm + (kunci ? kunci() : ''), a = P.get(k); let v;
+    if (a && a.S === S && a.s === S.slots && a.m === S.meta && a.R === R) v = a.v; else { v = fn.apply(this, arguments); P.set(k, { S, s: S.slots, m: S.meta, R, v }); } return salin ? v.slice() : v; };
+  stkEval = ingat('stk', stkEval, () => { const c = stkCfg(); return c.h + '|' + c.m; }, true);
+  bayByDest = ingat('bbd', bayByDest);
+  /* saat mengetik di sel, hitung ulang menunggu jeda 0,5 detik (onCell); isi sel tetap disimpan dan diperiksa begitu selnya selesai diisi atau halaman ditutup */
+  { const g = document.getElementById('bayGrid'), simpan = () => { if (Q.kotor) { Q.kotor = 0; save(); } }; if (g) { g.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.c) Q.kotor = 1; }); g.addEventListener('change', simpan); } addEventListener('pagehide', simpan); }
+  /* sel dan tabel manifest: satu kali per putaran */
+  { const _p = paintCell; paintCell = function (inp) { const P = Q.P; if (P) { let g = P.get('sel'); if (!g) P.set('sel', g = new Set()); if (g.has(inp)) return; g.add(inp); } return _p.apply(this, arguments); }; }
+  { const _p = renderPod; renderPod = function () { const P = Q.P; if (P && P.get('pod') === S.pod) return; const r = _p.apply(this, arguments); if (P) P.set('pod', S.pod); return r; }; }
+  /* gambar 3D laporan */
+  const DATA326 = ['beranda', 'ringkasan', 'bayplan', 'tangki', 'stabilitas', 'sepatu', 'survey', 'tipe', 'evaluasi', 'setelan', 'data', 'kapal', 'tiba', 'teks', 'plug', 'opsi'];
+  addEventListener('hashchange', () => { if (!DATA326.includes(ACTIVE())) Q.foto.clear(); });
+  { const _i = initV3; initV3 = function () { const b = V3.inited, r = _i.apply(this, arguments); if (!b && V3.inited) { Q.sejak = Date.now(); } return r; }; }
+  { const _x = snap3dX; snap3dX = function (o) {
+    let k = null; try { if (V3.inited && DATA326.includes(ACTIVE()) && !(typeof W174 !== 'undefined' && W174.on)) k = JSON.stringify([S, o, typeof S98 !== 'undefined' ? S98 : 0, typeof S101 !== 'undefined' ? S101 : 0, typeof S118 !== 'undefined' ? S118 : 0], (n, v) => n === 'pop' ? undefined : v); } catch (e) { k = null; }
+    const a = k != null && Q.foto.get(k); if (a && Date.now() - a.t < 300000) return a.u;
+    const u = _x.apply(this, arguments); if (k != null && u && Date.now() - Q.sejak > 10000) { if (Q.foto.size > 5) Q.foto = new Map(); Q.foto.set(k, { t: Date.now(), u }); } return u; }; }
+})();
+</script>
 </body></html>
