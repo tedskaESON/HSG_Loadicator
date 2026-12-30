@@ -643,7 +643,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 330, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 331, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -15658,14 +15658,14 @@ var ER230 = {
     this.tangga(q, this.A, 0.74); this.tangga(q, this.C, 0.74); this.tangga(q, this.E, 0.74);
     /* bengkel: rangka putih + kawat anyaman, pintu di x 17,2-18,2 */
     const z = 4.15, X0 = 16.6, X1 = 23.72, H = 2.38, K = [], tg = (x, zz) => box(x, zz, 0.07, 0.07, 0, H, PT), rl = (u0, z0, u1, z1) => { for (const h of [0.06, 1.05, 2.02, H]) S([u0, F + h, z0], [u1, F + h, z1], 0.055, PT); K.push([u0, z0, u1, z1, F + 0.06, F + H]); };
-    for (const [u, v] of [[X0, 17.2], [18.2, X1]]) { rl(u, z, v, z); const n = Math.max(1, Math.round((v - u) / 0.95)); for (let i = 0; i <= n; i++) tg(u + (v - u) * i / n, z); } rl(X0, z, X0, 6.2); for (let i = 1; i < 3; i++) tg(X0, z + i * 0.9); S([17.2, F + 2.02, z], [18.2, F + 2.02, z], 0.055, PT); S([17.2, F + H, z], [18.2, F + H, z], 0.055, PT); K.push([17.2, z, 18.2, z, F + 2.02, F + H]);
-    /* daun pintu kawat terbuka ke dalam */ { const u0 = 18.17, d = 0.94; for (const h of [0.08, 1.05, 1.96]) S([u0, F + h, z + 0.05], [u0, F + h, z + d], 0.045, PT); for (const e of [0.05, d]) S([u0, F + 0.08, z + e], [u0, F + 1.96, z + e], 0.045, PT); K.push([u0, z + 0.05, u0, z + d, F + 0.08, F + 1.96]); } B(X0, X1, F, F + 0.07, z - 0.03, z + 0.03, HT); G.add(this.kawat(T, K)); this.tulis('BENGKEL / WORKSHOP', 1.5, 0.19, [19.4, F + 2.2, z - 0.05], [0, 0, -1], '#ffffff', '#1C5E37');
+    for (const [u, v] of [[18.2, X1]]) { /* v331: sudut belakang terbuka */ rl(u, z, v, z); const n = Math.max(1, Math.round((v - u) / 0.95)); for (let i = 0; i <= n; i++) tg(u + (v - u) * i / n, z); } rl(X0, 5.5, X0, 6.2); tg(X0, 5.5); for (const h of [2.02, H]) { S([X0, F + h, z], [18.2, F + h, z], 0.055, PT); S([X0, F + h, z], [X0, F + h, 5.5], 0.055, PT); } K.push([X0, z, 18.2, z, F + 2.02, F + H], [X0, z, X0, 5.5, F + 2.02, F + H]);
+    /* daun pintu kawat terbuka ke dalam */ { const u0 = 18.17, d = 0.94; for (const h of [0.08, 1.05, 1.96]) S([u0 + 0.05, F + h, z + 0.09], [u0 + d, F + h, z + 0.09], 0.045, PT); /* v331: terbuka rata ke dinding, tidak menutup jalan */ for (const e of [0.05, d]) S([u0 + e, F + 0.08, z + 0.09], [u0 + e, F + 1.96, z + 0.09], 0.045, PT); K.push([u0 + 0.05, z + 0.09, u0 + d, z + 0.09, F + 0.08, F + 1.96]); } B(X0, X1, F, F + 0.07, z - 0.03, z + 0.03, HT); G.add(this.kawat(T, K)); this.tulis('BENGKEL / WORKSHOP', 1.5, 0.19, [19.4, F + 2.2, z - 0.05], [0, 0, -1], '#ffffff', '#1C5E37');
     /* isi bengkel: bangku kerja + ragum, bubut, bor duduk, gerinda, rak, papan perkakas, tabung gas */
     box(20.4, 6.0, 3.0, 0.7, 0.82, 0.9, 0x6B4A2C); for (const x of [19.0, 20.4, 21.8]) box(x, 6.0, 0.08, 0.6, 0, 0.82, HT); box(20.4, 6.05, 2.8, 0.5, 0.25, 0.3, AG); box(19.4, 5.75, 0.22, 0.24, 0.9, 1.1, BI); S([19.4, F + 1.02, 5.45], [19.4, F + 1.02, 5.65], 0.04, AL); box(21.3, 6.0, 0.4, 0.2, 0.9, 1.12, HM); for (const e of [-0.24, 0.24]) S([21.3 + e - 0.03, F + 1.05, 6.0], [21.3 + e + 0.03, F + 1.05, 6.0], 0.2, GL);
     B(18.9, 21.9, F + 1.25, F + 2.05, wt - 0.17, wt - 0.14, 0xC9C2A6); for (let i = 0; i < 12; i++) { const x = 19.05 + i * 0.24, h = 0.2 + (i * 37 % 5) * 0.07; B(x, x + 0.045, F + 1.95 - h, F + 1.95, wt - 0.2, wt - 0.17, i % 3 ? AG : MR); }
     box(22.9, 5.6, 0.62, 2.0, 0, 0.7, HM); box(22.9, 4.85, 0.6, 0.5, 0.7, 1.25, HG); box(22.9, 6.4, 0.5, 0.36, 0.7, 1.1, HG); S([22.9, F + 0.98, 5.1], [22.9, F + 0.98, 5.35], 0.3, AL); S([22.9, F + 0.98, 5.35], [22.9, F + 0.98, 6.2], 0.07, AL); box(22.72, 5.7, 0.3, 0.3, 0.7, 0.95, AG);
     box(17.1, 5.85, 0.45, 0.55, 0, 0.1, AG); st(17.1, 6.0, 0.1, 1.75, 0.11, AL); box(17.1, 5.85, 0.3, 0.55, 1.35, 1.7, HM); box(17.1, 5.7, 0.36, 0.36, 0.85, 0.9, AG); st(17.1, 5.63, 1.1, 1.35, 0.05, AL); for (const [e, c] of [[0, 0x1E4F9A], [0.27, 0x8a1f1f]]) { st(18.6 - e * 0 + e, 6.22, 0, 1.25, 0.23, c); st(18.6 + e, 6.22, 1.25, 1.4, 0.1, AG); }
-    /* di depan bengkel ujung belakang: rantai kerekan, gulungan */ for (let i = 0; i < 5; i++) S([14.45, F + 0.3 + (i % 2) * 0.2, 4.05 + i * 0.13], [14.45, F + 1.9, 4.05 + i * 0.13], 0.035, GL); S([14.42, F + 1.92, 3.95], [14.42, F + 1.92, 4.75], 0.05, PT); box(15.3, 4.6, 0.9, 1.0, 0, 1.15, HM); box(15.3, 4.6, 0.92, 1.02, 1.15, 1.2, HG);
+    /* di depan bengkel ujung belakang: rantai kerekan, gulungan */ for (let i = 0; i < 5; i++) S([14.45, F + 0.3 + (i % 2) * 0.2, 4.05 + i * 0.13], [14.45, F + 1.9, 4.05 + i * 0.13], 0.035, GL); S([14.42, F + 1.92, 3.95], [14.42, F + 1.92, 4.75], 0.05, PT); box(15.02, 4.75, 0.8, 1.0, 0, 1.15, HM); box(15.02, 4.75, 0.82, 1.02, 1.15, 1.2, HG); /* v331: digeser dari jalur tangga */
     /* kiri: botol angin, kompresor, hidrofor, panel (perkiraan) */ for (const x of [22.9, 21.8]) { st(x, -5.85, 0.15, 1.9, 0.85, AG); k.s([x, F + 1.9, -5.85], 0.85, 0.5, 0.85, AG); st(x, -5.85, 2.1, 2.3, 0.12, MR); box(x, -5.85, 0.6, 0.6, 0, 0.16, HT); } this.tulis('AIR RECEIVER', 0.8, 0.12, [22.35, F + 1.3, -5.4], [0, 0, 1], '#17301f'); for (const x of [20.2, 18.6]) { box(x, -5.8, 1.2, 0.7, 0, 0.18, HT); box(x + 0.2, -5.8, 0.5, 0.5, 0.18, 0.95, HM); for (const e of [-0.12, 0.12]) st(x + 0.2 + e, -5.8, 0.95, 1.2, 0.2, HG); S([x - 0.55, F + 0.48, -5.8], [x - 0.08, F + 0.48, -5.8], 0.42, BI); } st(16.7, -5.3, 0.1, 1.5, 0.8, BI); k.s([16.7, F + 1.5, -5.3], 0.8, 0.45, 0.8, BI); box(15.5, -4.6, 0.9, 0.9, 0, 0.9, AL);
     P([[14.6, Y - 0.5, -5.9], [23.6, Y - 0.5, -5.9]], 0.16, BI, a); P([[14.6, Y - 0.45, -5.5], [23.6, Y - 0.45, -5.5]], 0.1, MR, a); P([[14.6, Y - 0.5, 3.75], [23.6, Y - 0.5, 3.75]], 0.12, KU, a); P([[14.6, Y - 0.45, 5.9], [23.6, Y - 0.45, 5.9]], 0.14, PT, a);
     for (const x of [15.7, 18.5, 21.3]) for (const zz of [3.4, 5.7, -4.4]) if (x > 16 || zz < 5) lamp.box(x, Y - 0.36, zz, 0.95, 0.05, 0.14); },
@@ -23814,7 +23814,7 @@ const GERAK258 = { kanan: [0, 0], lari: false, yaw: 0, dist: 0, tw: null, ad: nu
   const g = el$('button', 'st263', '⚙ Setelan'); g.type = 'button'; g.setAttribute('aria-haspopup', 'dialog'); w.append(g);
   const m = el$('div'); m.id = 'menu263'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Setelan tour'); w.append(m);
   const pil = (k, L) => `<div class="s" data-k="${k}">${L.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${(Q.D[k] || (k === 'kon' ? 'bay' : '')) === v}">${t}</button>`).join('')}</div>`;
-  const bukaMenu = () => { W.joy = [0, 0]; W.keys = {}; m.innerHTML = `<div class="k"><div class="h"><b>⚙ Setelan tour</b><button type="button" class="u" data-x>Lanjut main</button></div><div class="g">Karakter</div><div class="s">${A ? '<button type="button" data-kar263>🧑‍✈️ Ubah karakter dan suara</button>' : ''}</div><div class="g">Pengaturan grafis</div>${pilMutu('s')}<p>${GRAFIS.ket}</p><div class="g">Warna kontainer</div>${pil('kon', [['bay', 'Seperti Bayplan'], ['hijau', 'Hijau SPIL']])}<div class="g">Bahasa percakapan</div>${pil('bhs', [['id', 'Indonesia'], ['en', 'English'], ['dua', 'Keduanya']])}<div class="g">Musik latar</div>${pil('musik', [['mati', 'Mati'], ['pelan', 'Pelan'], ['sedang', 'Sedang']])}${Q.D.mode && Q.D.mode !== 'bebas' ? '' : '<div class="g">Status kapal</div>' + pil('stat', [['auto', 'Otomatis'], ['sandar', 'Sandar'], ['layar', 'Berlayar'], ['labuh', 'Berlabuh']])}<p>Versi ${VERSI.nama()}</p></div>`; m.classList.add('on'); m.querySelector('[data-x]').focus({ preventScroll: true }); };
+  const bukaMenu = () => { W.joy = [0, 0]; W.keys = {}; m.innerHTML = `<div class="k"><div class="h"><b>⚙ Setelan tour</b><button type="button" class="u" data-x>Lanjut main</button></div><div class="g">Karakter</div><div class="s">${A ? '<button type="button" data-kar263>🧑‍✈️ Ubah karakter dan suara</button>' : ''}</div><div class="g">Pengaturan grafis</div>${pilMutu('s')}<p>${GRAFIS.ket}</p><div class="g">Muatan di Tour</div>${MUAT331.html()}<div class="g">Bahasa percakapan</div>${pil('bhs', [['id', 'Indonesia'], ['en', 'English'], ['dua', 'Keduanya']])}<div class="g">Musik latar</div>${pil('musik', [['mati', 'Mati'], ['pelan', 'Pelan'], ['sedang', 'Sedang']])}${Q.D.mode && Q.D.mode !== 'bebas' ? '' : '<div class="g">Status kapal</div>' + pil('stat', [['auto', 'Otomatis'], ['sandar', 'Sandar'], ['layar', 'Berlayar'], ['labuh', 'Berlabuh']])}<p>Versi ${VERSI.nama()}</p></div>`; m.classList.add('on'); m.querySelector('[data-x]').focus({ preventScroll: true }); };
   function tutupMenu() { m.classList.remove('on'); m.innerHTML = ''; }
   g.onclick = e => { e.stopPropagation(); bukaMenu(); };
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick', 'contextmenu']) m.addEventListener(t, e => e.stopPropagation(), { passive: true });
@@ -25587,7 +25587,7 @@ const TANGKI301 = {};
   /* sounding (m) dari pecahan volume, dari tabel sounding booklet */
   X.snd = (t, f) => { const b = tb(t); if (!b) return 0; const v = f * b[b.length - 1][1]; if (v <= b[0][1]) return b[0][0]; for (let i = 1; i < b.length; i++) if (v <= b[i][1]) { const a = b[i - 1], c = b[i]; return a[0] + (c[0] - a[0]) * (v - a[1]) / Math.max(1e-6, c[1] - a[1]); } return b[b.length - 1][0]; };
   /* simulasi stabilitas: salinan S, loadikator asli tidak tersentuh */
-  X.hitung = ubah => { const f = Object.assign({}, X.D().f, ubah || {}), s = Object.assign({}, S.snd); for (const t of DATA.tanks) if (tb(t) && Math.abs((f[t.row] || 0) - (A0[t.row] || 0)) > 0.002) s[t.row] = +X.snd(t, f[t.row]).toFixed(3); try { return LC.compute(DATA, Object.assign({}, S, { snd: s })); } catch (e) { return null; } };
+  X.hitung = ubah => { const S = MUAT331.s(); /* v331 */ const f = Object.assign({}, X.D().f, ubah || {}), s = Object.assign({}, S.snd); for (const t of DATA.tanks) if (tb(t) && Math.abs((f[t.row] || 0) - (A0[t.row] || 0)) > 0.002) s[t.row] = +X.snd(t, f[t.row]).toFixed(3); try { return LC.compute(DATA, Object.assign({}, S, { snd: s })); } catch (e) { return null; } };
   const jam = () => { const h = Q.jam || 0; return String(Math.floor(h)).padStart(2, '0') + '.' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); };
   function catat(t) { const d = X.D(); d.L.unshift([jam(), t]); if (d.L.length > 60) d.L.length = 60; }
   X.catat = catat;
@@ -25870,11 +25870,11 @@ const TANGKI301 = {};
    - penanda melayang yang tembus dinding dan label tujuan disembunyikan selama TOUR ====== */
 (() => {
   const W = W174, Q = SV241; let on = null, papan = null;
-  const T8 = { warna: () => Q.D.kon === 'hijau' ? 'g' : 'b', sel: (sl, mt, ty) => { if (ty.fr) return '#5B7A99'; if (!mt.d) return ty.rf ? '#E9EEF0' : '#2E9E4F'; const c = new V3.THREE.Color(dcol(mt.d)); if (sl.size === 40) c.multiplyScalar(0.8); return c; } };
+  const T8 = { warna: () => 'g' /* v331: selalu hijau SPIL */, sel: (sl, mt, ty) => { if (ty.fr) return '#5B7A99'; if (!mt.d) return ty.rf ? '#E9EEF0' : '#2E9E4F'; const c = new V3.THREE.Color(dcol(mt.d)); if (sl.size === 40) c.multiplyScalar(0.8); return c; } };
   const lepas = () => { if (!papan) return; if (papan.parent) papan.parent.remove(papan); papan.geometry.dispose(); papan.material.map.dispose(); papan.material.dispose(); papan = null; };
   const nomor = b => String(b || '').replace(/\D/g, '');
   const buat = () => { lepas(); const L = R.cargo.slots.filter(s => s.w > 0); if (!L.length) return; const T = V3.THREE, k = GRAFIS.mutu() === 'low' ? 0.5 : 1, KW = 128, KH = 64, NC = 16, NR = Math.ceil(L.length / NC);
-    const map = canvasTex(T, NC * KW * k, NR * KH * k, c => { c.scale(k, k); c.textBaseline = 'middle'; c.textAlign = 'center'; L.forEach((sl, i) => { const X = i % NC * KW, Y = (i / NC | 0) * KH, m = (S.meta && S.meta[sl.cell]) || {}, kode = cellCodes(m.t), sp = kode ? specOf(kode) : null;
+    const map = canvasTex(T, NC * KW * k, NR * KH * k, c => { c.scale(k, k); c.textBaseline = 'middle'; c.textAlign = 'center'; L.forEach((sl, i) => { const X = i % NC * KW, Y = (i / NC | 0) * KH, m = (MUAT331.s().meta || {})[sl.cell] || {}, kode = cellCodes(m.t), sp = kode ? specOf(kode) : null;
       c.fillStyle = '#fff'; c.fillRect(X, Y, KW, KH); c.fillStyle = sp ? sp.c : '#26323a'; c.fillRect(X, Y, KW, 24); c.fillStyle = '#fff'; c.font = 'bold 18px Arial'; c.fillText((sp ? kode + ' · ' : '') + (sl.size === 40 ? "40'" : /\b21\b/.test(kode) ? "21'" : "20'"), X + KW / 2, Y + 13, KW - 8);
       c.fillStyle = '#10181d'; c.font = 'bold 17px Arial'; c.fillText(nomor(sl.bay) + ' ' + rowT(sl.row) + ' T' + (nomor(sl.tier) || sl.tier || ''), X + KW / 2, Y + 35, KW - 8); c.font = '15px Arial'; c.fillText((m.d ? pCode(m.d) + ' · ' : '') + f(sl.w, 1) + ' t', X + KW / 2, Y + 53, KW - 8); }); });
     map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter; map.anisotropy = 4;
@@ -25932,7 +25932,7 @@ const KARGO314 = {};
   const tb = t => t.tb && t.tb.length ? t.tb : null, TK = () => DATA.tanks.filter(t => t.g === 'ballast' && tb(t) && t.cap);
   const isi = (s, t) => { const b = tb(t), v = +s.snd[t.row] || 0, m = b[b.length - 1]; if (v <= b[0][0]) return b[0][1] / m[1] * (v > 0 ? 1 : 0); for (let i = 1; i < b.length; i++) if (v <= b[i][0]) { const p = b[i - 1], q = b[i]; return (p[1] + (q[1] - p[1]) * (v - p[0]) / Math.max(1e-6, q[0] - p[0])) / m[1]; } return 1; };
   const atur = (s, t, f) => { if (f < 0.01) delete s.snd[t.row]; else s.snd[t.row] = +TANGKI301.snd(t, Math.min(0.98, f)).toFixed(3); };
-  X.salinan = () => Object.assign({}, S, { slots: salin(S.slots), snd: salin(S.snd), boom: salin(S.boom), fixed: salin(S.fixed) });
+  X.salinan = () => { const S = MUAT331.s(); /* v331 */ return Object.assign({}, S, { slots: salin(S.slots), snd: salin(S.snd), boom: salin(S.boom), fixed: salin(S.fixed) }); };
   X.hitung = s => LC.compute(DATA, s);
   X.sel = () => { if (X.SEL) return X.SEL; const o = {}; for (const b of DATA.bays) for (const t of b.tiers) if (t.deck) for (const c of t.cells) o[+b.name.replace(/\D/g, '') + '|' + t.tier + '|' + c[1]] = { id: c[0], x: t.lcg, y: t.vcg, z: c[2], bay: b.name, t: +t.tier, r: c[1] }; return X.SEL = o; };
   X.dekKosong = s => { for (const k in X.sel()) delete s.slots[X.SEL[k].id]; };
@@ -26488,4 +26488,131 @@ var CEPAT326 = { hitung: 0, P: null, foto: new Map(), sejak: 0 };
     const u = _x.apply(this, arguments); if (k != null && u && Date.now() - Q.sejak > 10000) { if (Q.foto.size > 5) Q.foto = new Map(); Q.foto.set(k, { t: Date.now(), u }); } return u; }; }
 })();
 </script>
+<!-- TUR331 -->
+<style>
+.mt331{box-sizing:border-box;width:100%;min-height:42px;padding:8px 10px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:#164A6D;color:#fff;font:600 14px/1.25 system-ui,sans-serif}
+.mt331 option{background:#0E2A3F;color:#fff}#mulai216 .mt331k p{margin:6px 0 0;font-size:12.5px;color:#C9DCE8}
+</style>
+<script>
+/* ====== v331 (Mas Eson, 30 Des 2026): perbaikan TOUR sebelum Fase 6.
+   MUAT331  : muatan TOUR dipilih dari simpanan loadicator; STORY dan CAMPAIGN memakai muatan rekaman (Ship Condition Booklet). S asli tidak pernah ditulis, R asli dikembalikan saat keluar TOUR.
+   PINTU331 : pintu terbuka sendiri saat didekati lalu dilewati sambil melangkah. Tombol lama tetap ada sebagai cadangan.
+   JATUH331 : tanda larangan stantion Bay 31-33 row 07/08 yang berisi muatan, dan jatuh dari tepi stantion itu (nyawa -20%).
+   JALAN331 : bila tertahan sudut, pegangan tangga, atau kru, langkah dicarikan jalan memutar yang pendek. ====== */
+var MUAT331 = { S: null, R: null, k: '' };
+(() => {
+  const M = MUAT331, Q = SV241, W = W174; let nyala = false, asli = null;
+  const salin = o => JSON.parse(JSON.stringify(o)); let BK = null;
+  const booklet = () => { if (!BK) try { BK = JSON.parse(document.getElementById('BOOKLET').textContent); } catch (e) { BK = []; } return BK; };
+  const pendek = b => b.judul.replace(/\s*\([^)]*\)\s*$/, '');
+  /* tugas cerita -> kondisi rekaman yang cocok */
+  M.CAMPAIGN = { arr: 'no15', sdr: 'no15', dep: 'no14', cas: 'no14', bma: 'no15', bmb: 'no15', bmc: 'no15', bmd: 'no15', sopa: 'no14', sopb: 'no14', sopc: 'no14', sopd: 'no14' };
+  M.STORY = { sdr: 'no15', lbh: 'no15', mua: 'no15', brk: 'no14', dok: 'no1', trl: 'no2' }; /* tugas di laut lainnya: no14 */
+  M.mau = () => { const m = Q.mode(); if (m === 'campaign') { const k = Q.campaign && Q.campaign.D().k; return 'bk:' + (M.CAMPAIGN[k] || 'no14'); }
+    if (m === 'story') { const s = Q.story.D(), B = Q.story.BAB, t = Q.S && Q.S.story || [s.b, s.t], b = B[Math.min(t[0], B.length - 1)], q = b.T[Math.min(t[1], b.T.length - 1)]; return 'bk:' + (M.STORY[q.k] || 'no14'); } return Q.D.muat || 'kini'; };
+  M.daftar = () => { const L = [['kini', 'Isian loadicator sekarang']]; try { for (const h of histGet()) if (h.state && h.state.slots) L.push(['h:' + h.id, `${h.label || 'Tanpa judul'} · ${h.sum ? h.sum.box + ' box · ' : ''}${fdt(h.at)}`]); } catch (e) {} for (const b of booklet()) L.push(['bk:' + b.id, '📘 ' + pendek(b)]); return L; };
+  M.nama = k => { if (k.startsWith('bk:')) { const b = booklet().find(b => 'bk:' + b.id === k); return b ? pendek(b) : 'Isian loadicator sekarang'; } if (k.startsWith('h:')) { const h = histGet().find(h => 'h:' + h.id === k); return h ? h.label || 'Riwayat' : 'Isian loadicator sekarang'; } return 'Isian loadicator sekarang'; };
+  const ambil = k => { let st = null; try { if (k.startsWith('bk:')) { const b = booklet().find(b => 'bk:' + b.id === k); if (b) st = parseFile(b.cld).st; } else if (k.startsWith('h:')) { const h = histGet().find(h => 'h:' + h.id === k); if (h) st = h.state; } } catch (e) { console.warn('v331 muatan', e); }
+    if (!st) return null; const s = Object.assign(salin(DEF), salin(st), { params: Object.assign(salin(DEF.params), st.params || {}) }); s.meta = s.meta || {}; s.ui = S.ui; return s; };
+  /* menyamakan muatan dengan pilihan; true bila berganti */
+  M.terap = () => { if (!nyala) return false; const k = M.mau(); if (k === M.k) return false; const s = k === 'kini' ? null : ambil(k); let r = null; if (s) try { r = LC.compute(DATA, s); } catch (e) { console.warn('v331 hitung', e); } M.k = k; M.S = r ? s : null; M.R = r; R = r || asli; return true; };
+  M.s = () => { if (nyala && !(typeof KARGO314 !== 'undefined' && KARGO314.r)) M.terap(); return nyala && M.S || S; };
+  const gambar = () => { try { update3(); W.build(); } catch (e) { console.warn('v331 gambar', e); } };
+  M.segar = () => { if (M.terap()) { gambar(); if (W.p && !W.freeAt(W.p.x, W.p.y, W.p.z) && !TEMU.d && !LR183.walk && !TUN207.on) W.place(W.p.x, W.p.y, W.p.z, W.yaw); Q.kabar && Q.kabar('📦 Muatan: ' + M.nama(M.k)); return true; } return false; };
+  /* yang membaca data asli selalu memakai R asli */
+  const denganAsli = fn => function () { if (!nyala || R === asli) return fn.apply(this, arguments); const t = R; R = asli; try { return fn.apply(this, arguments); } finally { R = t; } };
+  { const _r = recompute; recompute = function () { if (!nyala) return _r.apply(this, arguments); R = asli; try { return _r.apply(this, arguments); } finally { asli = R; R = M.R || asli; } }; }
+  renderAlarms = denganAsli(renderAlarms); checkPop = denganAsli(checkPop); pushHistory = denganAsli(pushHistory);
+  /* gambar 3D membaca isian (jenis, tujuan) dari simpanan yang dipilih; pemasangan sinkron, S asli langsung kembali */
+  { const _u = update3; update3 = function () { if (!nyala || !M.S || S === M.S) return _u.apply(this, arguments); const a = S; S = M.S; try { return _u.apply(this, arguments); } finally { S = a; } }; }
+  { const _e = W.enter; W.enter = function () { if (W.on || !V3.inited || !R) return _e.apply(this, arguments); asli = R; nyala = true; M.k = 'kini'; M.terap(); const r = _e.apply(this, arguments); if (!W.on) mati(); return r; }; }
+  function mati() { if (!nyala) return; nyala = false; R = asli; asli = M.S = M.R = null; M.k = ''; }
+  { const _x = W.exit; W.exit = function () { if (!W.on) return _x.apply(this, arguments); mati(); const r = _x.apply(this, arguments); try { update3(); } catch (e) {} return r; }; }
+  let tc = 0; Q.tik.push((dt, now) => { if (now < tc) return; tc = now + 700; if (nyala && !TEMU.sibuk && !Q.jatuh && !(typeof KARGO314 !== 'undefined' && KARGO314.r) && !(Q.S && Q.S.camp)) M.segar(); });
+  M.uji = () => ({ nyala, asli });
+  /* pilihan di menu awal dan di Setelan */
+  const cerita = () => /^(story|campaign)$/.test(Q.mode());
+  M.html = () => { if (cerita()) return `<p>Muatan mengikuti cerita: <b>${esc(M.nama(M.mau()))}</b>. Isian loadicator sampean tidak dipakai dan tidak berubah.</p>`; const k = Q.D.muat || 'kini', L = M.daftar(); return `<select class="mt331" data-muat aria-label="Muatan di Tour">${L.map(([v, t]) => `<option value="${esc(v)}"${v === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><p>Diambil dari Riwayat dan Ship Condition Booklet. Isian loadicator sampean tidak berubah.</p>`; };
+  addEventListener('change', e => { const s = e.target; if (!s.matches || !s.matches('select[data-muat]')) return; e.stopPropagation(); Q.D.muat = s.value; Q.simpan(); if (W.on) M.segar(); }, true);
+  { const _k = Q.kartuMode, dl = document.getElementById('mulai216'); const pasang = () => { const md = dl && dl.querySelector('.sv-md'); if (!md) return; const l = dl.querySelector('.mt331k'); if (l) l.remove(); const e = document.createElement('div'); e.className = 'mt331k'; e.innerHTML = '<div class="gr">Muatan di Tour</div>' + M.html(); md.insertAdjacentElement('afterend', e); };
+    if (dl) new MutationObserver(() => { const md = dl.querySelector('.sv-md'); if (md && md !== M.md) { M.md = md; pasang(); } }).observe(dl, { childList: true, subtree: true }); }
+})();
+
+(() => {
+  const Q = SV241, W = W174, G = GERAK258, PT = PINTU323, w = document.getElementById('w174'), jepit = (v, a, b) => Math.max(a, Math.min(b, v)), sudut = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const J = window.JALAN331 = { au: null, cj: null, n: 0 };
+  const sibuk = () => TEMU.sibuk || Q.aksi || G.ad || Q.S || Q.jatuh || TG215.j || PANJAT311.st || (window.LANGKAH325 && LANGKAH325.S) || Q.duduk || KEMUDI.on || Q.loncat > 0 || w.classList.contains('sv-panggung') || Q.Z && Q.Z.on;
+  /* arah yang diminta pemain, koordinat kapal */
+  const niat = () => { const K = W.keys, j = W.joy; let f = -j[1] + (K.w ? 1 : 0) - (K.s ? 1 : 0), s = j[0] + (K.d ? 1 : 0) - (K.a ? 1 : 0); const l = Math.hypot(f, s); if (l < 0.3) return null; const c = Math.cos(W.yaw), n = Math.sin(W.yaw); return [(f * c - s * n) / l, (f * n + s * c) / l, Math.min(1, l)]; };
+  const joy = (x, z, l) => { const c = Math.cos(W.yaw), n = Math.sin(W.yaw); return [(-x * n + z * c) * l, -(x * c + z * n) * l]; };
+
+  /* ---------- pintu otomatis ---------- */
+  let L0 = [], jeda = 0, dorong = 0;
+  { const _a = TEMU.aksi; TEMU.aksi = L => { L0 = L; return _a(L); }; }
+  const bunyi = () => { Q.nada(0, 0.05, 900, 500, 0.12, 'square'); Q.derau(0.05, 0.4, 260, 420, 0.07, 6); };
+  /* melangkah ke arah d, pintu dibuka, lalu fn memindahkan ke ruang seberang; langkah diteruskan sampai lewat ambang */
+  const lewati = J.lewati = (fn, d, buka) => { if (J.au) return; if (buka) buka(); bunyi(); J.cj = null; J.au = { t: 0, f: 0, d, fn }; };
+  G.tawar = (t, fn) => { const v = Math.hypot(W.vx, W.vz) || 1; if (!sibuk() && performance.now() > jeda) lewati(fn, [W.vx / v, W.vz / v]); };
+  const arah = (p, a, r, min) => { const P = W.p, dx = p[0] - P.x, dz = p[1] - P.z; return Math.hypot(dx, dz) < r && a[0] * p[2] + a[1] * p[3] > min; };
+  const pintu = a => { const P = W.p, D3 = TEMU.d, now = performance.now(); if (now < jeda) return false;
+    const s = L0.find(q => D3 ? /^🚪 Keluar ke/.test(q[0]) : /^🚪 Masuk/.test(q[0]));
+    if (s && /koridor Deck 1/.test(s[0])) { if (a[0] < -0.5 && P.x < 2.9) { lewati(s[1], [-1, 0]); return true; } }
+    else if (s) for (const [n] of D3 ? [[D3]] : DECK149) { if (Math.abs(P.y - TEMU.y(n)) > 0.45) continue; for (const l of LUAR194(n)) { const q = D3 ? l.i : l.o, y = D3 ? l.yo : l.yi; if (!arah([q[0], q[1], Math.cos(y), Math.sin(y)], a, 0.95, 0.5)) continue;
+      lewati(s[1], [Math.cos(y), Math.sin(y)], () => { const d = PT.dekat(l.o[0], TEMU.y(n), l.o[1], 1.9); if (d) PT.BK[PT.kunci(d)] = 1; for (const p of TEMU.pin) if (p.luar && Math.hypot(p.x - q[0], p.z - q[1]) < 1.9) p.mau = 1; }); return true; } }
+    if (D3 && Math.abs(P.y - TEMU.y(D3)) < 0.3) for (const p of TEMU.pin) { if (p.luar || p.mau || p.v > 0.5) continue; const dx = p.x - P.x, dz = p.z - P.z, r = Math.hypot(dx, dz), n = p.p.n, m = Math.abs((p.p.ax === 'x' ? dz : dx)); if (r > 1.25 || m > 0.75 || (a[0] * dx + a[1] * dz) / (r || 1) < 0.6 || Math.abs(a[0] * n[0] + a[1] * n[1]) < 0.55) continue;
+      if (!p.kb) { p.sy = now + 5000; p.mau = 1; bunyi(); } else if (r < 0.95 && dorong > 0.45) { p.mau = 1; p.t3 = now + 5000; bunyi(); } }
+    if (!D3 && window.LANGKAH325) for (const q of LANGKAH325.ambang()) { if (q.buka || Math.abs(P.y - q.y) > 0.8) continue; const dx = q.x - P.x, dz = q.z - P.z, r = Math.hypot(dx, dz), t = Math.abs(q.sx ? dz : dx), v = q.sx ? a[0] * Math.sign(dx) : a[1] * Math.sign(dz); if (r > 1.4 || t > q.w + 0.2 || v < 0.6) continue;
+      if (q.sx) { STORE201.buka = STORE201.buka || {}; STORE201.buka[q.z > 0 ? 1 : -1] = 1; } else { let k = null; for (const i in HC218.DN || {}) if (HC218.DN[i].x === q.x && HC218.DN[i].z === q.z) k = i; if (k != null) delete PT.HC[k]; else HB317.mb = true; } bunyi(); }
+    return false; };
+
+  /* ---------- mencari jalan memutar yang pendek ---------- */
+  const cari = J.cari = a => { const P0 = W.p, si = W.sisi, S = 0.15, key = p => Math.round(p.x / S) + ',' + Math.round(p.z / S) + ',' + Math.round(p.y * 2), M = new Map([[key(P0), 1]]), A = [{ p: { ...P0 }, i: -1, l: 0 }]; let ok = null;
+    try { for (let i = 0; i < A.length && i < 2600 && !ok; i++) { const q = A[i], maju = (q.p.x - P0.x) * a[0] + (q.p.z - P0.z) * a[1], sm = Math.abs(-(q.p.x - P0.x) * a[1] + (q.p.z - P0.z) * a[0]); if (maju > 0.9 && sm < 1.7) { W.p = { ...q.p }; if (W.move(a[0] * 0.45, a[1] * 0.45) > 0.95) { ok = q; break; } } if (q.l > 6.6 || maju < -2.1 || sm > 2.1) continue;
+        for (const [x, z] of [[S, 0], [-S, 0], [0, S], [0, -S]]) { W.p = { ...q.p }; if (W.move(x, z) < 0.99) continue; const k = key(W.p); if (M.has(k)) continue; M.set(k, 1); A.push({ p: W.p, i, l: q.l + S }); } } } finally { W.p = P0; W.sisi = si; }
+    if (!ok) return null; const L = []; for (let q = ok; q; q = A[q.i]) L.unshift([q.p.x, q.p.z]); return L; };
+  /* menyisakan titik belok saja */
+  const ringkas = L => L.filter((p, i) => !i || i === L.length - 1 || Math.abs((L[i + 1][0] - p[0]) - (p[0] - L[i - 1][0])) > 0.02 || Math.abs((L[i + 1][1] - p[1]) - (p[1] - L[i - 1][1])) > 0.02).slice(1);
+
+  /* ---------- stantion Bay 31-33 ---------- */
+  const X = window.JATUH331 = { n: 0, NY: 20, on: null }, D = () => HULL.D;
+  const luar = () => W.on && W.p && !TEMU.d && !LR183.walk && !TUN207.on && !W.palka && !W.tangki, area = X.area = () => { const P = W.p; return luar() && P.x > 9.9 && P.x < 25.9 && Math.abs(P.z) > 7.1 && P.y > D() + 2.4 && P.y < D() + 3.9; };
+  const kotak = X.kotak = s => { const L = []; for (const q of R.cargo.slots) { if (!(q.w > 0) || !q.deck || Math.abs(q.tcg) < 8 || Math.sign(q.tcg) !== s) continue; const g = slotGeo(q); if (g.x > 26 || g.y > D() + 6.2) continue; L.push([g.x - g.len / 2, g.x + g.len / 2, q.tcg]); } return L; };
+  const isi = (x, z) => { for (const [a, b, t] of kotak(z > 0 ? 1 : -1)) if (x > a - 0.15 && x < b + 0.15 && Math.abs(z - t) < 1.4) return true; return false; };
+  { const _p = W.padat; W.padat = function (x, z, y) { if (luar() && x > 9.9 && x < 25.9 && Math.abs(z) > 7.1 && y > D() + 2.4 && y < D() + 3.9 && isi(x, z) && !isi(W.p.x, W.p.z)) { X.tahan = performance.now(); return true; } return _p.apply(this, arguments); }; }
+  /* papan larangan: digambar di kedua ujung deretan yang berisi muatan */
+  let papan = null, tp = 0; const tulis = () => { const T = V3.THREE, tx = canvasTex(T, 512, 300, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 512, 300); c.strokeStyle = '#C21F2E'; c.lineWidth = 16; c.strokeRect(8, 8, 496, 284); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 12; c.beginPath(); c.arc(96, 88, 50, 0, 6.3); c.moveTo(61, 53); c.lineTo(131, 123); c.stroke(); c.fillStyle = '#10181d'; c.beginPath(); c.arc(96, 58, 9, 0, 6.3); c.fill(); c.fillRect(86, 69, 20, 32); c.fillRect(86, 99, 8, 24); c.fillRect(98, 99, 8, 24); c.fillStyle = '#C21F2E'; c.font = '800 40px Arial'; c.fillText('TIDAK BISA', 330, 62, 330); c.fillText('DIAKSES', 330, 110, 330); c.fillStyle = '#10181d'; c.font = '700 34px Arial'; c.fillText('Terlalu sempit space', 256, 186, 470); c.fillStyle = '#C21F2E'; c.font = '800 44px Arial'; c.fillText('AWAS JATUH!', 256, 244, 470); });
+    papan = new T.Object3D(); papan.name = 'larang331'; papan.userData.lewat203 = 1; const m = new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }), g = new T.PlaneGeometry(1.25, 0.73); for (const s of [1, -1]) for (const e of [1, -1]) { const o = new T.Mesh(g, m); o.rotation.y = e * Math.PI / 2; o.userData = { s, e }; o.raycast = () => {}; papan.add(o); } V3.inner.add(papan); };
+  const larang = () => { if (!V3.inited) return; if (!papan) { if (!W.on) return; tulis(); } papan.visible = luar(); if (!papan.visible) return; for (const o of papan.children) { const { s, e } = o.userData, K = kotak(s); o.visible = K.length > 0; if (!K.length) continue; const x = e > 0 ? Math.max(...K.map(q => q[1])) : Math.min(...K.map(q => q[0])); o.position.set(x + e * 0.03, D() + 4.15, s * 8.814); } };
+  const NASIHAT = ['🚷 ✋🏻 Tidak bisa diakses, terlalu sempit. Awas jatuh!', '']; let tn = 0;
+  /* jatuh: kembali ke tempat sebelum jatuh; ke-3 kali atau nyawa habis = kembali ke titik awal */
+  let mulaiV = '0'; { const _m = MULAI216.mulai; MULAI216.mulai = function (v) { mulaiV = String(v); X.n = 0; return _m.apply(this, arguments); }; }
+  const jatuhkan = X.jatuhkan = (t, dari) => { const P = dari || W.p; X.on = { x0: P.x, y0: P.y, z0: P.z, yaw: W.yaw, x: t.x, y: t.y, z: t.z, k: t.k, h: P.y - t.y, u: 0, f: 0 }; X.on.T = (1.6 + Math.sqrt(2.56 + 19.6 * Math.max(0.2, X.on.h))) / 9.8; Q.jatuh = { usai: 1, tur331: 1 }; Q.loncat = Q.vl = 0; Q.jongkok = W.jk = false; J.cj = null; Q.derau(0, Math.min(2, X.on.T), 500, 2200, 0.25); if (X.on.h > 2) Q.ucap('Aaaaaa!', 'Aaaaaah!', { nada: Q.D.kel === 'P' ? 1.35 : 0.92, saya: 1 }); };
+  const mendarat = () => { const j = X.on, air = j.k === 'laut'; X.n++; j.f = 1; j.t = 0; const k = Q.D.karma || (Q.karma && Q.karma(), Q.D.karma) || { nyawa: 100 }, sisa = (k.nyawa || 0) - X.NY; j.awal = sisa <= 0 || X.n >= 3;
+    if (sisa <= 0) { Q.nyawa(1 - k.nyawa); } else Q.nyawa(-X.NY); if (air) { Q.derau(0, 0.9, 2600, 300, 0.9); w.classList.add('sv-air'); } else { Q.nada(0, 0.2, 90, 40, 0.8, 'triangle'); Q.derau(0, 0.25, 700, 120, 0.7); } try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+    Q.tulisan(air ? 'JATUH KE LAUT' : 'JATUH KE DECK', `Nyawa −${X.NY}% · ` + (sisa <= 0 ? 'nyawa habis, kembali ke titik awal' : X.n >= 3 ? 'sudah 3 kali jatuh, kembali ke titik awal' : `jatuh ke-${X.n} dari 3`), 2600); };
+  const bangun = () => { const j = X.on; j.f = 2; TEMU.gelap(() => { w.classList.remove('sv-air'); X.on = null; Q.jatuh = null; W.vx = W.vz = 0; W.joy = [0, 0]; W.keys = {}; X.jeda = performance.now() + 1500; if (!W.on) return; if (j.awal) { X.n = 0; const k = Q.D.karma; if (k && k.nyawa < 25) Q.nyawa(25 - k.nyawa, 1); const s = w.querySelector('select'); s.value = mulaiV; if (s.value !== mulaiV) s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); return; } W.place(j.x0, j.y0, j.z0, j.yaw + Math.PI); }); };
+  { const _l = Q.lompat; Q.lompat = function () { const di = W.p && area(), P = di && { ...W.p }, a = Q.jatuh, r = _l.apply(this, arguments); if (di && Q.jatuh && Q.jatuh !== a && Q.jatuh.x0 != null) jatuhkan(Q.jatuh, P); return r; }; const t = Q.tombol.find(b => b[0] === 'lompat'); if (t) t[3] = () => Q.lompat(); }
+  const berpagar = (dx, dz) => { const P = W.p; for (let s = 0.2; s < 0.8; s += 0.1) if (W.prof(P.x + dx * s, P.z + dz * s).some(y => y > P.y + 0.45 && y < P.y + 1.3)) return true; return false; };
+
+  /* ---------- tiap bingkai ---------- */
+  let t0 = 0, mc = 0, kr = 0, kl = 0; const R0 = TEMU.R;
+  { const _t = W.tick; W.tick = function (now) { const dt = Math.min(0.05, Math.max(0, (now - (t0 || now)) / 1000)); t0 = now; if (!W.p) return _t.apply(this, arguments); if (now > tp) { tp = now + 500; larang(); }
+      const j = X.on; if (j) { W.vx = W.vz = 0; const s = [W.joy, W.keys]; W.joy = [0, 0]; W.keys = {}; if (!j.f) { j.u += dt; const t = Math.min(j.T, j.u), k = t / j.T; W.p.x = j.x0 + (j.x - j.x0) * k; W.p.z = j.z0 + (j.z - j.z0) * k; W.p.y = W.eye = Math.max(j.y, j.y0 + 1.6 * t - 4.9 * t * t); if (j.u >= j.T) mendarat(); } else if (j.f === 1 && (j.t += dt) > 1.7) bangun(); const r = _t.apply(this, arguments); W.joy = s[0]; W.keys = s[1]; return r; }
+      const u = J.au; if (u) { u.t += dt; const s = [W.joy, W.keys]; W.keys = {}; W.joy = [0, 0]; if (!u.f) { W.joy = joy(u.d[0], u.d[1], 0.5); if (u.t > 0.42) { u.f = 1; u.fn(); u.t = 0; } } else if (!TEMU.sibuk && u.f === 1) { u.f = 2; u.t = 0; } else if (u.f === 2) { W.joy = [0, -0.6]; } const r = _t.apply(this, arguments); if (W.joy.length) W.joy = s[0]; W.keys = s[1]; if (u.f === 2 && u.t > 0.45 || u.f === 1 && u.t > 6) { J.au = null; jeda = performance.now() + 900; } return r; }
+      const a = niat(), sb = sibuk(); if (!a || sb) { J.cj = null; mc = dorong = 0; TEMU.R = R0; return _t.apply(this, arguments); }
+      if (pintu(a)) return _t.apply(this, arguments);
+      if (now < (X.jeda || 0)) { const s = [W.joy, W.keys]; W.joy = [0, 0]; W.keys = {}; const r = _t.apply(this, arguments); W.joy = s[0]; W.keys = s[1]; return r; }
+      const c = J.cj; if (c) { c.t += dt; const P = W.p; while (c.L.length && Math.hypot(c.L[0][0] - P.x, c.L[0][1] - P.z) < 0.13) c.L.shift(); const d = Math.hypot(P.x - c.x, P.z - c.z); if (d > 0.06) { c.x = P.x; c.z = P.z; c.m = 0; } else c.m += dt; if (!c.L.length || a[0] * c.a[0] + a[1] * c.a[1] < 0.5 || c.t > 5 || c.m > 0.7) { J.cj = null; mc = 0; } else { const q = c.L[0], dx = q[0] - P.x, dz = q[1] - P.z, l = Math.hypot(dx, dz), v = Math.hypot(W.vx, W.vz), s = [W.joy, W.keys]; W.keys = {}; if (v > 0.1 && (W.vx * dx + W.vz * dz) / (v * l) < 0.8) { W.vx *= 0.5; W.vz *= 0.5; } W.joy = joy(dx / l, dz / l, jepit(l * 2, 0.35, 0.75)); const r = _t.apply(this, arguments); if (W.joy.length) W.joy = s[0]; W.keys = s[1]; return r; } }
+      const x0 = W.p.x, z0 = W.p.z, r = _t.apply(this, arguments); if (!W.p || !W.on) return r; const v = Math.hypot(W.vx, W.vz) * dt, maju = (W.p.x - x0) * a[0] + (W.p.z - z0) * a[1]; if (v < 0.5 * dt || dt <= 0) return r;
+      if (maju < v * 0.25) { mc += dt; dorong += dt; } else { mc = Math.max(0, mc - dt * 2); dorong = Math.max(0, dorong - dt * 2); if (kr && now > kr) { kr = 0; TEMU.R = R0; } }
+      if (mc > 0.12 && area()) { if (X.tahan && performance.now() - X.tahan < 200 && now > tn) { tn = now + 4000; Q.catat(NASIHAT[0], NASIHAT[1]); }
+        if (now > (X.cek || 0)) { X.cek = now + 120; const t = berpagar(a[0], a[1]) ? null : Q.cariTepi(a[0], a[1]); if (t) { if (PANJAT311.dipakai && PANJAT311.dipakai()) { if (now > tn) { tn = now + 4000; Q.catat('Safety harness menahan sampean di tepi.', 'Your harness holds you'); } } else { mc = 0; jatuhkan(t); } } } return r; }
+      /* kru berdiri di jalan sempit: beri jalan sebentar */
+      if (mc > 0.5 && !kr && TEMU.dekat.some(o => Math.abs(o.y - W.p.y) < 1 && Math.hypot(o.g.position.x - W.p.x, o.g.position.z - W.p.z) < 0.75)) { kr = now + 1500; TEMU.R = 0.05; mc = 0; return r; }
+      if (mc > 0.22 && now > kl && !(TEMU.d && TG215.kotak(W.p.x, W.p.z)) && !(TEMU.d && TEMU.pin.some(q => !q.luar && q.v < 0.8 && Math.hypot(q.x - W.p.x, q.z - W.p.z) < 0.9))) { kl = now + 500; const L = cari(a); if (L) { J.n++; J.cj = { L: ringkas(L), a, t: 0, m: 0, x: W.p.x, z: W.p.z }; mc = 0; } }
+      return r; }; }
+  { const _x = W.exit; W.exit = function () { J.au = J.cj = null; X.on = null; if (Q.jatuh && Q.jatuh.tur331) Q.jatuh = null; TEMU.R = R0; w.classList.remove('sv-air'); const r = _x.apply(this, arguments); if (papan && !W.on) papan.visible = false; return r; }; }
+})();
+</script>
+<!-- /TUR331 -->
 </body></html>
