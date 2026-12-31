@@ -1,6 +1,6 @@
 /* Service worker Loadikator HSG: simpan aplikasi untuk offline, perbarui sendiri saat ada sinyal. */
-const VER = 'hsg-v78';
-const APP = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VER = 'hsg-v79';
+const APP = ['./', './index.html', './manifest.json', './topik-kru.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIB = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
@@ -55,6 +55,15 @@ self.addEventListener('fetch', e => {
         } catch (_) {
           return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
         }
+      })());
+      return;
+    }
+    // Topik kru: jaringan dulu supaya isi baru langsung dipakai, cadangan dari cache saat luring.
+    if (u.pathname.endsWith('/topik-kru.json')) {
+      e.respondWith((async () => {
+        const c = await caches.open(VER);
+        try { const res = await Promise.race([fetch(r.url, { cache: 'no-cache' }), timeout(8000)]); if (res && res.ok) { c.put('./topik-kru.json', res.clone()); return res; } throw new Error('bad'); }
+        catch (_) { return (await c.match('./topik-kru.json')) || Response.error(); }
       })());
       return;
     }
