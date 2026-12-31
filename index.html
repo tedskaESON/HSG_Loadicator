@@ -644,7 +644,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 343, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 344, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -27348,7 +27348,7 @@ var MUAT331 = { S: null, R: null, k: '' };
   const buat = L => { const T = V3.THREE, A = { position: [], normal: [], color: [] }, I = [], Wt = [], v = new T.Vector3(), M = new T.Matrix4(), N = new T.Matrix3();
     for (const id of L) { const g = X.benda(id).geometry; if (Z[id]) { sendi(g, Z[id], A, I, Wt); continue; } const [b, x, y, z, s, a, tb = 1] = P[id], j = IT182[b], q = SENDI182[j]; if (a === 'd') M.set(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1); else if (a === 'b') M.set(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1); else M.makeRotationZ(1.95); N.setFromMatrix4(M); const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(s).applyMatrix4(M); A.position.push(v.x * (v.x < 0 && tb > 1 ? tb + 0.22 : tb) + x + q[0], v.y + y + q[1], v.z + z + q[2]); v.fromBufferAttribute(n, i).applyMatrix3(N); A.normal.push(v.x, v.y, v.z); A.color.push(c.getX(i), c.getY(i), c.getZ(i)); I.push(j, 0, 0, 0); Wt.push(1, 0, 0, 0); } }
     const g = new T.BufferGeometry(); for (const k in A) g.setAttribute(k, new T.Float32BufferAttribute(A[k], 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(Wt, 4)); bahan = bahan || new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.08, skinning: true }); const o = kulit182(g, G8.bd.R.sk, bahan); o.frustumCulled = false; o.raycast = () => {}; o.onBeforeRender = () => {}; o.userData.lewat203 = 1; return o; };
-  const cek = () => { const bd = G8.bd, L = X.aktif && X.model && W.on && bd ? X.terpasang().filter(e => (P[e.i] || Z[e.i]) && X.benda(e.i) && !X.rusak(e)).map(e => e.i) : [], k = L.join(); if (k !== kunci || O && O.parent !== bd.pu) { buang(); kunci = k; if (L.length) { O = buat(L); bd.pu.add(O); B173.nodes = []; } } if (O) O.visible = bd.o.visible; };
+  const cek = () => { const bd = G8.bd, L = X.aktif && X.model && W.on && bd ? X.terpasang().filter(e => (P[e.i] || Z[e.i]) && !(P[e.i] && P[e.i][0] === 'hd' && window.APD344 && APD344.z) /* v344 */ && X.benda(e.i) && !X.rusak(e)).map(e => e.i) : [], k = L.join(); if (k !== kunci || O && O.parent !== bd.pu) { buang(); kunci = k; if (L.length) { O = buat(L); bd.pu.add(O); B173.nodes = []; } } if (O) O.visible = bd.o.visible; };
   { const _t = W.tick; W.tick = function () { const r = _t.apply(this, arguments); cek(); return r; }; }
 })();
 </script>
@@ -27529,6 +27529,40 @@ var MUAT331 = { S: null, R: null, k: '' };
 })();
 </script>
 <!-- /PEMILIK338 -->
+<!-- APD344 -->
+<script>
+/* ====== v344 (Mas Eson): APD wajib di semua area kecuali anjungan, ECR, dan dalam akomodasi ======
+   Helm, wearpack, sarung tangan, sepatu safety; di kamar mesin ditambah pelindung telinga. Berlaku untuk pemain dan 20 kru.
+   Baju pilihan pemain tidak diubah di simpanan: hanya diganti selama berada di area wajib. */
+(() => {
+  const Q = SV241, W = W174, K = new Set(KRU20.map(k => k.id)), A = window.APD344 = {}, HELM = 0xF6F6F3, SRG = 0x3F6EA6, E = K20.box;
+  const ecr = p => p.x > E.x0 && p.x < E.x1 && Math.abs(p.z) < E.z && p.y > E.y - 0.4 && p.y < E.y + 2.6;
+  /* '' = boleh tanpa APD, 'h' = APD lengkap, 'm' = APD lengkap + pelindung telinga. p = koordinat kapal */
+  A.wajib = p => TEMU.d ? '' : TUN207.on ? 'h' : LR183.walk ? ecr(p) ? '' : !W.palka && p.x < 24.5 ? 'm' : 'h' : A.luar(p);
+  A.luar = p => { const y = p.y - HULL.D; return y > 15.9 && y < 19.4 && p.x > -2 && p.x < 17 ? '' : 'h'; }; /* sayap anjungan = anjungan */
+
+  /* ---------- kru ---------- */
+  A.kru = (n, z) => { const s = ORG182.spec[n]; if (!z || !s || !K.has(s.id) || s.dada && s.act === 'tidur') return n; const m = z === 'm'; if (s.jenis === 'wp' && s.helm && s.sarung && (!m || s.earmuff)) return n;
+    const o = Object.assign({}, s.jenis === 'wp' ? s : spek182(s.id, 'panel'), { act: '', helm: s.helm || HELM, sarung: s.sarung || SRG, cap: 0, topi: 0, peci: 0, celemek: 0, ht: 1, earmuff: m ? 1 : 0 }); delete o.key; return daftar182(o); };
+  const ganti = (g, a, n) => { const L = g.children.find(q => q.isLOD); if (!L) return; const e = L.levels.map(q => q.object); e[1].geometry = ambil182(n, 1); e[2].geometry = ambil182(n, 0); e[0].geometry = e[1].geometry; e[0].userData.n182 = L.userData.n344 = n; if (a) a.n = n; };
+  const kini = g => { const L = g.children.find(q => q.isLOD); return L ? L.userData.n344 : null; };
+  { const _b = badan182; badan182 = function (R, n) { const L = _b.apply(this, arguments); L.userData.n344 = n; return L; }; } /* n182 dihapus saat bentuk halus selesai dimuat */
+  A.sapu = () => { let satu = 0; for (const a of Q.AK) if (a.on && K.has(a.id) && a.n != null) { const z = A.wajib(a.g.position); if (a.apd == null && !z) continue; const s = a.n === a.apdN ? a.apd : a.n, n = A.kru(s, z); if (n !== a.n && !satu) { satu = 1; ganti(a.g, a, n); } if (n === a.n) { a.apd = n === s ? null : s; a.apdN = n; } }
+    for (const o of C120 && C120.A || []) { const n0 = kini(o.g); if (n0 == null) continue; if (o.apd == null) o.apd = n0; const n = A.kru(o.apd, A.luar(o.g.position)); if (n !== n0 && !satu) { satu = 1; ganti(o.g, null, n); } } };
+
+  /* ---------- pemain ---------- */
+  let dasar = null, z0 = '', sedang = 0; const _g = Q.gantiBadan;
+  A.spek = z => { const P = KAR254, m = z === 'm'; let s, hijab = 0;
+    if (P && P.siap && P.ada && dasar && dasar[0] && dasar[0].kar) { const d = P.rapi(P.D), u = d.U && P.U[d.U - 1], t = d.T && P.T[d.T - 1]; hijab = t && /^(hijab|khimar)$/.test(t[1]); if (!(u && u[1][0] === 'wearpack')) d.U = 3; if (d.A && P.A[d.A - 1][4] !== 'kerja') d.A = 0; const helm = t && t[1] === 'helm'; if (!helm && !hijab) d.T = 1; s = P.spek(d); if (hijab) s.helm = HELM; }
+    else s = Object.assign({}, dasar && dasar[0] || baju182(Object.assign(WP182(0x2B6CB0), { id: 'saya', fat: 1, k: 0xC08C64, r: 0, l: 1, h: 1, d: 1, t: 1, ht: 0, rompi: 0, pangkat: 0 })), { helm: HELM });
+    s.sarung = s.sarung || SRG; s.earmuff = m ? 1 : 0; return s; };
+  const pakai = () => { sedang = 1; try { _g.call(Q, z0 ? A.spek(z0) : dasar && dasar[0], dasar && dasar[1]); } catch (e) { console.warn('v344 APD', e); } finally { sedang = 0; } };
+  Q.gantiBadan = function (s, k) { if (sedang) return _g.apply(this, arguments); dasar = [s, k]; if (!z0) return _g.apply(this, arguments); pakai(); };
+  let t = 0; Q.tik.push((dt, now) => { if (now < t || !W.on || !W.p || TEMU.sibuk || Q.Z && Q.Z.on) return; t = now + 350; const z = A.wajib(W.p); if (z !== z0 && Q.B) { z0 = A.z = z; pakai(); } A.sapu(); });
+  A.uji = () => ({ z0, s: Q.spekBadan });
+})();
+</script>
+<!-- /APD344 -->
 <!-- MASUK342 -->
 <style>
 /* ====== v342: halaman masuk dan pilihan TOUR HSG Adventure / HSG Loadicator ====== */
