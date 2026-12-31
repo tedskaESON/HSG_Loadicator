@@ -1,6 +1,6 @@
 /* Service worker Loadikator HSG: simpan aplikasi untuk offline, perbarui sendiri saat ada sinyal. */
-const VER = 'hsg-v81';
-const APP = ['./', './index.html', './manifest.json', './topik-kru.json', './game_database.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VER = 'hsg-v82';
+const APP = ['./', './index.html', './manifest.json', './topik-kru.json', './game_database.json', './rpg_model.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIB = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',

@@ -7,7 +7,8 @@
   "equipment": "https://drive.google.com/drive/folders/19GyzodLZ5J6CfuypY_FppnnvMclLdcak",
   "animasi": "https://drive.google.com/drive/folders/1owMD-rKb3-MLLLU_OAoiJpbGuA0oCyBg",
   "subfolder_animasi": ["akses jalan", "berantem", "gaya"],
-  "status": "Berkas .glb belum dipasang. Kolom \"bentuk\" = bentuk sementara di tangan, dan \"k\" pada animasi = gerak tangan buatan sendiri."
+  "model": "rpg_model.json",
+  "status": "20 senjata, anak panah, dan 2 perisai memakai model .glb Drive yang diringankan (rpg_model.json). Kolom \"bentuk\" = cadangan bila berkas itu tidak terbaca. \"k\" pada animasi = gerak tangan buatan sendiri, karena folder Drive tidak berisi ayunan senjata."
  },
  "atribut": [
   {"id": "hp", "nama": "HP", "grup": "Vital", "dasar": 100, "guna": "Nyawa maksimal"},
@@ -187,6 +188,29 @@
    {"id": "gergaji", "nama": "Power/Hand Saw", "barang": ["handsaw", "circular-saw", "chainsaw"], "state": ["Handsaw_PushPull", "Chainsaw_Heavy_Walk", "PowerSaw_Cut"]},
    {"id": "jarak", "nama": "Ranged/Thrown", "barang": ["longbow", "crossbow", "boomerang"], "state": ["Bow_Draw_Release", "Crossbow_Aim_Reload", "Throw_Boomerang"]},
    {"id": "utilitas", "nama": "Shield & Utility", "barang": ["buckler", "tower-shield", "hand-truck", "hose-reel"], "state": ["Shield_Block_Walk", "Push_HandTruck", "Hold_Hose_Spray"]}
+  ],
+  "tubuh": {"pingsan": "dying", "kena": "reaction", "perisai": "push-block", "tangkis": "dodge", "gentar": "taunt", "siaga": "soldier-idle", "tempur": "boxer-dance"},
+  "drive": [
+   {"berkas": "dr_ponton_turun_ke_bibir_palka", "subfolder": "akses jalan", "klip": "dr_ponton_turun_ke_bibir_palka", "dipakai": false},
+   {"berkas": "dr_tangga_tegak_ke_lantai_sebelah", "subfolder": "akses jalan", "klip": "dr_tangga_tegak_ke_lantai_sebelah", "dipakai": false},
+   {"berkas": "tangga_tegak_bibir_palka_naik_Ponton", "subfolder": "akses jalan", "klip": "tangga_tegak_bibir_palka_naik_Ponton", "dipakai": false},
+   {"berkas": "Scene-av-back-flip", "subfolder": "akses jalan", "klip": "back-flip", "dipakai": false},
+   {"berkas": "Scene-av-boxer-dance", "subfolder": "berantem", "klip": "boxer-dance", "dipakai": true},
+   {"berkas": "Scene-av-muay-thai", "subfolder": "berantem", "klip": "muay-thai", "dipakai": false},
+   {"berkas": "Scene-av-push-block", "subfolder": "berantem", "klip": "push-block", "dipakai": true},
+   {"berkas": "Scene-av-superhero-jump", "subfolder": "berantem", "klip": "superhero-jump", "dipakai": false},
+   {"berkas": "Scene-capoeira", "subfolder": "berantem", "klip": "capoeira", "dipakai": false},
+   {"berkas": "Scene-dodge", "subfolder": "berantem", "klip": "dodge", "dipakai": true},
+   {"berkas": "Scene-dying", "subfolder": "berantem", "klip": "dying", "dipakai": true},
+   {"berkas": "Scene-jumpdown2", "subfolder": "berantem", "klip": "jumpdown2", "dipakai": false},
+   {"berkas": "Scene-reaction", "subfolder": "berantem", "klip": "reaction", "dipakai": true},
+   {"berkas": "Scene-taunt", "subfolder": "berantem", "klip": "taunt", "dipakai": true},
+   {"berkas": "Scene-twerk", "subfolder": "berantem", "klip": "twerk", "dipakai": false},
+   {"berkas": "Scene-av-listening-music", "subfolder": "gaya", "klip": "listening-music", "dipakai": false},
+   {"berkas": "Scene-av-spy", "subfolder": "gaya", "klip": "spy", "dipakai": false},
+   {"berkas": "Scene-farm-box-idle", "subfolder": "gaya", "klip": "farm-box-idle", "dipakai": false},
+   {"berkas": "Scene-soldier-idle", "subfolder": "gaya", "klip": "soldier-idle", "dipakai": true},
+   {"berkas": "Scene-stepback", "subfolder": "gaya", "klip": "stepback", "dipakai": false}
   ]
  },
  "zona": [
