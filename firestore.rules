@@ -82,9 +82,74 @@ service cloud.firestore {
       allow update, delete: if admin();
     }
 
+    // v338: config/game (ubahan barang, misi, dan aturan game) punya syarat sendiri di bawah.
     match /config/{id} {
       allow read: if true;
-      allow write: if admin();
+      allow write: if admin() && id != 'game';
+    }
+
+    // v338 Panel Pemilik: ubahan game hanya boleh ditulis bersama usulan yang diputuskan saat itu juga dan satu Audit Logs baru.
+    match /config/game {
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['no', 'ubah', 'proposal', 'audit', 'waktu'])
+        && request.resource.data.no is int
+        && request.resource.data.no == (resource == null ? 1 : resource.data.no + 1)
+        && request.resource.data.ubah is string && request.resource.data.ubah.size() <= 900000
+        && request.resource.data.waktu == request.time
+        && getAfter(/databases/$(database)/documents/proposal/$(request.resource.data.proposal)).data.status in ['disetujui', 'dibatalkan']
+        && getAfter(/databases/$(database)/documents/proposal/$(request.resource.data.proposal)).data.diputus == request.time
+        && getAfter(/databases/$(database)/documents/audit/$(request.resource.data.audit)).data.waktu == request.time;
+      allow delete: if false;
+    }
+
+    match /proposal/{id} {
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['judul', 'perintah', 'jenis', 'isi', 'status', 'rev', 'uid', 'waktu', 'diputus'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.waktu == request.time
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.isi is string && request.resource.data.isi.size() <= 60000;
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['judul', 'perintah', 'jenis', 'isi', 'status', 'rev', 'diputus'])
+        && request.resource.data.isi is string && request.resource.data.isi.size() <= 60000
+        && ((resource.data.status in ['menunggu', 'revisi'] && request.resource.data.status in ['menunggu', 'revisi', 'ditolak'])
+          || (resource.data.status == 'menunggu' && request.resource.data.status == 'disetujui'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'diputus'])
+            && getAfter(/databases/$(database)/documents/config/game).data.proposal == id)
+          || (resource.data.status == 'disetujui' && request.resource.data.status == 'dibatalkan'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'diputus'])
+            && getAfter(/databases/$(database)/documents/config/game).data.proposal == id));
+      allow delete: if false;
+    }
+
+    // Audit Logs: hanya bisa ditambah, tidak bisa diubah atau dihapus.
+    match /audit/{id} {
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'aksi', 'ket', 'proposal', 'waktu'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.waktu == request.time
+        && request.resource.data.ket is string && request.resource.data.ket.size() <= 1000;
+      allow update, delete: if false;
+    }
+
+    // Ringkasan permainan tiap pemain: ditulis pemain sendiri, dibaca pemain itu dan admin.
+    match /game/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || admin());
+      allow create, update: if masuk() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nama', 'lv', 'xp', 'ms', 'star', 'love', 'mode', 'misi', 'tas', 'tx', 'waktu'])
+        && request.resource.data.waktu == request.time
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 40
+        && request.resource.data.mode is string && request.resource.data.mode.size() <= 20
+        && request.resource.data.misi is string && request.resource.data.misi.size() <= 60
+        && request.resource.data.tas is string && request.resource.data.tas.size() <= 12000
+        && request.resource.data.tx is string && request.resource.data.tx.size() <= 6000
+        && request.resource.data.lv is number && request.resource.data.lv >= 1 && request.resource.data.lv <= 100
+        && request.resource.data.xp is number && request.resource.data.ms is number
+        && request.resource.data.love is number && request.resource.data.love >= 0
+        && request.resource.data.star is number && request.resource.data.star >= 0 && request.resource.data.star <= 9;
+      allow delete: if masuk() && (request.auth.uid == uid || admin());
     }
   }
 }
