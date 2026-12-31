@@ -644,7 +644,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 348, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 349, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -24224,7 +24224,7 @@ const HUD271 = { d3: false };
   let siluet = null; const lambung = () => { if (siluet) return siluet; const A = []; for (let x = -4; x <= HULL.stem; x += 4) A.push([x, Math.max(0.3, hullSecHW(Math.max(0.5, Math.min(HULL.stem - 0.5, x)), HULL.D))]); A.push([HULL.stem, 0.1]); return siluet = [...A, ...A.slice().reverse().map(([x, z]) => [x, -z])]; };
   const titik = (X, Y, r, k, redup) => { c.globalAlpha = redup ? 0.5 : 1; c.fillStyle = k; c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); if (!redup) { c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke(); } c.globalAlpha = 1; };
   const panah = (X, Y, a) => { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = '#3CF07C'; c.strokeStyle = '#063'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.fill(); c.stroke(); c.restore(); };
-  function gambarPeta(now) { const P = W.p, kedip = Math.floor(now / 260) % 2, warna = id => { const s = Q.statusKru ? Q.statusKru(id) : 'biasa'; return [WR[s] || WR.biasa, s !== 'biasa' && s !== undefined && WR[s] && kedip]; }; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 2, 0, 7); c.clip(); c.fillStyle = 'rgba(12,38,56,.78)'; c.fillRect(0, 0, S, S); c.strokeStyle = 'rgba(140,200,225,.16)'; c.lineWidth = 1; c.beginPath(); for (let i = 26; i < S; i += 26) { c.moveTo(i, 0); c.lineTo(i, S); c.moveTo(0, i); c.lineTo(S, i); } c.stroke(); const O = kru();
+  function gambarPeta(now) { if (typeof PETA349 !== 'undefined' && PETA349.mini && PETA349.mini(c, S, now)) return; /* v349 */ const P = W.p, kedip = Math.floor(now / 260) % 2, warna = id => { const s = Q.statusKru ? Q.statusKru(id) : 'biasa'; return [WR[s] || WR.biasa, s !== 'biasa' && s !== undefined && WR[s] && kedip]; }; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 2, 0, 7); c.clip(); c.fillStyle = 'rgba(12,38,56,.78)'; c.fillRect(0, 0, S, S); c.strokeStyle = 'rgba(140,200,225,.16)'; c.lineWidth = 1; c.beginPath(); for (let i = 26; i < S; i += 26) { c.moveTo(i, 0); c.lineTo(i, S); c.moveTo(0, i); c.lineTo(S, i); } c.stroke(); const O = kru();
     let pr, sd = a => a; /* pr(x, z, y) -> titik gambar */
     if (H.d3) { const k = 1.22, cx = TEMU.d ? 5 : 62, zz = TEMU.d ? 6 : 1; const f = zz === 1 ? k : 6, hh = zz === 1 ? 1.5 : 0; pr = (x, z, y) => [S / 2 + (x - cx) * f * 0.62 + z * f * (zz === 1 ? 1.5 : 0.75), S / 2 + 16 - (x - cx) * f * 0.5 + z * f * (zz === 1 ? 0.95 : 0.45) - ((y || HULL.D) - HULL.D) * hh]; sd = a => a + 0.9; }
     else if (TEMU.d) { const f = 9.6; pr = (x, z) => [S / 2 + z * f, S / 2 - (x - 3) * f]; } else { const f = 1.42; pr = (x, z) => [S / 2 + z * f * 2.25, S / 2 + 4 - (x - 62) * f]; }
@@ -27724,6 +27724,12 @@ window.JAGA348 = (() => {
   return A; })();
 </script>
 <!-- /JAGA348 -->
+<!-- PETA349 -->
+<script>
+/* v349: peta kapal 3D dimuat dari peta/peta.js (sumber: peta-game-src/). Gagal dimuat = peta mini lama tetap dipakai */
+addEventListener('load', () => { let n = 0; const muat = () => { const s = document.createElement('script'); s.src = 'peta/peta.js?v=349'; s.onerror = () => { s.remove(); if (++n < 6) setTimeout(muat, 15000 * n); }; document.head.append(s); }; setTimeout(muat, 1500); });
+</script>
+<!-- /PETA349 -->
 <!-- MASUK342 -->
 <style>
 /* ====== v342: halaman masuk dan pilihan TOUR HSG Adventure / HSG Loadicator ====== */
