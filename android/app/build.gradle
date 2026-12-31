@@ -17,6 +17,8 @@ android {
     productFlavors {
         wa   { dimension 'saluran'; resValue 'string', 'launchUrl', 'https://loadicatorhsg.com/' }
         play { dimension 'saluran'; resValue 'string', 'launchUrl', 'https://loadicatorhsg.com/?play=1' }
+        // tour = aplikasi kedua TOUR HSG Adventure: situs yang sama, langsung ke game (?app=tour, v342).
+        tour { dimension 'saluran'; applicationId 'com.loadicatorhsg.tour'; versionCode 1; versionName '1.0'; resValue 'string', 'launchUrl', 'https://loadicatorhsg.com/?app=tour' }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

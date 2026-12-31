@@ -304,6 +304,7 @@ body.rptmode{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 <div class="ldr"><div class="spn"></div><div class="st" id="spl133t">Menyiapkan data kapal…</div></div>
 <div class="ft">Vessel Loadicator Inteligence Project 2026-2027</div>
 <script>(function(){var el=document.getElementById('spl133');if(!el)return;var q=false;try{q=!!sessionStorage.getItem('hsgSpl133');sessionStorage.setItem('hsgSpl133','1')}catch(e){}
+try{if(/[?&]app=tour\b/.test(location.search)||sessionStorage.getItem('hsgApp')==='tour'){el.querySelector('.fin h1').textContent='TOUR HSG';el.querySelector('.fin p').textContent='ADVENTURE';el.querySelector('.bA i').textContent='ADVENTURE'}}catch(e){}/* v342 */
 if(q)el.classList.add('q');var T0=Date.now(),MIN=q?900:4400,MAX=14000,done=false,loaded=document.readyState==='complete';
 var msg=['Menyiapkan data kapal…','Membaca bayplan & tangki…','Menghitung stabilitas…','Memeriksa alarm keselamatan…','Siap berlayar…'],k=0,st=document.getElementById('spl133t');
 var iv=setInterval(function(){k=Math.min(k+1,msg.length-2);if(loaded)k=msg.length-1;if(st)st.textContent=msg[k]},850);
@@ -643,7 +644,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 341, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 342, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -7824,6 +7825,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
   const store = c => { try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch (e) {} };
   let C = load(), FB = null, fbErr = '', busy = false, msg = '';
+  /* v342: "Tetap masuk" tidak dicentang = akun dilupakan begitu aplikasi ditutup */
+  try { if (C && localStorage.getItem('hsgTetap') === '0' && !sessionStorage.getItem('hsgSesi')) { C = null; store(null); localStorage.setItem('hsgKeluarNanti', '1'); } } catch (e) {}
 
   // Waktu efektif: tidak pernah mundur dari waktu terakhir yang tercatat (menahan jam HP yang dimundurkan).
   function now() {
@@ -7866,6 +7869,8 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     const b = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
     const [A, U, F] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-auth.js'), import(b + 'firebase-firestore.js')]);
     const app = A.initializeApp(FB_CFG), auth = U.getAuth(app), db = F.getFirestore(app);
+    try { if (localStorage.getItem('hsgKeluarNanti')) { await U.signOut(auth); localStorage.removeItem('hsgKeluarNanti'); } } catch (e) {} /* v342 */
+    if (FB) return FB;
     FB = { U, F, auth, db };
     U.onAuthStateChanged(auth, u => { if (u) sync(u).catch(e => { msg = 'Gagal memperbarui status: ' + (e.code || e.message); refresh(); }); });
     return FB;
@@ -7895,6 +7900,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     if (busy) return; busy = true; msg = 'Membuka login Google…'; refresh();
     try {
       const { U, auth } = await fb(), p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { const tt = localStorage.getItem('hsgTetap') !== '0'; sessionStorage.setItem('hsgSesi', '1'); await U.setPersistence(auth, tt ? U.indexedDBLocalPersistence : U.browserSessionPersistence); } catch (x) {} /* v342 */
       try { await U.signInWithPopup(auth, p); }
       catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || '')) { try { sessionStorage.setItem('hsgLisRd', '1'); } catch (x) {} await U.signInWithRedirect(auth, p); } else throw e; }
     } catch (e) {
@@ -7903,10 +7909,28 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
     busy = false; refresh();
   }
   async function keluar() {
-    try { if (FB) await FB.U.signOut(FB.auth); } catch (e) {}
-    try { localStorage.removeItem('hsgSandiOk'); } catch (e) {}
-    C = null; store(null); msg = 'Sudah keluar. Status lisensi di perangkat ini dihapus.'; refresh();
+    try { localStorage.setItem('hsgKeluarNanti', '1'); if (FB) { await FB.U.signOut(FB.auth); localStorage.removeItem('hsgKeluarNanti'); } } catch (e) {} /* v342: belum tersambung = dituntaskan di fb() */
+    try { localStorage.removeItem('hsgSandiOk'); sessionStorage.removeItem('hsgSesi'); } catch (e) {}
+    C = null; store(null); msg = 'Sudah keluar. Status lisensi di perangkat ini dihapus.'; refresh(); dispatchEvent(new Event('hsgkeluar'));
   }
+  /* v342: satu pintu untuk halaman masuk. cara = google | email | daftar. Selesai setelah data akun terbaca. */
+  const GALAT342 = { 'operation-not-allowed': 'Masuk dengan email belum dibuka oleh admin. Pakai Masuk dengan Google dulu.', 'invalid-credential': 'Email atau password salah.', 'wrong-password': 'Email atau password salah.', 'user-not-found': 'Email atau password salah.', 'email-already-in-use': 'Email ini sudah terdaftar. Pilih Masuk, atau Masuk dengan Google.', 'invalid-email': 'Alamat email tidak dikenali.', 'weak-password': 'Password terlalu mudah ditebak. Pakai yang lebih panjang.', 'password-does-not-meet-requirements': 'Password belum memenuhi syarat. Pakai yang lebih panjang.', 'too-many-requests': 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.', 'user-disabled': 'Akun ini dinonaktifkan. Hubungi admin.', 'popup-closed-by-user': 'Login dibatalkan.', 'cancelled-popup-request': 'Login dibatalkan.', 'unauthorized-domain': 'Alamat ini belum diizinkan di Firebase.', 'network-request-failed': 'Tidak tersambung ke server. Periksa sinyal, lalu coba lagi.' };
+  const galat342 = e => { const k = String(e && e.code || '').replace(/^auth\//, ''); return !navigator.onLine || /import|fetch/i.test(e && !e.code && e.message || '') ? GALAT342['network-request-failed'] : GALAT342[k] || 'Gagal: ' + (k || e && e.message); };
+  async function masukCara(cara, o) {
+    if (busy) return { ok: false, t: 'Tunggu sebentar, login masih berjalan.' };
+    if (!navigator.onLine) return { ok: false, t: 'Tidak ada sinyal. Login pertama butuh internet; sementara itu pakai Lanjut sebagai tamu.' };
+    busy = true; try {
+      const { U, auth } = await fb(); await U.setPersistence(auth, o.tetap ? U.indexedDBLocalPersistence : U.browserSessionPersistence);
+      try { localStorage.setItem('hsgTetap', o.tetap ? '1' : '0'); sessionStorage.setItem('hsgSesi', '1'); } catch (e) {}
+      let r; msg = '';
+      if (cara === 'google') { const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+        try { r = await U.signInWithPopup(auth, p); } catch (e) { if (!/popup-blocked|operation-not-supported/.test(e.code || '')) throw e; try { sessionStorage.setItem('hsgLisRd', '1'); } catch (x) {} await U.signInWithRedirect(auth, p); return { ok: false, t: 'Membuka halaman Google…' }; } }
+      else r = await (cara === 'daftar' ? U.createUserWithEmailAndPassword : U.signInWithEmailAndPassword)(auth, o.email, o.pw);
+      const habis = Date.now() + 15000; while (!(C && C.uid === r.user.uid) && Date.now() < habis && !/^Gagal/.test(msg)) await new Promise(f => setTimeout(f, 100));
+      return C && C.uid === r.user.uid ? { ok: true } : { ok: false, t: msg || 'Sudah masuk, tetapi data akun belum terbaca. Coba lagi.' };
+    } catch (e) { return { ok: false, t: galat342(e) }; } finally { busy = false; }
+  }
+  async function resetSandi(email) { try { const { U, auth } = await fb(); auth.languageCode = 'id'; await U.sendPasswordResetEmail(auth, email); return { ok: true, t: 'Bila email itu terdaftar, tautan password baru sudah dikirim. Periksa juga folder Spam.' }; } catch (e) { return { ok: false, t: galat342(e) }; } }
   // Ganti akun: keluar dari akun sekarang lalu langsung buka pilihan akun Google.
   async function gantiAkun() {
     try { const { U, auth } = await fb(); await U.signOut(auth); } catch (e) { msg = navigator.onLine ? 'Gagal: ' + (e.code || e.message) : 'Ganti akun butuh sinyal.'; refresh(); return; }
@@ -8046,7 +8070,7 @@ section.view.lisLocked>.lisGate{display:block;max-width:760px;margin:24px auto;p
 
   /* ---------- sambungan ke aplikasi ---------- */
   function refresh() { try { apply(); const a = ACTIVE(); if (a === 'akun') renderAkun(); if (a === 'admin') renderAdmin(); const v = (window.hsgLis.views || {})[a]; if (v) v(); if (window.hsgLis.views.__all) window.hsgLis.views.__all(); } catch (e) {} }
-  Object.assign(window.hsgLis, { fb, C: () => C, setC: c => { C = c; store(C); }, refresh, esc2, tgl, masuk, perbarui, hooks: [], views: {}, addView });
+  Object.assign(window.hsgLis, { fb, C: () => C, setC: c => { C = c; store(C); }, refresh, esc2, tgl, masuk, masukCara, resetSandi, keluar, perbarui, hooks: [], views: {}, addView });
   const _ra = renderActive;
   renderActive = function () { _ra.apply(this, arguments); refresh(); };
   document.addEventListener('click', e => {
@@ -13648,7 +13672,7 @@ html.tur133 body{padding-top:var(--t133h,48px)}html.tur133 header.top{top:var(--
   function addBtn(){var nav=$('nav.tabs .wrap');if(!nav||$('#tur133Btn'))return;var a=document.createElement('a');a.id='tur133Btn';a.href='#';a.textContent='🎓 Tutorial';a.title='Tutorial pengoperasian aplikasi';
     a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{var h=$('header.top');if(h)h.classList.remove('mopen')}catch(er){}welcome(true)},true);nav.appendChild(a)}
   window.tur133={open:function(){welcome(true)},start:function(m){open();startMod(m||0)},reset:function(){try{localStorage.removeItem(KEY)}catch(e){}},M:M};
-  function auto(){addBtn();setInterval(addBtn,3000);var s=st();if(s.end||s.seen)return;if(/[?&]notur\b/.test(location.search))return;
+  function auto(){if(typeof MASUK342!=='undefined'&&(MASUK342.on||MASUK342.tour)){addBtn();addEventListener('hsgmuat',auto,{once:true});return}/* v342 */addBtn();setInterval(addBtn,3000);var s=st();if(s.end||s.seen)return;if(/[?&]notur\b/.test(location.search))return;
     var baru=!(window.__hsgAwal||[]).some(function(k){return /^hsg/.test(k)&&k!==KEY&&k!=='hsgDev'&&k!=='hsgDlHide'&&k!=='hsgHdr'});
     if(baru){document.documentElement.classList.add('tur133');setTimeout(function(){welcome(false)},150)}
     else{save({seen:Date.now()});/* pengguna lama: tawarkan sekali lewat toast kecil */var t=document.createElement('div');t.id='tur133Toast';t.innerHTML='<span>🎓 Baru: tutorial pengoperasian aplikasi</span><button class="y" type="button">Lihat</button><button class="n" type="button">Nanti</button>';document.body.appendChild(t);
@@ -27505,4 +27529,167 @@ var MUAT331 = { S: null, R: null, k: '' };
 })();
 </script>
 <!-- /PEMILIK338 -->
+<!-- MASUK342 -->
+<style>
+/* ====== v342: halaman masuk dan pilihan TOUR HSG Adventure / HSG Loadicator ====== */
+#masuk342{position:fixed;inset:0;z-index:99980;display:none;background:#0b1a24;color:#fff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#masuk342.on{display:block}
+#masuk342 .lt{position:absolute;inset:0;background:#0b1a24 url(masuk/latar.jpg) 50% 50%/cover}
+#masuk342 .lt video{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .8s}
+#masuk342 .lt video.on{opacity:1}
+#masuk342 .lt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,20,30,0) 38%,rgba(8,20,30,.78) 72%)}
+#masuk342 .gl{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:flex;padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#masuk342 .kt{box-sizing:border-box;width:min(380px,100%);margin:auto 4vw auto auto}
+#masuk342 h1{margin:0;font:700 34px/1.05 "Saira Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.01em;text-wrap:balance}
+#masuk342 .sb{margin:4px 0 16px;color:#D6E3EA;font-size:14.5px}
+#masuk342 .tb{display:flex;gap:18px;margin:0 0 12px}
+#masuk342 .tb button{min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:#D6E3EA;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+#masuk342 .tb [aria-selected=true]{color:#fff;border-color:#FFC83D}
+#masuk342 label.f{display:block;margin:0 0 10px;font-size:13.5px;font-weight:600}
+#masuk342 .in{position:relative;margin-top:4px}
+#masuk342 input:not([type=checkbox]){box-sizing:border-box;width:100%;height:48px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(6,18,28,.72);color:#fff;font:400 16px/1.2 inherit;font-family:inherit;padding:0 14px}
+#masuk342 .in.sd input{padding-right:84px}
+#masuk342 .in button{position:absolute;right:2px;top:2px;height:44px;padding:0 12px;border:0;background:none;color:#FFDF8A;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+#masuk342 .ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}
+#masuk342 .ck input{width:20px;height:20px;margin:0;accent-color:#FFC83D;flex:none}
+#masuk342 .b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:10px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:rgba(6,18,28,.6);color:#fff;font:600 15.5px/1.2 inherit;font-family:inherit;cursor:pointer;text-decoration:none;padding:8px 14px;text-align:center}
+#masuk342 .b.u{background:#FFC83D;border-color:#FFC83D;color:#1b1607}
+#masuk342 .b.g{background:#fff;border-color:#fff;color:#1f2a30}
+#masuk342 .tx{border:0;background:none;color:#FFDF8A;font:600 14px/1.2 inherit;font-family:inherit;min-height:44px;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#masuk342 .br{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#masuk342 .ps{min-height:1.45em;margin:8px 0 4px;font-size:14px;color:#FFE9B0}
+#masuk342 .ps.er{color:#FFC2BA}
+#masuk342 .pl{display:block;width:100%;box-sizing:border-box;text-align:left;margin-top:12px;padding:16px 18px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:rgba(6,18,28,.7);color:#fff;font:400 14px/1.4 inherit;font-family:inherit;cursor:pointer}
+#masuk342 .pl b{display:block;font:700 23px/1.15 "Saira Condensed","Arial Narrow",Arial,sans-serif;margin-bottom:2px}
+#masuk342 .pl.u{background:#FFC83D;border-color:#FFC83D;color:#1b1607}
+#masuk342 .pl:disabled,#masuk342 .b:disabled{opacity:.6;cursor:default}
+#masuk342 .pl span{display:block}
+#masuk342 button:focus-visible,#masuk342 a:focus-visible,#masuk342 input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#masuk342 .ps:empty{display:none}
+@media (max-width:760px) and (orientation:portrait){
+  #masuk342 .lt{bottom:auto;height:42vh;height:42dvh;background-position:4% 50%}#masuk342 .lt video{object-position:4% 50%}
+  #masuk342 .lt::after{background:linear-gradient(180deg,rgba(11,26,36,0) 62%,#0b1a24 99%)}
+  #masuk342 .gl{padding-top:37vh;padding-top:37dvh}#masuk342 .kt{margin:0 auto auto;width:min(420px,100%)}}
+@media (max-height:520px) and (orientation:landscape){#masuk342 .lt::after{background:linear-gradient(90deg,rgba(8,20,30,0) 34%,rgba(8,20,30,.9) 56%)}#masuk342 .kt{margin-right:0;width:min(400px,54%)}#masuk342 h1{font-size:26px}#masuk342 .sb{margin-bottom:6px;font-size:13.5px}#masuk342 .tb{margin-bottom:6px}#masuk342 form{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#masuk342 form>:not(label.f){grid-column:1/-1}#masuk342 label.f{margin-bottom:4px}#masuk342 .b,#masuk342 input:not([type=checkbox]){min-height:44px;height:44px}#masuk342 .b{margin-top:6px}#masuk342 .in.sd input{padding-right:14px}#masuk342 .in.sd button{display:none}#masuk342 .pl{padding:11px 14px}}
+/* selama halaman masuk atau TOUR sebagai aplikasi terbuka, jendela loadikator tidak menutupinya */
+body.m342 #prfDlg{z-index:99985}
+body.m342 #tur133,body.m342 #crit,body.m342 #hzd,body.t342 #crit,body.t342 #hzd,body.t342 #tur133Toast{display:none!important}
+body.t342 #v3d{position:fixed!important;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto!important;border:0;border-radius:0;z-index:99970}
+body.m342,body.t342{overflow:hidden}
+#pil342{position:fixed;inset:0;z-index:99986;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,20,32,.66);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#pil342 .k{box-sizing:border-box;width:min(420px,100%);max-height:100%;overflow-y:auto;background:#fff;color:#13222B;border-radius:14px;padding:18px}
+#pil342 h2{margin:0 0 10px;font-size:19px}
+#pil342 button,#pil342 a{box-sizing:border-box;display:block;width:100%;min-height:48px;margin-top:8px;padding:11px 14px;text-align:left;border:1px solid #B9C7CC;border-radius:10px;background:#fff;color:#13222B;font:400 13.5px/1.4 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+#pil342 b{display:block;font-size:15.5px}#pil342 .u{background:#0E6B62;border-color:#0E6B62;color:#fff}#pil342 .x{text-align:center;border-color:transparent;font-weight:600}
+#pil342 button:focus-visible,#pil342 a:focus-visible{outline:3px solid #FFC83D}
+@media print{#masuk342,#pil342{display:none!important}}
+</style>
+<script>
+/* ====== v342 (Mas Eson): halaman masuk berlatar kapal 3D, lalu pilihan TOUR HSG Adventure atau HSG Loadicator.
+   - Tampil setiap aplikasi dibuka; memuat ulang di tengah pemakaian (mis. sesudah Buka berkas) tidak menampilkannya lagi (sessionStorage hsgLewat).
+   - "Tetap masuk" (localStorage hsgTetap): '0' = akun dilupakan begitu aplikasi ditutup. Password tidak pernah disimpan aplikasi.
+   - ?app=tour (APK TOUR HSG Adventure) atau memilih TOUR: hanya game; begitu game ditutup, kembali ke halaman ini, bukan ke loadikator.
+   Sumber: /mnt/project-files/masuk-src/ (pasang.py). ====== */
+const MASUK342 = { on: false, tour: false };
+(() => {
+  const Z = MASUK342, X = window.hsgLis; if (!X || !X.masukCara) return;
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
+  if (/[?&]app=tour\b/.test(location.search)) ss('hsgApp', 'tour');
+  const APP = Z.app = ss('hsgApp') === 'tour', e2 = X.esc2, PRE = X.status().k === 'pratinjau', B = document.body;
+  const APK = 'https://github.com/tedskaESON/HSG_Loadicator/raw/main/unduh/TourHSGAdventure.apk', bisaApk = () => /Android/i.test(navigator.userAgent) && !X.play && !APP;
+  if (APP) document.title = 'TOUR HSG Adventure';
+  const el = document.createElement('div'); el.id = 'masuk342'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Halaman masuk');
+  el.innerHTML = '<div class="lt"></div><div class="gl"><div class="kt"></div></div>'; B.append(el);
+  const kt = el.querySelector('.kt'), lt = el.querySelector('.lt');
+  let tab = 'masuk', sibuk = false, pesan = '', salah = false, surel = '', tetap = true; try { tetap = localStorage.getItem('hsgTetap') !== '0'; } catch (e) {}
+
+  /* ---------- latar: foto dari model 3D; videonya hanya saat ada sinyal ---------- */
+  const latar = v => { let q = lt.querySelector('video'); if (!v) { if (q) { q.pause(); q.removeAttribute('src'); q.load(); q.remove(); } return; }
+    if (q || !navigator.onLine || (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    q = document.createElement('video'); q.muted = q.loop = q.playsInline = true; q.setAttribute('aria-hidden', 'true'); q.disablePictureInPicture = true; q.src = 'masuk/latar.mp4'; q.onplaying = () => q.classList.add('on'); lt.append(q); const p = q.play(); if (p) p.catch(() => {}); };
+
+  /* ---------- isi ---------- */
+  const judul = s => `<h1>${APP ? 'TOUR HSG Adventure' : 'KM. Hijau Segar'}</h1><p class="sb">${s}</p>`;
+  const kabar = () => `<p class="ps${salah ? ' er' : ''}" role="status">${e2(pesan)}</p>`;
+  const off = () => sibuk ? ' disabled' : '';
+  function gambar() {
+    const C = X.C(), ada = !!(C && C.uid), nama = ada ? C.panggilan || (C.nama || '').split(' ')[0] || C.email : '';
+    if (Z.lihat === 'pilih') kt.innerHTML = judul(ada ? `Selamat datang, ${e2(nama)}.` : 'Sampean masuk sebagai tamu.') +
+      `<button type="button" class="pl u" data-m="tour"${off()}><b>${APP ? 'Mulai main' : 'TOUR HSG Adventure'}</b><span>Main game di atas kapal: jalan, misi, dan kru.</span></button>` +
+      (APP ? '' : `<button type="button" class="pl" data-m="muat"${off()}><b>HSG Loadicator</b><span>Bayplan, stabilitas, tangki, dan laporan.</span></button>`) + kabar() +
+      `<button type="button" class="tx" data-m="${ada ? 'keluar' : 'login'}"${off()}>${ada ? 'Keluar dari akun' : 'Masuk dengan akun'}</button>`;
+    else { const lupa = tab === 'lupa', baru = tab === 'daftar';
+      kt.innerHTML = judul(lupa ? 'Tautan untuk membuat password baru dikirim ke email sampean.' : APP ? 'Masuk supaya simpanan game ikut akun.' : 'Loadikator dan game dalam satu akun.') +
+      (lupa ? '' : `<div class="tb" role="tablist"><button type="button" role="tab" data-m="tabmasuk" aria-selected="${!baru}">Masuk</button><button type="button" role="tab" data-m="tabdaftar" aria-selected="${baru}">Daftar</button></div>`) +
+      `<form novalidate><label class="f">Email<div class="in"><input name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e2(surel)}"></div></label>` +
+      (lupa ? '' : `<label class="f">Password<div class="in sd"><input name="pw" type="password" autocomplete="${baru ? 'new-password' : 'current-password'}"><button type="button" data-m="lihat" aria-label="Tampilkan password">Tampilkan</button></div></label>`) +
+      (baru ? '<label class="f">Ulangi password<div class="in"><input name="pw2" type="password" autocomplete="new-password"></div></label>' : '') +
+      (lupa ? '' : `<label class="ck"><input type="checkbox" name="tetap"${tetap ? ' checked' : ''}>Tetap masuk di perangkat ini</label>`) + kabar() +
+      `<button class="b u" type="submit"${off()}>${lupa ? 'Kirim tautan' : baru ? 'Buat akun' : 'Masuk'}</button></form>` +
+      (lupa ? '' : `<button type="button" class="b g" data-m="google"${off()}><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.100-.4-4.500H24v8.500h11.800c-.5 2.700-2 5-4.400 6.600v5.500h7.100C42.700 36.800 45 31.200 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.400l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.800-12.300-9H4.400v5.700C8 41.100 15.400 46 24 46z"/><path fill="#FBBC05" d="M11.700 28.200c-.4-1.300-.7-2.700-.7-4.200s.2-2.900.7-4.200v-5.700H4.400C2.900 17.100 2 20.400 2 24s.9 6.900 2.400 9.900z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300C34.900 4.200 29.900 2 24 2 15.400 2 8 6.900 4.400 14.100l7.300 5.700c1.800-5.200 6.600-9 12.300-9z"/></svg>Masuk dengan Google</button>`) +
+      `<div class="br">${lupa ? '<button type="button" class="tx" data-m="tabmasuk">Kembali ke Masuk</button>' : '<button type="button" class="tx" data-m="tamu">Lanjut sebagai tamu</button>' + (baru ? '' : '<button type="button" class="tx" data-m="tablupa">Lupa password?</button>')}</div>`; }
+  }
+  const kata = (t, er) => { pesan = t || ''; salah = !!er; const p = kt.querySelector('.ps'); if (p) { p.textContent = pesan; p.classList.toggle('er', salah); } };
+  const kunci = v => { sibuk = v; kt.querySelectorAll('.b,.pl,.tx').forEach(b => { b.disabled = v; }); };
+  const ingatForm = () => { const f = kt.querySelector('form'); if (!f) return; surel = f.email.value.trim(); if (f.tetap) tetap = f.tetap.checked; };
+  const pindah = (l, t) => { Z.lihat = l; if (t) tab = t; pesan = ''; salah = false; gambar(); el.querySelector('.gl').scrollTop = 0; };
+
+  /* ---------- buka / tutup ---------- */
+  Z.buka = l => { Z.on = true; el.classList.add('on'); B.classList.add('m342'); B.classList.remove('t342'); sibuk = false; pindah(l || (X.C() ? 'pilih' : 'masuk'), 'masuk'); latar(true); };
+  Z.tutup = () => { Z.on = false; el.classList.remove('on'); B.classList.remove('m342'); latar(false); };
+  const keMuat = () => { ss('hsgLewat', '1'); Z.tour = false; if (location.hash === '#visual') location.hash = '#beranda'; Z.tutup(); dispatchEvent(new Event('hsgmuat')); };
+  /* game: 3D disiapkan dulu di balik halaman ini, lalu lobi TOUR dibuka */
+  async function keTour() {
+    if (sibuk) return; kunci(true); kata('Menyiapkan kapal 3D…'); await new Promise(r => setTimeout(r, 60));
+    if (location.hash !== '#visual') location.hash = '#visual'; else route();
+    const habis = performance.now() + 45000; while (!V3.inited && performance.now() < habis) { await new Promise(r => setTimeout(r, 150)); if (document.readyState === 'complete' && !window.THREE) break; }
+    if (!V3.inited) { kunci(false); kata(window.THREE ? '3D tidak bisa dibuka di perangkat ini. Perbarui Chrome, lalu coba lagi.' : 'Bahan 3D belum terunduh. Sambungkan ke internet, lalu tutup dan buka lagi aplikasinya.', true); return; }
+    /* layar penuh di HP hanya diizinkan browser tepat sesudah ketukan */
+    if (hp173() && navigator.userActivation && !navigator.userActivation.isActive) { kunci(false); kata('Kapal siap.'); const b = kt.querySelector('[data-m=tour]'); if (b) { b.querySelector('b').textContent = 'Ketuk untuk mulai'; b.dataset.m = 'jalan'; } return; }
+    lobi();
+  }
+  function lobi() { Z.tour = true; Z.sepi = 0; B.classList.add('t342'); Z.tutup(); size3(); MULAI216.buka(); }
+  Z.main = keTour;
+  /* game ditutup (Batal, Keluar, tombol kembali HP): kembali ke sini */
+  setInterval(() => { if (!Z.tour || Z.on) return; if (LANSKAP264.on || W174.on) { Z.sepi = 0; return; } if (++Z.sepi < 4) return; Z.tour = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); Z.buka(X.C() || !ss('hsgTamu') ? undefined : 'pilih'); }, 250);
+
+  /* ---------- aksi ---------- */
+  async function masuk(cara, em, pw) {
+    ingatForm(); if (sibuk) return; if (PRE) return kata('Ini pratinjau di Claude. Login hanya berjalan di aplikasi dan loadicatorhsg.com.', true);
+    kunci(true); kata(cara === 'google' ? 'Membuka login Google…' : cara === 'daftar' ? 'Membuat akun…' : 'Memeriksa…');
+    const r = await X.masukCara(cara, { tetap, email: em, pw }); kunci(false); if (!Z.on) return;
+    if (r.ok) { ss('hsgTamu', null); pindah('pilih'); } else kata(r.t, true);
+  }
+  kt.addEventListener('submit', async e => { e.preventDefault(); if (sibuk) return; ingatForm(); const f = e.target, em = surel;
+    if (!/^\S+@\S+\.\S+$/.test(em)) { kata('Isi alamat email yang benar.', true); return f.email.focus(); }
+    if (tab === 'lupa') { if (PRE) return kata('Ini pratinjau di Claude. Login hanya berjalan di aplikasi dan loadicatorhsg.com.', true); kunci(true); kata('Mengirim…'); const r = await X.resetSandi(em); kunci(false); return kata(r.t, !r.ok); }
+    const pw = f.pw.value; if (!pw) { kata('Isi password dulu.', true); return f.pw.focus(); }
+    if (tab === 'daftar') { if (pw.length < 6) { kata('Password minimal 6 karakter.', true); return f.pw.focus(); } if (pw !== f.pw2.value) { kata('Kedua password tidak sama.', true); return f.pw2.focus(); } }
+    masuk(tab === 'daftar' ? 'daftar' : 'email', em, pw); });
+  kt.addEventListener('click', async e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; const m = b.dataset.m;
+    if (m.startsWith('tab')) { ingatForm(); pindah('masuk', m.slice(3)); }
+    else if (m === 'lihat') { const i = b.previousElementSibling, v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Sembunyikan' : 'Tampilkan'; b.setAttribute('aria-label', b.textContent + ' password'); }
+    else if (m === 'google') masuk('google');
+    else if (m === 'tamu') { ss('hsgTamu', '1'); pindah('pilih'); }
+    else if (m === 'login') pindah('masuk', 'masuk');
+    else if (m === 'keluar') { kunci(true); await X.keluar(); }
+    else if (m === 'muat') keMuat(); else if (m === 'tour') keTour(); else if (m === 'jalan') lobi(); });
+  addEventListener('hsgkeluar', () => { ss('hsgLewat', null); ss('hsgTamu', null); Z.buka('masuk'); });
+  /* status akun datang belakangan (login Google lewat pindah halaman, sinkron awal) */
+  X.hooks.push(() => { if (Z.on && !sibuk && (Z.lihat !== 'pilih' || !kt.querySelector('[data-m=jalan]'))) pindah('pilih'); });
+
+  /* ---------- tombol 3D: lihat muatan atau main (ditanya sekali tiap aplikasi dibuka) ---------- */
+  function tanya() { const d = document.createElement('div'); d.id = 'pil342'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Pilihan 3D');
+    d.innerHTML = `<div class="k"><h2>Mau lihat muatan atau main?</h2><button type="button" class="u" data-p="lihat"><b>Lihat 3D muatan</b>Tetap di loadikator.</button><button type="button" data-p="main"><b>Main di sini</b>TOUR HSG Adventure, tanpa memasang apa pun.</button>${bisaApk() && Z.APK ? `<a href="${APK}" data-p="apk"><b>Pasang TOUR HSG Adventure</b>Aplikasi terpisah khusus game, akun yang sama.</a>` : ''}<button type="button" class="x" data-p="batal">Batal</button></div>`;
+    const tutup = () => { d.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if (e.key === 'Escape') { e.stopPropagation(); tutup(); } }; addEventListener('keydown', esc, true);
+    d.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) { if (e.target === d) tutup(); return; } const p = b.dataset.p; tutup(); if (p === 'lihat') { ss('hsgTanya3D', '1'); location.hash = '#visual'; } else if (p === 'main') { Z.buka('pilih'); keTour(); } };
+    B.append(d); d.querySelector('.u').focus(); }
+  Z.APK = false; /* diubah menjadi true begitu APK TOUR ada di folder unduh/ */
+  addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#visual"],#mSheet .si[data-v="visual"]'); if (!a || Z.on || ACTIVE() === 'visual' || ss('hsgTanya3D')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (a.closest('#mSheet') && window.hsgSheet) window.hsgSheet(false); const h = document.querySelector('header.top'); if (h) h.classList.remove('mopen'); setTimeout(tanya, a.closest('#mSheet') ? 60 : 0); }, true);
+
+  if (APP || !(ss('hsgLewat') || /[?&](bayar|order_id)=/.test(location.search))) { let kembali = false; try { kembali = !!ss('hsgLisRd'); } catch (e) {} Z.buka(!X.C() && ss('hsgTamu') && !kembali ? 'pilih' : undefined); }
+})();
+</script>
+<!-- /MASUK342 -->
 </body></html>

@@ -1,6 +1,6 @@
 /* Service worker Loadikator HSG: simpan aplikasi untuk offline, perbarui sendiri saat ada sinyal. */
-const VER = 'hsg-v87';
-const APP = ['./', './index.html', './manifest.json', './topik-kru.json', './game_database.json', './rpg_model.json', './perompak_model.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VER = 'hsg-v88';
+const APP = ['./', './index.html', './manifest.json', './topik-kru.json', './game_database.json', './rpg_model.json', './perompak_model.json', './masuk/latar.jpg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const LIB = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   // Pemberitahuan pembaruan selalu dari jaringan, tidak dari cache.
   if (u.origin === location.origin && u.pathname.endsWith('/pembaruan.json')) return;
   // Video/foto galeri: langsung dari jaringan (berkas besar, permintaan Range), tidak disimpan di cache.
-  if (u.origin === location.origin && (u.pathname.includes('/galeri/') || u.pathname.includes('/panduan/') || u.pathname.includes('/edukasi/') || u.pathname.includes('/privasi/') || u.pathname.includes('/hapus-akun/'))) return;
+  if (u.origin === location.origin && (u.pathname.includes('/galeri/') || u.pathname.endsWith('/masuk/latar.mp4') || u.pathname.includes('/panduan/') || u.pathname.includes('/edukasi/') || u.pathname.includes('/privasi/') || u.pathname.includes('/hapus-akun/'))) return;
   // Halaman aplikasi: jaringan dulu (versi terbaru), cadangan dari cache bila tanpa sinyal.
   if (u.origin === location.origin) {
     const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');
