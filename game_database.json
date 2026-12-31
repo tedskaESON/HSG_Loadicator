@@ -8,7 +8,7 @@
   "animasi": "https://drive.google.com/drive/folders/1owMD-rKb3-MLLLU_OAoiJpbGuA0oCyBg",
   "subfolder_animasi": ["akses jalan", "berantem", "gaya"],
   "model": "rpg_model.json",
-  "status": "20 senjata, anak panah, dan 2 perisai memakai model .glb Drive yang diringankan (rpg_model.json). Kolom \"bentuk\" = cadangan bila berkas itu tidak terbaca. \"k\" pada animasi = gerak tangan buatan sendiri, karena folder Drive tidak berisi ayunan senjata."
+  "status": "20 senjata, anak panah, 2 perisai, dan 14 helm, topi, zirah, sarung tangan, serta tas memakai model .glb Drive yang diringankan (rpg_model.json). Kolom \"bentuk\" = cadangan bila berkas itu tidak terbaca. \"k\" pada animasi = gerak tangan buatan sendiri, karena folder Drive tidak berisi ayunan senjata."
  },
  "atribut": [
   {"id": "hp", "nama": "HP", "grup": "Vital", "dasar": 100, "guna": "Nyawa maksimal"},

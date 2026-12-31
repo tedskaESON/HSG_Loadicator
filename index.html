@@ -643,7 +643,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 336, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 337, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -27188,6 +27188,35 @@ var MUAT331 = { S: null, R: null, k: '' };
   { const _p = X.pingsan; X.pingsan = function () { const a = X.ping, r = _p.apply(this, arguments); if (!a && X.ping) { X.lepasTangan(); X.tubuh('pingsan', { ms: 2100, penuh: true }); } return r; }; const _m = W.move; W.move = function () { return X.ping ? 0 : _m.apply(this, arguments); }; }
   { const _k = X.tahanPukulan; X.tahanPukulan = function (n) { const r = _k.apply(this, arguments); if (!S) X.tubuh(r === 0 ? 'tangkis' : r < 1 ? 'perisai' : 'kena', r > 0 && r < 1 ? { ms: 900, z: 0.24 } : { ms: r === 0 ? 900 : 1100 }); return r; }; }
   { const _a = X.animasi; X.animasi = function (nama) { const r = _a.apply(this, arguments); if (r && nama === 'Chainsaw_Heavy_Walk') X.tubuh('gentar'); return r; }; }
+})();
+</script>
+<script>
+/* ====== RPG337 (Mas Eson, Fase 7) bagian 5: helm, topi, zirah, sarung tangan, dan tas .glb terlihat di badan pemain (kamera belakang) ======
+   Benda ditempel ke kulit baru yang memakai rangka badan, jadi ikut bergerak tanpa mengubah badan lama. */
+(() => {
+  const Q = SV241, W = W174, X = Q.rpg, G8 = GERAK258; if (!X) return;
+  /* [tulang, x, y, z, skala, arah]; arah d = depan berkas (+z) ke depan badan, b = depan berkas ke belakang badan */
+  const P = X.letakBadan = {
+    'hard-hat': ['hd', 0.012, 0.195, 0, 1.06, 'd'], 'chef-hat': ['hd', -0.005, 0.19, 0, 0.95, 'd'], fedora: ['hd', 0.005, 0.2, 0, 1.12, 'd'], 'top-hat': ['hd', 0.005, 0.195, 0, 1.14, 'd'],
+    'viking-helmet': ['hd', 0.008, 0.125, 0, 1.16, 'd'], 'knight-helmet': ['hd', 0, -0.025, 0, 1.12, 'd'], 'great-helm': ['hd', 0, -0.05, 0, 1.04, 'd'],
+    backpack: ['bd', -0.235, 0.03, 0, 0.92, 'b'], 'duffel-bag': ['bd', -0.25, 0.12, 0, 0.8, 'b'], quiver: ['hp', -0.2, -0.1, 0.1, 0.75, 'q'], breastplate: ['bd', 0.02, -0.06, 0, 1.02, 'd', 1.3] };
+  /* zirah yang ikut lengan: [x, y, z] berkas -> [maju, atas, keluar badan (kiri), tulang, tulang kedua, bobot kedua]; c = -1 sisi kanan */
+  const halus = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, J = k => IT182[k], S = k => SENDI182[IT182[k]];
+  const Z = X.zirahBadan = {
+    pauldron: { c: [1, -1], f: (x, y, z, c) => { const k = c > 0 ? 'aL' : 'aR', s = S(k); return [s[0] + z * 0.92, s[1] + 0.105 + (y - 0.28) * 0.95, s[2] - c * (0.012 + (x - 0.06) * 0.95), J('bd'), J(k), 0.5]; } },
+    gauntlet: { c: [1, -1], f: (x, y, z, c) => { const n = c > 0 ? 'R' : 'L', s = S('h' + n); return [s[0] - (x - 0.005) * (y < 0.12 ? 1.38 : 1.04), s[1] - (y - 0.12), s[2] + c * z * (y < 0.12 ? 1.45 : 1.1), J((y > 0.207 ? 'f' : y < 0.09 ? 'e' : 'h') + n), 0, 0]; } },
+    chainmail: { c: [1], f: (x, y, z) => { const a = Math.abs(x), g = Math.sign(x), t = halus((a - 0.23) / 0.06) * halus((y - 0.42) / 0.07), k = g > 0 ? 'aL' : 'aR', b = S('bd'), s = S(k), cs = Math.cos(0.6), sn = Math.sin(0.6), dx = a - 0.24, dy = y - 0.7, ox = 0.185 + dx * cs + dy * sn, oy = 0.53 - dx * sn + dy * cs, m = 0.018 + (z - 0.035) * (z > 0.035 ? 2.35 : 3.3) * (1 - 0.25 * t), l = (p, q) => p + (q - p) * t; return [b[0] + m, b[1] + l(0.575 + (y - 0.81) * 0.85, oy), b[2] - g * l(a * 0.84, ox), J('bd'), J(k), t]; } } };
+  let O = null, kunci = '', bahan = null;
+  const buang = () => { if (O) { if (O.parent) O.parent.remove(O); O.geometry.dispose(); O = null; B173.nodes = []; } };
+  /* bagian yang dicerminkan: urutan sudut dibalik, normal dihitung dari bentuk akhirnya */
+  const sendi = (g, q, A, I, Wt) => { const p = g.attributes.position, c = g.attributes.color, T = V3.THREE; for (const sisi of q.c) { const u = []; for (let i = 0; i < p.count; i++) u.push(q.f(p.getX(i), p.getY(i), p.getZ(i), sisi)); const n0 = g.attributes.normal, e = 0.004, H = []; for (let i = 0; i < p.count; i++) { const a = u[i], b = q.f(p.getX(i) + n0.getX(i) * e, p.getY(i) + n0.getY(i) * e, p.getZ(i) + n0.getZ(i) * e, sisi), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; H.push(d.map(v => v / l)); }
+      const cr = new T.Vector3(), w1 = new T.Vector3(), w2 = new T.Vector3(); let arah = 0; for (let i = 0; i < p.count; i += 3) { w1.set(u[i + 1][0] - u[i][0], u[i + 1][1] - u[i][1], u[i + 1][2] - u[i][2]); w2.set(u[i + 2][0] - u[i][0], u[i + 2][1] - u[i][1], u[i + 2][2] - u[i][2]); cr.crossVectors(w1, w2); arah += cr.x * H[i][0] + cr.y * H[i][1] + cr.z * H[i][2]; }
+      for (let i = 0; i < p.count; i++) { const k = arah < 0 && i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i, a = u[k]; A.position.push(a[0], a[1], a[2]); A.normal.push(...H[k]); A.color.push(c.getX(k), c.getY(k), c.getZ(k)); I.push(a[3], a[4], 0, 0); Wt.push(1 - a[5], a[5], 0, 0); } } };
+  const buat = L => { const T = V3.THREE, A = { position: [], normal: [], color: [] }, I = [], Wt = [], v = new T.Vector3(), M = new T.Matrix4(), N = new T.Matrix3();
+    for (const id of L) { const g = X.benda(id).geometry; if (Z[id]) { sendi(g, Z[id], A, I, Wt); continue; } const [b, x, y, z, s, a, tb = 1] = P[id], j = IT182[b], q = SENDI182[j]; if (a === 'd') M.set(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1); else if (a === 'b') M.set(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1); else M.makeRotationZ(1.95); N.setFromMatrix4(M); const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(s).applyMatrix4(M); A.position.push(v.x * (v.x < 0 && tb > 1 ? tb + 0.22 : tb) + x + q[0], v.y + y + q[1], v.z + z + q[2]); v.fromBufferAttribute(n, i).applyMatrix3(N); A.normal.push(v.x, v.y, v.z); A.color.push(c.getX(i), c.getY(i), c.getZ(i)); I.push(j, 0, 0, 0); Wt.push(1, 0, 0, 0); } }
+    const g = new T.BufferGeometry(); for (const k in A) g.setAttribute(k, new T.Float32BufferAttribute(A[k], 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(Wt, 4)); bahan = bahan || new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.08, skinning: true }); const o = kulit182(g, G8.bd.R.sk, bahan); o.frustumCulled = false; o.raycast = () => {}; o.onBeforeRender = () => {}; o.userData.lewat203 = 1; return o; };
+  const cek = () => { const bd = G8.bd, L = X.aktif && X.model && W.on && bd ? X.terpasang().filter(e => (P[e.i] || Z[e.i]) && X.benda(e.i) && !X.rusak(e)).map(e => e.i) : [], k = L.join(); if (k !== kunci || O && O.parent !== bd.pu) { buang(); kunci = k; if (L.length) { O = buat(L); bd.pu.add(O); B173.nodes = []; } } if (O) O.visible = bd.o.visible; };
+  { const _t = W.tick; W.tick = function () { const r = _t.apply(this, arguments); cek(); return r; }; }
 })();
 </script>
 <!-- /RPG335 -->
