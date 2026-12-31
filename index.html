@@ -644,7 +644,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 344, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 345, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -12479,7 +12479,7 @@ function V120(x, y, z) { return new V3.THREE.Vector3(x, y, z); }
 function geo120() { const D = HULL.D, P = D + (typeof POOP105 === 'number' ? POOP105 : 2.8), F2 = D + 2.6, B = P + 5 * 2.8, dM = +R.dM || 7.8, Qy = QT98 + dM, sd = S98.side === 'P' ? -1 : 1;
   let x27 = 26; try { const b = R.cargo.slots.filter(s => /^BAY 0?27$/.test(String(s.bay))); if (b.length) x27 = b[0].lcg; } catch (e) {}
   return { D, P, F2, B, Qy, sd, x27, roof: B + 2.8 }; }
-function loop120(G) { const { D, P, F2 } = G; return [V120(-1.5, P, -2.4), V120(-1.5, P, 7.4), V120(1.5, P, 8.3), V120(7.4, P, 8.3), V120(8.3, P, 8.9), V120(10.25, D, 9.0), V120(95.4, D, 9.0), V120(99.1, F2, 8.8), V120(113.0, F2, 8.0), V120(113.0, F2, -8.0), V120(99.1, F2, -8.8), V120(95.4, D, -9.0), V120(10.25, D, -9.0), V120(8.3, P, -8.9), V120(7.4, P, -8.3), V120(1.5, P, -8.3), V120(-1.5, P, -7.4)]; }
+function loop120(G) { const { D, P, F2 } = G; return [V120(-1.5, P, -2.4), V120(-1.5, P, 7.4), V120(1.5, P, 8.3), V120(7.4, P, 8.3), V120(8.45, P, 8.9), V120(9.8, D, 9.0), V120(98.35, D, 9.0), V120(100.0, F2, 8.8), V120(113.0, F2, 8.0), V120(113.0, F2, -8.0), V120(100.0, F2, -8.8), V120(98.35, D, -9.0), V120(9.8, D, -9.0), V120(8.45, P, -8.9), V120(7.4, P, -8.3), V120(1.5, P, -8.3), V120(-1.5, P, -7.4)]; }
 function W(pts, sp) { return { t: 'w', pts: pts.map(p => p.clone ? p.clone() : V120(...p)), i: 0, sp }; }
 function Dd(a, d, o) { return Object.assign({ t: 'd', a, d }, o || {}); }
 function TP(p, show) { return { t: 'tp', p, show }; }
@@ -12508,8 +12508,8 @@ function brain120(A) {
   if (A.k === 'off') {
     if (md === 'sandar') { const sd = G.sd, P = G.P, D = G.D, a = V120(8.0, P, sd * 8.3), top = V120(17.6, D + 0.2, sd * 9.4), q0 = V120(17.6, G.Qy, sd * (QZ98 + 1.6)), meet = V120(23.6, G.Qy, sd * (QZ98 + 4.5));
       const di = V120(GX154, P, sd * 7.2), dO = V120(GX154, P, sd * 8.3); /* v137: keluar-masuk lewat pintu kuning poop deck */
-      return [TP(di, true), W([dO, a, V120(7.4, P, sd * 8.3), V120(8.3, P, sd * 8.9), V120(10.25, D, sd * 9.0), top, q0, meet]), Dd('talk', 6, { look: 'pot' }), Dd('clip', 4, { look: 'pot' }), Dd('laugh', 2, { look: 'pot' }),
-        W([q0, top, V120(10.25, D, sd * 9.0), V120(8.3, P, sd * 8.9), V120(7.4, P, sd * 8.3), a, dO, di]), TP(di, false), Dd('idle', 6, { hide: true })]; }
+      return [TP(di, true), W([dO, a, V120(7.4, P, sd * 8.3), V120(8.45, P, sd * 8.9), V120(9.8, D, sd * 9.0), top, q0, meet]), Dd('talk', 6, { look: 'pot' }), Dd('clip', 4, { look: 'pot' }), Dd('laugh', 2, { look: 'pot' }),
+        W([q0, top, V120(9.8, D, sd * 9.0), V120(8.45, P, sd * 8.9), V120(7.4, P, sd * 8.3), a, dO, di]), TP(di, false), Dd('idle', 6, { hide: true })]; }
     if (md === 'labuh') { const F = G.F2, r = Math.random(); const pS = V120(121.5, F, 3.3), pP = V120(121.5, F, -3.3), tip = V120(125.9, F + 0.72, 0);
       if (r < 0.45) return [TP(pS, true), W([pP]), Dd('idle', 2, { yaw: Math.PI / 2 }), W([pS]), Dd('idle', 2, { yaw: -Math.PI / 2 }), W([pP]), W([pS])];
       return [W([V120(124.6, F, 0.6), tip]), Fn(() => { A.sitting = true; }), Dd('sit', 22, { yaw: 0, sitsmoke: true }), Fn(() => { A.sitting = false; }), W([V120(124.6, F, 0.6), pS])]; }
@@ -12528,8 +12528,8 @@ function brain120(A) {
         return [Fn(() => { A.gondola = true; }), TP(U[0], true), Dd('paint', 3, { yaw: Math.PI / 2 }), { t: 'w', pts: U.slice(1), i: 0, sp: 0.35, pose: 'wp', face: 'wall' }, Dd('paint', 3), { t: 'w', pts: U.slice(0, -1).reverse(), i: 0, sp: 0.35, pose: 'wp', face: 'wall' }, Fn(() => { A.gondola = false; })]; }
       /* cat lambung dari dermaga dengan roller bergagang panjang, mulai jalan dari buritan */
       const a = V120(1.5, P, sd * 8.3), top = V120(17.6, D + 0.2, sd * 9.4), q0 = V120(17.6, G.Qy, sd * (QZ98 + 1.6)), h0 = V120(30, G.Qy, sd * (QZ98 + 0.9)), h1 = V120(52, G.Qy, sd * (QZ98 + 0.9));
-      return [TP(V120(-1.5, P, sd * 2), true), W([a, V120(7.4, P, sd * 8.3), V120(8.3, P, sd * 8.9), V120(10.25, D, sd * 9.0), top, q0, h0]), { t: 'w', pts: [h1], i: 0, sp: 0.3, pose: 'pole', yaw: sd > 0 ? Math.PI / 2 : -Math.PI / 2 },
-        W([q0, top, V120(10.25, D, sd * 9.0), V120(8.3, P, sd * 8.9), V120(7.4, P, sd * 8.3), a])]; }
+      return [TP(V120(-1.5, P, sd * 2), true), W([a, V120(7.4, P, sd * 8.3), V120(8.45, P, sd * 8.9), V120(9.8, D, sd * 9.0), top, q0, h0]), { t: 'w', pts: [h1], i: 0, sp: 0.3, pose: 'pole', yaw: sd > 0 ? Math.PI / 2 : -Math.PI / 2 },
+        W([q0, top, V120(9.8, D, sd * 9.0), V120(8.45, P, sd * 8.9), V120(7.4, P, sd * 8.3), a])]; }
     if (md === 'labuh') { const F = G.F2, st = V120(117.4, F + 0.3, 3.4), off = C120.A.find(o => o.k === 'off');
       if (off && off.sitting && off.g.visible) return [W([V120(124.3, F, 1.3)]), Dd('smoke', 8, { look: 'off' }), Dd('talk', 5, { look: 'off' }), Dd('laugh', 3, { look: 'off' }), W([st])];
       return [W([st]), Dd(Math.random() < 0.5 ? 'dance' : 'jump', 6, { yaw: Math.PI / 2 }), Dd('idle', 2)]; }
@@ -16243,17 +16243,17 @@ STORE201.bangun = function () { const T = V3.THREE, Q = this, D = HULL.D, xs = s
    Tabrakan: bentuk kapal yang tampil dibaca SEKALI menjadi peta kotak kecil (0,15 x 0,15 x 0,1 m, satu bit per kotak); saat berjalan cukup melihat beberapa bit. ====== */
 const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0, bob: 0, run: false, keys: {}, joy: [0, 0] };
 (function () {
-  const W = W174, C = 0.15, H = 0.1, NW = 12, EYE = 1.62, STEP = 0.48, NAIK = 0.42 /* v261 */, HEAD = 1.72; let X0 = -7, Z0 = -13.2, Y0 = 0, NX = 0, NZ = 0, M = null;
+  const W = W174, C = 0.15, H = 0.1, NW = 12, EYE = 1.62, STEP = 0.48, NAIK = 0.42 /* v261 */, HEAD = 1.72; let X0 = -7, Z0 = -13.2, Y0 = 0, NX = 0, NZ = 0, M = null, M2 = new Set() /* v345: braket yang tidak menghalangi pemain, tetapi tetap padat untuk badan kru */;
   const SKIP = new Set(['dline', 'draft', 'dmark', 'plim', 'nama', 'lashing', 'anode', 'baling', 'pintu201']);
   let lim = 99; /* braket samping ponton & coaming menjorok ke jalur main deck: tidak menghalangi orang lewat */
-  const bit = (x, y, z) => { if (z > lim || z < -lim) return; const i = Math.floor((x - X0) / C), k = Math.floor((z - Z0) / C), l = Math.floor((y - Y0) / H); if (i < 0 || k < 0 || l < 0 || i >= NX || k >= NZ || l >= NW * 32) return; M[(i * NZ + k) * NW + (l >> 5)] |= 1 << (l & 31); };
+  const bit = (x, y, z) => { const br = z > lim || z < -lim, i = Math.floor((x - X0) / C), k = Math.floor((z - Z0) / C), l = Math.floor((y - Y0) / H); if (i < 0 || k < 0 || l < 0 || i >= NX || k >= NZ || l >= NW * 32) return; if (br) { M2.add((i * NZ + k) * NW * 32 + l); return; } M[(i * NZ + k) * NW + (l >> 5)] |= 1 << (l & 31); };
   function tri(a, b, c) { /* permukaan segitiga -> titik-titik rapat; alas = sisi terpendek supaya segitiga panjang tipis tetap murah */
     const top = Y0 + NW * 32 * H; if ((a[1] < Y0 && b[1] < Y0 && c[1] < Y0) || (a[1] > top && b[1] > top && c[1] > top)) return;
     const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); let ab = d(a, b), bc = d(b, c), ca = d(c, a); if (ab <= bc && ab <= ca) { const t = a; a = c; c = b; b = t; } else if (ca <= bc && ca <= ab) { const t = b; b = c; c = a; a = t; } /* a = puncak, bc = alas */
     ab = d(a, b); bc = d(b, c); ca = d(c, a); const n = Math.max(1, Math.ceil(Math.max(ab, ca) / 0.09));
     for (let i = 0; i <= n; i++) { const u = i / n, px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u, pz = a[2] + (b[2] - a[2]) * u, qx = (c[0] - b[0]) * u, qy = (c[1] - b[1]) * u, qz = (c[2] - b[2]) * u, m = Math.max(1, Math.ceil(bc * u / 0.09)); for (let j = 0; j <= m; j++) { const v = j / m; bit(px + qx * v, py + qy * v, pz + qz * v); } } }
   W.build = () => {
-    const T = V3.THREE, t0 = performance.now(), D = HULL.D; /* v317: peta geladak disimpan selama pemain di lantai bawah haluan */ { const S = W.simpan317; if (HB317.rendah()) { if (!S && M) W.simpan317 = { M, Y0, R: W.R, gap: W.gap }; } else if (S) { W.simpan317 = null; if (W.pulih317) { ({ M, Y0 } = S); W.R = S.R; W.gap = S.gap; W.pulih317 = false; return; } } W.pulih317 = false; } Y0 = W.tangki /* v301: dalam tangki */ ? W.tangki.y0 : W.palka /* v272: dasar palka */ ? 0.7 : TUN207.on ? -0.3 : LR183.walk ? D - 9 : HB317.rendah() ? 2.2 /* v317: lantai pompa di haluan */ : D - 3.5; /* v229: deck generator 6,1 m */ /* v186: termasuk ECR & lorong di bawah main deck */ NX = Math.ceil((HULL.stem + 4 - X0) / C); NZ = Math.ceil(-Z0 * 2 / C); M = new Uint32Array(NX * NZ * NW);
+    const T = V3.THREE, t0 = performance.now(), D = HULL.D; /* v317: peta geladak disimpan selama pemain di lantai bawah haluan */ { const S = W.simpan317; if (HB317.rendah()) { if (!S && M) W.simpan317 = { M, M2, Y0, R: W.R, gap: W.gap }; } else if (S) { W.simpan317 = null; if (W.pulih317) { ({ M, M2, Y0 } = S); W.R = S.R; W.gap = S.gap; W.pulih317 = false; return; } } W.pulih317 = false; } Y0 = W.tangki /* v301: dalam tangki */ ? W.tangki.y0 : W.palka /* v272: dasar palka */ ? 0.7 : TUN207.on ? -0.3 : LR183.walk ? D - 9 : HB317.rendah() ? 2.2 /* v317: lantai pompa di haluan */ : D - 3.5; /* v229: deck generator 6,1 m */ /* v186: termasuk ECR & lorong di bawah main deck */ NX = Math.ceil((HULL.stem + 4 - X0) / C); NZ = Math.ceil(-Z0 * 2 / C); M = new Uint32Array(NX * NZ * NW); M2 = new Set();
     B173.live = true; V3.sc.updateMatrixWorld(true); B173.live = false; const I = V3.inner.matrixWorld.clone().invert(), m = new T.Matrix4(), q = new T.Matrix4(), v = new T.Vector3(); let nt = 0;
     const kru = typeof C120 !== 'undefined' && C120 ? C120.G : null;
     const walk = (o, ly) => { ly = o.userData.lay || ly; if (!o.visible || o === kru || o.userData.lewat203 /* v203: jendela miring anjungan di atas kepala tidak menghalangi jalan di plat keliling */ || o.isSprite || o.isLight || SKIP.has(o.userData.lay) || (V3.tankItems || []).some(t => t.fl === o || t.ed === o)) return;
@@ -16293,6 +16293,7 @@ const W174 = { on: false, p: null, yaw: 0, pitch: 0, eye: 0, vx: 0, vz: 0, ph: 0
   /* v261: P.b = lantai pijakan terakhir yang benar-benar rata. Naik dihitung dari situ, jadi tepi winch, incinerator, tali, atau pagar tidak bisa dipanjat sedikit demi sedikit. */
   function rata(x, z, f, n) { const [i, k] = cell(x, z), l = Math.round((f - Y0) / H) - 1; let c = 0; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const p = i + a, q = k + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; if ((has(p, q, l) || has(p, q, l - 1) || has(p, q, l + 1)) && !has(p, q, l + 2) && !has(p, q, l + 3)) c++; } return c >= n; }
   /* v261: titik ini terisi benda? (kamera orang ketiga) */
+  W.isi2 = (x, y, z) => { if (!M) return false; const [i, k] = cell(x, z), l = Math.floor((y - Y0) / H); return i >= 0 && k >= 0 && i < NX && k < NZ && (!!has(i, k, l) || M2.has((i * NZ + k) * NW * 32 + l)); }; /* v345 */
   W.isi = (x, y, z) => { if (!M) return false; const [i, k] = cell(x, z); return i >= 0 && k >= 0 && i < NX && k < NZ && !!has(i, k, Math.floor((y - Y0) / H)); };
   function geser(dx, dz) { for (const a of [0.4, 0.8, 1.15, 1.45]) for (const s of W.sisi < 0 ? [-1, 1] : [1, -1]) { const c = Math.cos(a), n = Math.sin(a) * s; if (tryTo(W.p.x + (dx * c - dz * n) * c, W.p.z + (dx * n + dz * c) * c)) { W.sisi = s; return true; } } return false; }
   W.move = (dx, dz) => { const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.08)); let ok = 0; for (let i = 0; i < n; i++) { if (tryTo(W.p.x + dx / n, W.p.z + dz / n)) ok++; else if (!geser(dx / n, dz / n)) break; else ok += 0.5; } return ok / n; };
@@ -21171,12 +21172,8 @@ const SV241 = { jam: null, aksi: null, jongkok: false, loncat: 0, naik: 0, sap: 
   /* geseran terdekat yang benar-benar kosong; null kalau tidak ada dalam 1,8 m */
   let C = new Map(), M0 = null; const cari = (x, y, z) => { if (M0 !== W.info) { M0 = W.info; C = new Map(); } const k = Math.round(x * 10) + ',' + Math.round(y * 4) + ',' + Math.round(z * 10); if (C.has(k)) return C.get(k); let o = [0, 0]; if (tembus(x, y, z)) { o = null; /* lorong sempit: cukup badan bagian tengah yang bebas */ for (const kc of [1, 0.5]) for (let r = kc < 1 ? 0 : 0.1; r <= 1.8 && !o; r += 0.1) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, X = x + r * Math.cos(a), Z = z + r * Math.sin(a); if (!tembus(X, y, Z, kc) && (kc < 1 || W.freeAt(X, y + 0.05, Z))) { o = [X - x, Z - z]; break; } } } if (C.size > 6000) C.clear(); C.set(k, o); return o; };
   Q.geserPadat = cari;
-  const SUDUT = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2];
-  const kecuali = a => { const c = a.q && a.q[0]; return a.gondola || a.sitting || a.k === 'pot' || a.bk265 || c && (/sit|duduk/.test((c.a || '') + (c.pose || '')) || c.t === 'w' && c.pose); };
   { const _u = upd120; upd120 = function (dt) { const r = _u.apply(this, arguments); if (!W.on || !W.p || TEMU.d || LR183.walk || TUN207.on || !C120 || !C120.A) return r;
-      /* badan yang tampil mengejar letak semestinya dengan menyusuri tepi benda, jadi tidak meloncat; bila tersangkut lebih dari 1,5 detik ia lewat saja */
-      const T = dt || 0.016; for (const a of C120.A) { if (!a.g.visible || kecuali(a)) { a.gp = null; continue; } const p = a.g.position, o = cari(p.x, p.y, p.z) || [0, 0], X = p.x + o[0], Z = p.z + o[1], g = a.gp; if (!g || Math.abs(g.y - p.y) > 0.6 || Math.hypot(g.x - X, g.z - Z) > 3) { a.gp = { x: X, z: Z, y: p.y, m: 0 }; p.x = X; p.z = Z; continue; }
-        g.y = p.y; const L = Math.hypot(X - g.x, Z - g.z); if (L > 0.004) { const s = Math.min(L, 3 * T), h = Math.atan2(Z - g.z, X - g.x), ma = g.m > 1.5 || tembus(g.x, p.y, g.z, 0.5); let ok = false; for (const b of ma ? [0] : SUDUT) { const x = g.x + s * Math.cos(h + b), z = g.z + s * Math.sin(h + b); if (!ma && tembus(x, p.y, z, 0.5)) continue; g.x = x; g.z = z; ok = true; break; } g.m = ok && (ma ? L > 0.1 : true) ? (ma ? g.m : Math.max(0, g.m - T)) : g.m + T; if (L < 0.15) g.m = 0; } else g.m = 0; p.x = g.x; p.z = g.z; } return r; }; }
+      /* v345: lintasan tanpa menembus benda ada di blok PADAT345 */ const L = Q.badan345; if (L && !L.mati) for (const a of C120.A) if (a.g.visible) L.lintasan(a, dt || 0.016); else a.gp = null; return r; }; }
   /* kru di dalam ruangan dan aktor yang berdiri */
   Q.tik.push((dt, now) => { if (Q.Z.on) return; for (const a of Q.AK) if (a.on && !a.kini && !a.pose && !(a.jl && a.i < a.jl.length)) { const p = a.g.position, o = cari(p.x, p.y, p.z); if (o && (o[0] || o[1])) { const u = Math.min(1, dt * 6); p.x += o[0] * u; p.z += o[1] * u; } } });
 })();
@@ -26556,6 +26553,78 @@ window.LANGKAH325 = (() => {
   return X; })();
 </script>
 <!-- /LANGKAH325 -->
+<!-- PADAT345 -->
+<script>
+/* ====== v345 (Mas Eson): badan kru tidak lagi tertelan dinding dan benda padat, di geladak maupun di dalam ruangan.
+   1) lintasan: kru yang terhalang mencari jalan memutar sendiri dan menunggu, tidak lagi "lewat saja" menembus benda.
+   2) badan: sesudah semua gerak dihitung, letak pinggang, dada, bahu, dan kepala yang sebenarnya diperiksa; bila masuk ke benda, badan digeser keluar.
+   3) lengan: siku dan tangan yang masuk ke benda dirapatkan ke badan.
+   Yang digeser tulang akar (R.b.rt), jadi letak orang untuk percakapan dan jalur tidak berubah. ====== */
+(() => {
+  const Q = SV241, W = W174, X = Q.badan345 = { mati: 0 }; let T, v, qa, qb, qc;
+  /* pintu yang membuka sendiri untuk kru: daunnya tidak dihitung */
+  let PT = [], tp = -1e9; const pintu = now => { if (now - tp < 3000) return; tp = now; PT = []; for (const d of V3.doors137 || []) { const p = PINTU323.letak(d); PT.push([p[0], p[1], p[2], -Math.cos(d.G.rotation.y), Math.sin(d.G.rotation.y), d.dw / 2]); } };
+  const isi = X.isi = (x, y, z) => { if (!W.isi2(x, y, z)) return false; for (const d of PT) { const a = x - d[0], c = z - d[2]; if (a > 1.2 || a < -1.2 || c > 1.2 || c < -1.2 || y < d[1] - 0.3 || y > d[1] + 2.2) continue; if (Math.abs(a * d[3] + c * d[4]) < 0.32 && Math.abs(-a * d[4] + c * d[3]) < d[5]) return false; } return true; };
+  const miring = (x, y, z) => (W.R || []).some(r => !r.sempit && Math.abs(r.yb - r.ya) > 0.05 && x > r.x0 - 0.35 && x < r.x1 + 0.35 && z > r.z0 - 0.1 && z < r.z1 + 0.1 && y > Math.min(r.ya, r.yb) - 0.4 && y < Math.max(r.ya, r.yb) + 0.4);
+
+  /* celah sempit, ambang, dan tangga yang sudah diukur tangan (W.R): letak menurut jalurnya sendiri */
+  const jalurR = (x, y, z) => miring(x, y, z) || (W.R || []).some(r => x > r.x0 - 0.1 && x < r.x1 + 0.1 && z > r.z0 - 0.1 && z < r.z1 + 0.1 && Math.abs(r.ya - y) < 0.4);
+  const lantai = (x, y, z) => { for (let h = -0.25; h < 0.2; h += 0.1) if (W.isi2(x, y + h, z)) return true; return false; };
+
+  /* ---------- badan & lengan ---------- */
+  const TB = [['hp', 0.12, 0.04, 0], ['hp', -0.12, 0.04, 0], ['hp', 0, 0.04, 0.14], ['hp', 0, 0.04, -0.14], ['bd', 0.15, 0.33, 0], ['bd', -0.13, 0.33, 0], ['bd', 0, 0.33, 0], ['aR', 0, -0.03, 0.05], ['aL', 0, -0.03, -0.05], ['hd', 0.1, 0.12, 0], ['hd', -0.1, 0.12, 0], ['hd', 0, 0.12, 0]];
+  const LG = i => i ? [['aL', -0.16], ['eL', 0], ['eL', -0.14], ['hL', 0], ['hL', -0.11]] : [['aR', -0.16], ['eR', 0], ['eR', -0.14], ['hR', 0], ['hR', -0.11]], LGN = [LG(0), LG(1)];
+  const titik = (R, g, n, x, y, z) => v.set(x, y, z).applyMatrix4(R.b[n].matrixWorld).applyMatrix4(g.matrix);
+  /* pose bisa tidak dihitung ulang tiap bingkai (hemat kru jauh): lengan yang tadi dirapatkan dikembalikan dulu */
+  const urungkan = R => { const s = R.p344; if (!s) return; for (let i = 0; i < 2; i++) if (s.a[i]) { if (R.arms[i].quaternion.equals(s.h[i])) { R.arms[i].quaternion.copy(s.a[i]); R.el[i].quaternion.copy(s.e[i]); } s.a[i] = null; } };
+  const P = []; for (let i = 0; i < TB.length; i++) P.push([0, 0, 0]);
+  X.orang = (g, R, dt, lengan, tangga) => { if (!T) { T = V3.THREE; v = new T.Vector3(); qa = new T.Quaternion(); qb = new T.Quaternion(); qc = new T.Quaternion(); }
+    const s = R.p344 || (R.p344 = { x: 0, z: 0, k: [0, 0], a: [], e: [], h: [new T.Quaternion(), new T.Quaternion()], w: 0 }), rt = R.b.rt, now = performance.now(), baru = now - s.w > 1500; s.w = now; urungkan(R); if (baru) { s.x = s.z = 0; s.k[0] = s.k[1] = 0; }
+    rt.position.x = rt.position.z = 0; rt.updateMatrixWorld(true); g.updateMatrix(); const p = g.position, mr = tangga || miring(p.x, p.y, p.z);
+    for (let i = 0; i < TB.length; i++) { titik(R, g, ...TB[i]); P[i][0] = v.x; P[i][1] = v.y; P[i][2] = v.z; }
+    const kena = (dx, dz, maks) => { let n = 0; for (const q of P) if (isi(q[0] + dx, q[1], q[2] + dz) && ++n > maks) return n; return n; };
+    let tx = 0, tz = 0; if (!mr) { let n0 = kena(0, 0, 99); if (n0) { let b = n0; /* terdekat yang bebas; bila tidak ada, yang paling sedikit masuk */ for (let r = 0.06; r <= 0.66 && b; r += 0.06) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = r * Math.cos(a), z = r * Math.sin(a), n = kena(x, z, b); if (n < b) { b = n; tx = x; tz = z; if (!n) break; } } } }
+    const dx = tx - s.x, dz = tz - s.z, L = Math.hypot(dx, dz), l = Math.min(L, dt * (tx || tz ? 2.4 : 0.5)); if (baru) { s.x = tx; s.z = tz; } else if (L > 1e-4) { s.x += dx / L * l; s.z += dz / L * l; }
+    if (s.x || s.z) { const c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y), k = g.scale.x || 1; rt.position.x = (s.x * c - s.z * n) / k; rt.position.z = (s.x * n + s.z * c) / k; rt.updateMatrixWorld(true); }
+    if (!lengan || mr) { s.k[0] = s.k[1] = 0; return; }
+    for (let i = 0; i < 2; i++) { const A = R.arms[i], E = R.el[i], masuk = () => { for (const [n, y] of LGN[i]) { titik(R, g, n, 0, y, 0); if (isi(v.x, v.y, v.z)) return true; } return false; }, k0 = s.k[i]; s.a[i] = null; const a0 = A.quaternion.clone(), e0 = E.quaternion.clone();
+      const pasang = k => { qa.set(i ? 0.02 : -0.02, 0, 0.02, 1).normalize(); qb.set(0, 0, 0.09, 1).normalize(); A.quaternion.copy(a0).slerp(qa, k); E.quaternion.copy(e0).slerp(qb, k); A.updateMatrixWorld(true); };
+      let k = 0; if (masuk()) { for (k = 0.25; k < 1; k += 0.25) { pasang(k); if (!masuk()) break; } } s.k[i] = k > k0 ? Math.min(k, k0 + dt * 7) : Math.max(k, k0 - dt * 2); if (baru) s.k[i] = k; if (s.k[i] > 0.001) { pasang(s.k[i]); s.a[i] = a0; s.e[i] = e0; s.h[i].copy(A.quaternion); } else if (k) pasang(0); } };
+  const lepas = R => { const s = R && R.p344; if (!s || !s.w) return; urungkan(R); s.w = 0; R.b.rt.position.x = R.b.rt.position.z = 0; R.b.rt.updateMatrixWorld(true); };
+
+  /* ---------- lintasan kru geladak ---------- */
+  const TG = [0.55, 0.85, 1.15, 1.5], LK = []; for (let i = 0; i < 8; i++) LK.push([Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]); LK.push([0, 0]);
+  const kena = (x, y, z, r) => { for (const h of TG) for (const [a, b] of LK) if (isi(x + a * r, y + h, z + b * r)) return true; return false; };
+  X.kena = kena;
+  /* tempat bebas terdekat; di lorong sempit ukuran badan dikecilkan, tetapi pusat badan tidak pernah di dalam benda */
+  let C = new Map(), M0 = null; const cari = X.cari = (x, y, z) => { if (M0 !== W.info) { M0 = W.info; C = new Map(); } const k = Math.round(x * 10) + ',' + Math.round(y * 5) + ',' + Math.round(z * 10); let o = C.get(k); if (o) return o; o = [0, 0, 0.24]; if (kena(x, y, z, 0.24)) { o = null; for (const r0 of [0.24, 0.16, 0.08]) { for (let r = 0; r <= (r0 > 0.2 ? 0.6 : 1.8) && !o; r += 0.1) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, u = r * Math.cos(a), w = r * Math.sin(a); if (!kena(x + u, y, z + w, r0)) { o = [u, w, r0]; break; } if (!r) break; } if (o) break; } } if (C.size > 6000) C.clear(); C.set(k, o || (o = [0, 0, 0])); return o; };
+  /* jalan memutar setempat: petak 0,15 m, paling jauh 4,5 m */
+  const putar = X.putar = (x, z, tx, tz, y) => { const H = 0.15, N = 30, S = 2 * N + 1, dr = new Int32Array(S * S).fill(-1), id = (i, j) => (i + N) * S + j + N, gi = Math.round((tx - x) / H), gj = Math.round((tz - z) / H); if (Math.abs(gi) > N || Math.abs(gj) > N) return null; const A = [[0, 0]]; dr[id(0, 0)] = id(0, 0);
+    for (let q = 0; q < A.length; q++) { const [i, j] = A[q]; if (Math.abs(i - gi) < 2 && Math.abs(j - gj) < 2) { const L = [[tx, tz]]; let c = id(i, j); while (c !== id(0, 0)) { const a = Math.floor(c / S) - N, b = c % S - N; L.push([x + a * H, z + b * H]); c = dr[c]; } return L.reverse(); } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const u = i + a, w = j + b; if (Math.abs(u) > N || Math.abs(w) > N || dr[id(u, w)] >= 0 || !lantai(x + u * H, y, z + w * H) || kena(x + u * H, y, z + w * H, 0.1)) continue; dr[id(u, w)] = id(i, j); A.push([u, w]); } } return null; };
+  const kecuali = a => { const c = a.q && a.q[0]; return a.gondola || a.sitting || a.k === 'pot' || a.bk265 || c && (/sit|duduk/.test((c.a || '') + (c.pose || '')) || c.t === 'w' && c.pose); };
+  X.macet = {}; const SUDUT = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57];
+  X.lintasan = (a, dt) => { const p = a.g.position; if (kecuali(a)) { a.gp = null; return; } const w = a.q && a.q[0], tj = w && w.t === 'w' && w.pts[w.i]; a.mr = miring(p.x, p.y, p.z) || !!tj && Math.abs(tj.y - a.pos.y) > 0.06 /* sedang di tangga */; if (a.mr || jalurR(p.x, p.y, p.z)) { if (a.mr) a.cd = Math.max(a.cd || 0, 1); /* tidak berhenti mengobrol di tengah tangga */ const g = a.gp, d = g ? Math.hypot(p.x - g.x, p.z - g.z) : 9, s = 2.6 * dt; if (!g || d <= s || d > 3) a.gp = { x: p.x, z: p.z, y: p.y, m: 0 }; else { g.x += (p.x - g.x) / d * s; g.z += (p.z - g.z) / d * s; g.y = p.y; g.L = null; g.m = 0; p.x = g.x; p.z = g.z; } return; }
+    const o = cari(p.x, p.y, p.z), tx = p.x + o[0], tz = p.z + o[1]; let g = a.gp; if (!g || Math.abs(g.y - p.y) > 0.6 || Math.hypot(g.x - tx, g.z - tz) > 4.4) { a.gp = { x: tx, z: tz, y: p.y, m: 0 }; p.x = tx; p.z = tz; return; } g.y = p.y;
+    let sisa = 2.6 * dt; const D0 = Math.hypot(tx - g.x, tz - g.z); if (D0 > 0.004) { if (g.L) { /* sedang memutar */ while (sisa > 1e-5 && g.L.length) { const q = g.L[0], d = Math.hypot(q[0] - g.x, q[1] - g.z); if (d <= sisa) { g.x = q[0]; g.z = q[1]; sisa -= d; g.L.shift(); } else { g.x += (q[0] - g.x) / d * sisa; g.z += (q[1] - g.z) / d * sisa; sisa = 0; } } if (!g.L.length) g.L = null; g.m = 0; }
+      else { const s = Math.min(D0, sisa), h = Math.atan2(tz - g.z, tx - g.x), r = Math.min(0.1, o[2]); let ok = false; if (s >= D0 && D0 < 0.12) { g.x = tx; g.z = tz; ok = true; } else for (const b of SUDUT) { const x = g.x + s * Math.cos(h + b), z = g.z + s * Math.sin(h + b); if (kena(x, p.y, z, r)) continue; g.x = x; g.z = z; ok = true; break; } const D1 = Math.hypot(tx - g.x, tz - g.z); g.m = ok && (D1 < D0 - 0.3 * s || D1 < 0.2) ? 0 : g.m + dt;
+        if (g.m > 0.4 && (g.u = (g.u || 0) - dt) <= 0) { g.L = putar(g.x, g.z, tx, tz, p.y); g.u = 1.2; if (!g.L) { const k = [a.k, Math.round(p.x), p.y.toFixed(1), Math.round(p.z)].join(' '); X.macet[k] = (X.macet[k] || 0) + 1; } } } } else g.m = 0;
+    p.x = g.x; p.z = g.z; };
+
+  /* crossdeck haluan: rute lama lurus menembus gapura dan rumah akses; sekarang lewat bukaan gapura dan gang di belakang rumah akses */
+  { const _W = window.W; window.W = function (pts, sp) { const o = _W(pts, sp), F = HULL.D + 2.6, L = []; o.pts.forEach((q, i) => { const p = o.pts[i - 1]; if (p && Math.abs(p.y - F) < 0.1 && Math.abs(q.y - F) < 0.1 && Math.abs(p.x - 113) < 0.1 && Math.abs(q.x - 113) < 0.1 && p.z * q.z < 0) { const s = Math.sign(p.z); for (const [x, z] of [[112.6, 7.8], [112.6, 5.8], [113.3, 3.2], [113.2, 2.1], [113.1, 1], [113.12, -2], [113.28, -2.55], [113.2, -3.2], [113.2, -4], [112.6, -5.8], [112.6, -7.8]]) L.push(V120(x, p.y, s * z)); } L.push(q); }); o.pts = L; return o; }; }
+
+  /* ---------- tiap bingkai ---------- */
+  const DIAM = /tidur|duduk|telepon|baca|makan|kantor|ngobrol|salat|konsol|kemudi|pantau|masak|potong/;
+  const jauh = p => W.p ? Math.hypot(p.x - W.p.x, p.y - W.p.y, p.z - W.p.z) : 99;
+  X.tik = (dt, now) => { if (X.mati || !W.on || !W.p) return; pintu(now);
+    if (!TEMU.d && C120 && C120.A && C120.G && C120.G.visible) for (const a of C120.A) { const R = a.g.userData.R182; if (!R) continue; const d = jauh(a.g.position); if (!a.g.visible || kecuali(a) || d > 35) lepas(R); else X.orang(a.g, R, dt, d < 14, a.mr); }
+    for (const a of Q.AK) { if (!a.on || !a.g.visible) continue; const d = jauh(a.g.position); if (a.pose || DIAM.test(a.act || '') || d > 35) lepas(a.R); else X.orang(a.g, a.R, dt, d < 14); }
+    if (TEMU.d || LR183.walk) for (const o of TEMU.dekat) { if (o.ak || o.A || !o.R || !o.g) continue; if (DIAM.test(o.act || '')) lepas(o.R); else X.orang(o.g, o.R, dt, true); } };
+  Q.tik.push((dt, now) => { if (!Q.Z.on) X.tik(dt, now); });
+  { const _x = W.exit; W.exit = function () { for (const R of ORG182.rig) lepas(R); if (C120 && C120.A) for (const a of C120.A) lepas(a.g.userData.R182); return _x.apply(this, arguments); }; }
+})();
+</script>
+<!-- /PADAT345 -->
 <script>/* ====== v326: input sel, Ringkasan, dan laporan lebih cepat ======
    Hasil hitungan tidak diubah. Dalam satu putaran recompute(), hitungan yang sama tidak diulang dan tiap sel serta tabel manifest digambar satu kali saja.
    Gambar 3D laporan dipakai lagi bila isian dan setelan belum berubah. */
