@@ -644,7 +644,7 @@ svg .ax{stroke:var(--muted)} svg .gl{stroke:var(--line-2)} svg .t-muted{fill:var
 <script id="DEFAULTS" type="application/json">{"info":{"ship":"MV.HIJAU SEGAR","voy":"","date":"","time":"","pol":"","route":"","rev":"","by":"","master":"","callsign":"POXR","imo":"9190810"},"slots":{},"snd":{},"man":{"41":{"w":0,"vcg":0,"lcg":0,"tcg":0,"fsm":0},"54":{"w":0,"vcg":1.64,"lcg":16.64,"tcg":0,"fsm":2.7},"55":{"w":0,"vcg":0.495,"lcg":16.64,"tcg":0,"fsm":2.7},"56":{"w":0,"vcg":9.217,"lcg":16.65,"tcg":8.029,"fsm":4.1},"57":{"w":0,"vcg":9.301,"lcg":14.92,"tcg":7.7993,"fsm":5.6}},"sg":{"ballast":1.025,"do":0.85,"fo":0.98,"lo":0.9,"fw":1},"fixed":{"light":{"w":3856.2,"vcg":9.297,"lcg":52.468,"tcg":-0.01},"const":{"w":270,"vcg":4.035,"lcg":25.332,"tcg":0},"store":{"w":25,"vcg":10.4,"lcg":60.92,"tcg":0}},"params":{"lbp":121.84,"depth":10.4,"gmMin":0.4,"propD":5.2,"propTip":0.3,"idMin":105,"flood":40,"lcg40":true,"loadHold":8.0,"loadDeck":1.75},"pod":[],"survey":{"fp":0,"fs":0,"ap":0,"as":0,"mp":0,"ms":0,"rho":1.025,"fd":0,"ad":0,"md":0,"manifest":0},"dests":[]}</script>
 <script>
 /* v304 (Mas Eson): nama versi. NAIKKAN HANYA ANGKA `no` tiap terbit; namanya dihitung sendiri. 301 = VE-Charlie01, 400 = VE-Delta00, 1000 = VE-Juliett. E = Eson, huruf = ratusan, dua angka = 00 sampai 99. */
-const VERSI = { no: 347, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
+const VERSI = { no: 348, nama(n) { n = n || VERSI.no; const L = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett'], h = Math.floor(n / 100); if (n === 1000) return 'VE-Juliett'; return h < 1 || h > 10 ? 'VE-' + n : 'VE-' + L[h - 1] + String(n % 100).padStart(2, '0'); } };
 </script>
 <script>/* Mesin hitung loadikator KM. Hijau Segar — versi terkoreksi */
 (function (root) {
@@ -17071,7 +17071,7 @@ TEMU.ketuk = q => { if (q.tk) return; q.tk = 1; bunyi194(); TEMU.nanti(900, () =
     TEMU.cd[h.id] = performance.now() + 60000; if (!ke || TEMU.idx(TEMU.d, h.o.position.x, h.o.position.z) !== q.ri) { bicara193(h, 'Come in!', false, 3500); q.mau = 1; q.buka = 1; return; }
     bicara193(h, 'Coming!', false, 2200); ke.f = Math.atan2(q.x - ke.x, q.z - ke.z); const P = jalur184(s.r, h.o.position, ke); let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); s.lalu = /duduk|telepon|baca/.test(s.act) ? s.act : 'duduk'; s.q = [{ act: 'ke', P, L, dur: Math.max(0.3, L / 1.15), f1: ke.f }, { act: 'sambut', dur: 1e6, p: ke }]; s.dur = 0; s.sambut = q; q.tuan = h.id; }); };
 TEMU.beri = S => { for (const i of S) TEMU.izin[i] = performance.now() + 180000; };
-TEMU.tunda = []; TEMU.nanti = (ms, f) => TEMU.tunda.push([TEMU.t + ms, f]);
+TEMU.tunda = []; TEMU.nanti = (ms, f) => TEMU.tunda.push([performance.now() /* v348: TEMU.t bisa belum terisi */ + ms, f]);
 /* tuan rumah kembali ke tempatnya */
 TEMU.pulang = s => { const P = jalur184(s.r, s.p, s.kursi); let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); s.q = [{ act: 'ke', P, L, dur: Math.max(0.3, L / 0.8), f1: s.kursi.f }, { act: s.lalu || 'duduk', dur: 40, p: s.kursi }]; s.dur = 0; s.sambut = null; };
 /* penghuni yang duduk berdiri di dekat kursinya dan menghadap tamu, supaya wajahnya terlihat */
@@ -20848,12 +20848,12 @@ const SV241 = { jam: null, aksi: null, jongkok: false, loncat: 0, naik: 0, sap: 
   const Q = SV241, W = W174, Z = Q.Z, C = Q.sinema, w = document.getElementById('w174'), halus = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
   /* ---------- kamera meluncur: pandangan terakhir disambung ke pandangan baru ---------- */
-  const akhir = { p: null, q: null, f: 60 }; let k = null, dari = null, t0 = 0, dur = 0, tunggu = 0;
-  const L = Q.luncur = () => { if (!akhir.p || Q.uji || C.on) return; dari = { p: akhir.p.clone(), q: akhir.q.clone(), f: akhir.f }; tunggu = 1; L.on = false; };
-  Q.lensa = c => { if (!W.on) { dari = null; L.on = false; return c; } const T = V3.THREE; if (!c.parent) c.updateMatrixWorld(); const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); c.matrixWorld.decompose(p, q, s);
+  const akhir = { p: null, q: null, f: 60 }; let k = null, dari = null, t0 = 0, dur = 0, tunggu = 0; const utuh = (p, q) => Number.isFinite(p.x + p.y + p.z + q.x + q.y + q.z + q.w);
+  const L = Q.luncur = () => { if (!akhir.p || Q.uji || C.on || !utuh(akhir.p, akhir.q)) /* v348 */ return; dari = { p: akhir.p.clone(), q: akhir.q.clone(), f: akhir.f }; tunggu = 1; L.on = false; };
+  Q.lensa = c => { if (!W.on) { dari = null; L.on = false; return c; } const T = V3.THREE; if (!c.parent) c.updateMatrixWorld(); const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); c.matrixWorld.decompose(p, q, s); if (!utuh(p, q)) /* v348 */ { dari = null; L.on = false; if (!akhir.p) return c; if (!k) k = new T.PerspectiveCamera(); k.copy(c, false); k.matrixAutoUpdate = true; k.position.copy(akhir.p); k.quaternion.copy(akhir.q); k.scale.set(1, 1, 1); k.fov = akhir.f; k.updateProjectionMatrix(); k.updateMatrixWorld(true); return k; }
     if (dari && C.on) { dari = null; L.on = false; }
     if (dari) { const now = performance.now(); if (tunggu) { tunggu = 0; const d = p.distanceTo(dari.p), a = q.angleTo(dari.q); if (d > 9 || Math.abs(p.y - dari.p.y) > 2.7 || d < 0.05 && a < 0.05) dari = null; else { t0 = now; dur = 420 + Math.min(900, d * 130 + a * 170); L.on = true; Q.sil.hapus(1); } } }
-    let r = c; if (dari) { const u = halus((performance.now() - t0) / dur); if (u >= 1) { dari = null; L.on = false; } else { if (!k) k = new T.PerspectiveCamera(); k.copy(c, false); k.matrixAutoUpdate = true; p.lerpVectors(dari.p, p.clone(), u); { const b = dari.q.clone(); b.slerp(q, u); q.copy(b); } k.position.copy(p); k.quaternion.copy(q); k.scale.set(1, 1, 1); k.fov = dari.f + (c.fov - dari.f) * u; k.updateProjectionMatrix(); k.updateMatrixWorld(true); r = k; } }
+    let r = c; if (dari) { const u = halus((performance.now() - t0) / dur); if (!(u < 1)) { dari = null; L.on = false; } else { if (!k) k = new T.PerspectiveCamera(); k.copy(c, false); k.matrixAutoUpdate = true; p.lerpVectors(dari.p, p.clone(), u); { const b = dari.q.clone(); b.slerp(q, u); q.copy(b); } k.position.copy(p); k.quaternion.copy(q); k.scale.set(1, 1, 1); k.fov = dari.f + (c.fov - dari.f) * u; k.updateProjectionMatrix(); k.updateMatrixWorld(true); r = k; } }
     if (X.minta) X.pasang(p, q, c); if (X.on) X.gerak();
     akhir.p = p; akhir.q = q; akhir.f = r.fov; return r; };
 
@@ -27700,6 +27700,30 @@ const RINGKAS347 = {};
 })();
 </script>
 <!-- /RINGKAS347 -->
+<!-- JAGA348 -->
+<script>
+/* ====== v348 (Mas Eson): layar Tour biru semua ======
+   Bila satu angka posisi, arah, atau kamera rusak (NaN), tidak ada benda yang tergambar dan yang tersisa hanya warna langit. Tiap bingkai angka itu diperiksa;
+   yang rusak diganti nilai sehat terakhir. Nama angkanya dicatat di localStorage hsgBiru (5 terakhir) supaya sumbernya bisa dilacak. ====== */
+window.JAGA348 = (() => {
+  const W = W174, Q = SV241, G = GERAK258, A = { n: 0 }, ok = Number.isFinite, B = { p: null, yaw: 0, pitch: 0, R: {}, c: null, q: null }; let t0 = -1e9;
+  const catat = L => { A.n++; A.akhir = L.join(','); const n = performance.now(); if (n - t0 < 10000) return; t0 = n; let m = ''; try { m = MISI272.K ? MISI272.K.t : ''; } catch (e) {} const o = { w: new Date().toISOString(), v: VERSI.no, a: A.akhir, m, z: TEMU.d || '', aksi: Q.aksi ? Q.aksi.k : '' }; console.warn('v348 angka rusak', JSON.stringify(o)); try { const S = JSON.parse(localStorage.getItem('hsgBiru') || '[]'); S.push(o); localStorage.setItem('hsgBiru', JSON.stringify(S.slice(-5))); } catch (e) {} try { Q.catat(`Tampilan 3D sempat rusak dan sudah dipulihkan (kode: ${A.akhir}).`, 'View restored'); } catch (e) {} };
+  /* rusak = angka yang bukan angka; undefined dan null berarti belum diisi, dibiarkan */
+  const rusak = v => typeof v === 'number' && !ok(v), larik = v => Array.isArray(v) && v.some(rusak);
+  A.periksa = () => { const L = [], P = W.p; if (!P) return L;
+    if (ok(P.x) && ok(P.y) && ok(P.z)) { const b = B.p || (B.p = {}); b.x = P.x; b.y = P.y; b.z = P.z; } else if (B.p) { L.push('posisi'); P.x = B.p.x; P.y = B.p.y; P.z = B.p.z; W.vx = W.vz = 0; } if (rusak(P.b)) { P.b = undefined; L.push('pijakan'); }
+    for (const k of ['yaw', 'pitch']) if (ok(W[k])) B[k] = W[k]; else { L.push(k); W[k] = B[k]; }
+    if (!ok(W.eye)) { L.push('eye'); W.eye = P.y; } for (const k of ['eh', 'lp', 'pt', 'vx', 'vz', 'ph', 'bob']) if (rusak(W[k])) { L.push(k); W[k] = 0; } if (larik(W.joy)) { L.push('joy'); W.joy = [0, 0]; }
+    for (const k of ['loncat', 'vl', 'tunduk', 'vy']) if (rusak(Q[k])) { L.push(k); Q[k] = 0; } const T = Q.toleh; if (T && (rusak(T.yaw) || rusak(T.pitch))) { L.push('toleh'); Q.toleh = null; }
+    if (rusak(G.dist)) { L.push('dist'); G.dist = 1.3; } if (rusak(G.sm)) { L.push('sm'); G.sm = null; } if (larik(G.of) || larik(G.sud)) { L.push('of'); G.of = G.sud = null; } if (rusak(G.yaw)) { L.push('badan'); G.yaw = W.yaw; } if (larik(G.kanan)) { L.push('kanan'); G.kanan = [0, 0]; } const F = G.fl; if (F && (rusak(F.y) || rusak(F.p))) { L.push('look'); F.y = F.p = 0; }
+    let r = 0; for (const k of ['dM', 'trim', 'listDeg']) if (ok(R[k])) B.R[k] = R[k]; else if (rusak(R[k]) && B.R[k] != null) { L.push(k); R[k] = B.R[k]; r = 1; } if (r) update3();
+    if (L.length) catat(L); return L; };
+  const sehat = c => { const p = c.position, q = c.quaternion; return ok(p.x + p.y + p.z + q._x + q._y + q._z + q._w); };
+  const _t = W.tick; W.tick = function () { if (!W.on) return _t.apply(this, arguments); A.periksa(); const r = _t.apply(this, arguments); if (!W.on || !W.p) return r; A.periksa(); const c = V3.cam; if (sehat(c)) { if (!B.c) { B.c = c.position.clone(); B.q = c.quaternion.clone(); } else { B.c.copy(c.position); B.q.copy(c.quaternion); } } else { if (B.c) { c.position.copy(B.c); c.quaternion.copy(B.q); } if (performance.now() - t0 > 60) catat(['kamera']); } return r; };
+  const _x = W.exit; W.exit = function () { B.p = B.c = null; return _x.apply(this, arguments); };
+  return A; })();
+</script>
+<!-- /JAGA348 -->
 <!-- MASUK342 -->
 <style>
 /* ====== v342: halaman masuk dan pilihan TOUR HSG Adventure / HSG Loadicator ====== */
